@@ -4,6 +4,8 @@
 //! left corner in sensor orientation. This keeps everything in place when the photo is cropped,
 //! rotated or mirrored later.
 
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
 
 pub type Point = [f32; 2];
@@ -85,6 +87,37 @@ pub enum Shape {
         /// How far colors may deviate, 0 to 100.
         range: f32,
     },
+    /// Found by a model and stored, so that a newer model does not change old edits.
+    Picture {
+        of: Motif,
+        /// Covers the uncropped photo in sensor orientation, any size.
+        mask: MaskPicture,
+    },
+}
+
+/// What a stored mask shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Motif {
+    Subject,
+    Sky,
+    Object,
+}
+
+/// Gray PNG in Base64. Shared, because an edit is copied for every step of the history.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "String", into = "String")]
+pub struct MaskPicture(pub Arc<str>);
+
+impl From<String> for MaskPicture {
+    fn from(text: String) -> Self {
+        Self(text.into())
+    }
+}
+
+impl From<MaskPicture> for String {
+    fn from(picture: MaskPicture) -> Self {
+        picture.0.as_ref().to_owned()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

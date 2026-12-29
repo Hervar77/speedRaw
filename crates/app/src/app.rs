@@ -42,9 +42,10 @@ use crate::screen::Screen;
 use crate::selftest::{self, Screenshot, ScrollTest};
 use crate::session;
 use crate::settings::{self, Settings};
+use crate::smart::Smart;
 use crate::theme;
 use crate::thumbs::Thumbs;
-use crate::tools::Tools;
+use crate::tools::{Kind, Placing, Tools};
 use crate::widgets::{Slider, decimal, flag_button, rating};
 use crate::worker::{Automatic, Command, Event, Opened, RenderRequest, Worker};
 use crate::zoom::Zoom;
@@ -256,6 +257,7 @@ pub struct App {
     pub looks: Looks,
     pub tools: Tools,
     pub ai: Ai,
+    pub smart: Smart,
     pub settings: Settings,
     pub settings_open: bool,
     pub screen: Screen,
@@ -377,6 +379,7 @@ impl App {
             grading_range: 0,
             tools: Tools::default(),
             ai: Ai::new(&ctx, settings.use_gpu),
+            smart: Smart::default(),
             settings,
             settings_open: false,
             screen: Screen::default(),
@@ -603,6 +606,15 @@ impl App {
                         | StartView::Slider,
                     ) => self.show_photo(),
                     Some(StartView::Search) => self.search_content("Reiterin mit roter Jacke".into()),
+                    Some(view @ (StartView::Subject | StartView::Sky | StartView::Object)) => {
+                        self.show_photo();
+                        self.tab = Tab::Masks;
+                        match view {
+                            StartView::Object => self.object_click([0.5, 0.33], true, None),
+                            StartView::Sky => self.start_smart(Placing { kind: Kind::Sky, combine: None }),
+                            _ => self.start_smart(Placing { kind: Kind::Subject, combine: None }),
+                        }
+                    }
                     Some(StartView::PhotoInfo) => {
                         self.show_photo();
                         self.tab = Tab::Info;
@@ -702,6 +714,7 @@ impl App {
             geometry: None,
         });
         self.tools.forget_photo();
+        self.forget_smart();
     }
 
     /// Stored data of the selected photo.
@@ -925,6 +938,7 @@ impl App {
                 Event::Automatic(found) => self.automatic_found(found),
                 Event::PickedColor(sample) => self.picked_color(sample),
                 Event::Placed(spot) => self.placed_spot(spot),
+                Event::Upright(upright) => self.upright_ready(*upright),
                 Event::Aligned(found) => {
                     let Some(crop) = self.crop.as_mut() else { continue };
                     crop.aligning = false;
@@ -1518,7 +1532,7 @@ impl App {
 
     /// Whether everything visible has been loaded.
     fn settled(&mut self) -> bool {
-        if self.ai.is_busy() {
+        if self.ai.is_busy() || self.smart.is_busy() {
             return false;
         }
         if self.loading {
@@ -2383,6 +2397,79 @@ mod tests {
         assert_eq!((first.snapshots.len(), &first.snapshots[0].edit), (1, &kept));
         assert_eq!(stored("c.jpg").edit.exposure, 1.0);
         assert!(!dir.path().join("d.jpg.xmp").exists());
+    }
+
+    /// From the button to the stored mask, with the answer the helper would give.
+    #[test]
+    fn found_masks_become_part_of_the_edit() {
+        use base64::Engine;
+        use egui_kittest::kittest::Queryable;
+        use rd_core::{Motif, Shape};
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::from_pixel(600, 400, image::Rgb([90, 120, 60]))
+            .save(dir.path().join("a.jpg"))
+            .unwrap();
+        let mut harness = start(dir.path());
+        wait(&mut harness, "photo", |a| a.fit.shown.is_some());
+        press(&mut harness, Key::M);
+        steps(&mut harness, 5);
+        assert!(harness.query_by_label("Subject").is_none(), "only with the helper");
+        harness.state_mut().ai.pretend(vec![None]);
+        steps(&mut harness, 3);
+        let answer = |left: bool| {
+            let mut file = std::io::Cursor::new(Vec::new());
+            let mask =
+                image::GrayImage::from_fn(60, 40, |x, _| image::Luma([255 * u8::from((x < 30) == left)]));
+            mask.write_to(&mut file, image::ImageFormat::Png).unwrap();
+            base64::engine::general_purpose::STANDARD.encode(file.into_inner())
+        };
+        harness.get_by_label("Background").click();
+        wait(&mut harness, "picture for the model", |a| a.smart.waits_for_answer().is_some());
+        let id = harness.state().smart.waits_for_answer().unwrap();
+        harness.state_mut().mask_found(id + 7, &answer(true));
+        assert!(harness.state().edit.masks.is_empty(), "answer to something else");
+        harness.state_mut().mask_found(id, &answer(true));
+        steps(&mut harness, 3);
+        let edit = &harness.state().edit;
+        assert_eq!((edit.masks.len(), edit.masks[0].name.as_str()), (1, "Background 1"));
+        assert!(edit.masks[0].parts[0].inverted);
+        harness.state_mut().edit.masks[0].adjust.exposure = -3.0;
+        harness.state_mut().edited(true);
+
+        // Objects grow with every click.
+        harness.get_by_label("Object").click();
+        steps(&mut harness, 2);
+        let place = egui::pos2(500.0, 400.0);
+        click(&mut harness, place);
+        wait(&mut harness, "first click", |a| a.smart.waits_for_answer().is_some());
+        let id = harness.state().smart.waits_for_answer().unwrap();
+        harness.state_mut().mask_found(id, &answer(true));
+        steps(&mut harness, 3);
+        assert_eq!(harness.state().edit.masks.len(), 2);
+        let before = harness.state().edit.masks[1].parts[0].shape.clone();
+        assert!(matches!(before, Shape::Picture { of: Motif::Object, .. }));
+        click(&mut harness, place + vec2(60.0, 0.0));
+        wait(&mut harness, "second click", |a| a.smart.waits_for_answer().is_some());
+        assert!(harness.state().zoom.is_fit(), "clicking must not zoom");
+        let id = harness.state().smart.waits_for_answer().unwrap();
+        harness.state_mut().mask_found(id, &answer(false));
+        steps(&mut harness, 3);
+        let masks = &harness.state().edit.masks;
+        assert!(masks.len() == 2 && masks[1].parts.len() == 1 && masks[1].parts[0].shape != before);
+        // Undoing takes the click back as well.
+        assert_eq!(harness.state().object_points(), 2);
+        harness.state_mut().step_history(true);
+        assert_eq!(harness.state().edit.masks[1].parts[0].shape, before);
+        assert_eq!(harness.state().object_points(), 1);
+        harness.state_mut().start_smart(Placing { kind: Kind::Sky, combine: None });
+        wait(&mut harness, "sky", |a| a.smart.waits_for_answer().is_some());
+        harness.state_mut().smart_failed("no sky");
+        assert!(harness.state().notice.as_ref().is_some_and(|n| n.1) && !harness.state().smart.is_busy());
+
+        let edit = harness.state().edit.clone();
+        drop(harness);
+        let stored = rd_sidecar::Store::new(None).load(&dir.path().join("a.jpg")).unwrap().unwrap();
+        assert_eq!(stored.edit, edit);
     }
 
     /// Paint and drag masks, remove spots, and everything is kept.

@@ -21,7 +21,7 @@ enum Backend {
 struct Args {
     /// Raw file, JPEG, PNG, TIFF, HEIC, AVIF or JPEG XL
     input: PathBuf,
-    /// Target, the extension selects the format: .jpg, .tif (16 bit) or .dng (raw only, unedited)
+    /// Target, the extension selects the format: .jpg, .png, .tif (16 bit) or .dng (raw only, unedited)
     output: PathBuf,
     /// What to compute on. TIFF is always created on the CPU.
     #[arg(long, value_enum, default_value = "auto")]
@@ -41,6 +41,9 @@ struct Args {
     /// JPEG quality
     #[arg(long, default_value_t = 90, value_parser = clap::value_parser!(u8).range(1..=100))]
     quality: u8,
+    /// PNG with only the subject on a transparent background. Needs a mask made in the program.
+    #[arg(long)]
+    cut_out: bool,
     /// Exposure in stops, -5 to 5
     #[arg(long, allow_negative_numbers = true)]
     exposure: Option<f32>,
@@ -62,9 +65,10 @@ fn main() -> Result<()> {
     let extension = args.output.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     let format = match extension.as_str() {
         "jpg" | "jpeg" => Format::Jpeg { quality: args.quality },
+        "png" => Format::Png { cut_out: args.cut_out },
         "tif" | "tiff" => Format::Tiff,
         "dng" => Format::Dng,
-        _ => bail!("The target has to end in .jpg, .tif or .dng: {}", args.output.display()),
+        _ => bail!("The target has to end in .jpg, .png, .tif or .dng: {}", args.output.display()),
     };
     if let (Ok(a), Ok(b)) = (args.input.canonicalize(), args.output.canonicalize())
         && a == b
@@ -110,7 +114,7 @@ fn main() -> Result<()> {
     let start = Instant::now();
     let options = Options { format, max_edge: args.max_edge };
     let written = export(&engine, &source, &edit, &options, &args.output, args.overwrite)?;
-    if engine.is_gpu() && !written.on_gpu && format != Format::Tiff {
+    if engine.is_gpu() && !written.on_gpu && !matches!(format, Format::Tiff | Format::Png { cut_out: true }) {
         eprintln!("Note: the GPU could not process the picture, the CPU took over.");
     }
     println!(

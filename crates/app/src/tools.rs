@@ -7,13 +7,15 @@ use eframe::egui::{
     self, Color32, CursorIcon, Painter, PointerButton, Pos2, Rect, Response, Shape as Drawn, Stroke as Line,
     TextEdit, Ui, Vec2, vec2,
 };
+use rd_ai::Package;
 use rd_core::{
-    Combine, Geometry, LocalAdjust, MAX_MASKS, Mask, MaskPart, Point, Shape, Spot, SpotMode, Stroke,
+    Combine, Geometry, LocalAdjust, MAX_MASKS, Mask, MaskPart, Motif, Point, Shape, Spot, SpotMode, Stroke,
     distance_to_path,
 };
 
 use rd_pipeline::Rgba8Image;
 
+use crate::ai::Model;
 use crate::app::{App, Tab, View};
 use crate::compare::Compare;
 use crate::develop::{Changes, positive};
@@ -34,6 +36,10 @@ pub enum Kind {
     Radial,
     Luminance,
     Color,
+    Subject,
+    Background,
+    Sky,
+    Object,
 }
 
 const KINDS: [(Kind, &str, &str); 5] = [
@@ -48,6 +54,14 @@ const KINDS: [(Kind, &str, &str); 5] = [
     (Kind::Color, mark("Color range"), mark("Then click the color in the photo")),
 ];
 
+/// Found by models, see `smart.rs`.
+const SMART: [(Kind, &str, &str); 4] = [
+    (Kind::Subject, mark("Subject"), mark("Finds what stands out, such as people, animals or vehicles")),
+    (Kind::Background, mark("Background"), mark("Everything except the subject")),
+    (Kind::Sky, mark("Sky"), mark("Finds the sky")),
+    (Kind::Object, mark("Object"), mark("Then click an object in the photo")),
+];
+
 fn kind(shape: &Shape) -> Kind {
     match shape {
         Shape::Brush { .. } => Kind::Brush,
@@ -55,11 +69,14 @@ fn kind(shape: &Shape) -> Kind {
         Shape::Radial { .. } => Kind::Radial,
         Shape::Luminance { .. } => Kind::Luminance,
         Shape::Color { .. } => Kind::Color,
+        Shape::Picture { of: Motif::Subject, .. } => Kind::Subject,
+        Shape::Picture { of: Motif::Sky, .. } => Kind::Sky,
+        Shape::Picture { of: Motif::Object, .. } => Kind::Object,
     }
 }
 
 fn kind_name(kind: Kind) -> &'static str {
-    KINDS.iter().find(|k| k.0 == kind).map_or("", |k| tr(k.1))
+    KINDS.iter().chain(&SMART).find(|k| k.0 == kind).map_or("", |k| tr(k.1))
 }
 
 /// Shape that is about to be created in the photo.
@@ -283,16 +300,24 @@ impl App {
                 self.tools.placing = Some(placing);
                 return;
             }
+            Kind::Subject | Kind::Background | Kind::Sky | Kind::Object => return self.start_smart(placing),
         };
         self.add_shape(shape, placing.combine);
         self.edited(true);
     }
 
     fn add_shape(&mut self, shape: Shape, combine: Option<Combine>) {
+        let kind = kind(&shape);
+        self.add_named_shape(shape, kind, combine);
+    }
+
+    /// The background is the subject the other way round.
+    pub fn add_named_shape(&mut self, shape: Shape, kind: Kind, combine: Option<Combine>) {
         self.tools.placing = None;
         self.tools.erase = false;
-        let name = kind_name(kind(&shape));
-        let part = MaskPart { combine: combine.unwrap_or_default(), inverted: false, shape };
+        let name = kind_name(kind);
+        let inverted = kind == Kind::Background;
+        let part = MaskPart { combine: combine.unwrap_or_default(), inverted, shape };
         let existing = self.tools.mask.filter(|_| combine.is_some());
         if let Some(mask) = existing.and_then(|i| self.edit.masks.get_mut(i)) {
             mask.parts.push(part);
@@ -420,7 +445,12 @@ impl App {
             }
             return true;
         }
-        let free = self.tab == Tab::Heal || self.tools.placing.is_some() || self.is_brush();
+        let free = self.tab == Tab::Heal
+            || self.tools.placing.is_some()
+            || self.is_brush()
+            || self.extends_object()
+            // Releasing the button after the click must not zoom.
+            || self.smart.seeks_object();
         free && (over || down)
     }
 
@@ -429,6 +459,9 @@ impl App {
             return self.begin_spot(map, pointer, p);
         }
         if let Some(placing) = self.tools.placing {
+            if placing.kind == Kind::Object {
+                return self.object_click(p, true, placing.combine);
+            }
             if placing.kind == Kind::Color {
                 let [x, y] = ((pointer - map.rect.min) / map.rect.size()).into();
                 if (0.0..1.0).contains(&x) && (0.0..1.0).contains(&y) {
@@ -442,6 +475,12 @@ impl App {
             };
             self.add_shape(shape, placing.combine);
             self.tools.grab = Some(Grab::Create(p));
+            return;
+        }
+        if self.extends_object() {
+            return self.object_click(p, !erase, None);
+        }
+        if self.smart.seeks_object() {
             return;
         }
         let tools = &self.tools;
@@ -631,6 +670,7 @@ impl App {
                 painter.circle(at, 5.5, Color32::from_gray(90), Line::new(1.8, Color32::WHITE));
             }
         }
+        self.paint_object(painter, |p| map.screen(p));
         let mask = self.tools.mask.and_then(|i| self.edit.masks.get(i));
         match mask.and_then(|m| m.parts.get(self.tools.part)).map(|p| &p.shape) {
             Some(Shape::Linear { from, to }) => {
@@ -731,8 +771,9 @@ impl App {
                     }
                 }
             });
+            self.smart_buttons(ui, room);
             if let Some(placing) = self.tools.placing {
-                let hint = KINDS.iter().find(|k| k.0 == placing.kind).map_or("", |k| tr(k.2));
+                let hint = KINDS.iter().chain(&SMART).find(|k| k.0 == placing.kind).map_or("", |k| tr(k.2));
                 ui.add_space(4.0);
                 ui.colored_label(theme::ACCENT, tr!("{hint}. Esc cancels.", hint));
             }
@@ -748,6 +789,34 @@ impl App {
             }
             ui.add_space(16.0);
         });
+    }
+
+    fn smart_buttons(&mut self, ui: &mut Ui, room: bool) {
+        match self.smart_masks() {
+            // Not part of this version.
+            Model::Unavailable => return,
+            Model::Ready => {}
+            Model::Missing | Model::Loading(_) => {
+                ui.add_space(6.0);
+                ui.add(egui::Label::new(egui::RichText::new(tr("Subject, sky and objects can be found automatically. Everything is computed on this computer.")).color(theme::TEXT_DIM)).wrap());
+                self.package_settings(ui, Package::Masks);
+                return;
+            }
+        }
+        ui.add_space(4.0);
+        ui.weak(tr("Find automatically"));
+        ui.horizontal_wrapped(|ui| {
+            for (kind, name, hint) in SMART.map(|(k, n, h)| (k, tr(n), tr(h))) {
+                let placing = Placing { kind, combine: None };
+                let button = egui::Button::selectable(self.tools.placing == Some(placing), name);
+                let button = button.fill(theme::RAISED);
+                if ui.add_enabled(room && !self.smart.is_busy(), button).on_hover_text(hint).clicked() {
+                    self.tools.mask = None;
+                    self.place(placing);
+                }
+            }
+        });
+        self.smart_state(ui);
     }
 
     fn mask_list(&mut self, ui: &mut Ui, changes: &mut Changes) {
@@ -826,6 +895,7 @@ impl App {
 
     /// Parts and sliders of the selected mask. `true` if a slider affecting the picture was moved.
     fn mask_settings(&mut self, ui: &mut Ui, changes: &mut Changes) -> bool {
+        let smart = self.smart_masks() == Model::Ready && !self.smart.is_busy();
         let Some(mask) = self.tools.mask.and_then(|i| self.edit.masks.get_mut(i)) else { return false };
         ui.separator();
         ui.horizontal(|ui| {
@@ -846,9 +916,9 @@ impl App {
                 (Combine::Intersect, tr("Intersect"), tr("Keep only what is in both")),
             ] {
                 let menu = ui.menu_button(name, |ui| {
-                    for (kind, name, _) in KINDS.map(|(k, n, h)| (k, tr(n), h)) {
-                        if ui.button(name).clicked() {
-                            wanted = Some(Placing { kind, combine: Some(combine) });
+                    for (kind, name, _) in KINDS.iter().chain(SMART.iter().filter(|_| smart)) {
+                        if ui.button(tr(name)).clicked() {
+                            wanted = Some(Placing { kind: *kind, combine: Some(combine) });
                             ui.close();
                         }
                     }
@@ -879,7 +949,7 @@ impl App {
                     let flow = Slider { range: 5.0..=100.0, default: 100.0, ..positive(tr("Opacity")) };
                     flow.show(ui, &mut tools.flow);
                 }
-                Shape::Linear { .. } => {}
+                Shape::Linear { .. } | Shape::Picture { .. } => {}
                 Shape::Radial { angle, feather, .. } => {
                     let soft = Slider { default: 50.0, ..positive(tr("Feather")) };
                     changes.slider(ui, &soft, feather);

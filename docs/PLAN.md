@@ -271,7 +271,7 @@ Pinsel, linearer und radialer Verlauf, Luminanz- und Farbbereich, Masken kombini
 - **Rechnung** (`pipeline/src/mask.rs`, `mask.wgsl`): Eine eigene Stufe bestimmt je Pixel und Maske die Deckkraft, danach addieren Detailstufe und Entwicklung die Maskenregler zu denen des Fotos. Pinselstriche werden mit 2048 Pixeln langer Kante gemalt.
 - **Bereiche** nach Helligkeit und Farbe beziehen sich auf das unbearbeitete Foto und ändern sich deshalb nicht mit den Reglern.
 - **Reparieren und Klonen** (`pipeline/src/retouch.rs`) ändern das Foto vor Objektivkorrektur und Reglern. Das rechnet immer die CPU, betroffen sind nur kleine Stellen. Die Quelle wird automatisch gesucht und lässt sich verschieben.
-- **Sidecar:** `process_version` 3. Ältere Programmstände sperren solche Dateien, statt Masken zu verlieren.
+- **Sidecar:** `process_version` 3, seit den gefundenen Masken 4. Ältere Programmstände sperren solche Dateien, statt Masken zu verlieren.
 - **KI-Masken** kommen in Etappe 7 als weitere Form dazu: ein gespeichertes Bild, das wie die Pinselstriche eingelesen wird. Modell, Rechnung und Verknüpfung müssen sich dafür nicht ändern.
 - **Technologietest** (`experiments/mask-models`): ONNX Runtime über `ort` mit WebGPU, das es fertig für Linux, Windows und Macs mit Apple-Chip gibt, nicht für Macs mit Intel-Prozessor. Ein kleines Netz mit 1024 x 1024 Pixeln braucht 12 ms auf der RTX 5080, 85 ms auf der Intel-Grafik und 38 ms auf der CPU. Auf der RTX stimmten alle Läufe mit der CPU überein. Auf der Intel-Grafik waren mehrere Programmstarts durchgehend falsch, vermutlich der Treiberfehler unten. Folge für Etappe 7: WebGPU als gemeinsamer Weg, vor der Nutzung eine Probe gegen die CPU, auf schwacher Grafik gleich die CPU.
 - **Intel-Grafik unter Linux:** Überlappen sich mehrere Aufträge, liefert der Treiber (Mesa 26.3 mit `xe`) gelegentlich Bilder mit fremden Daten. Die Pipeline arbeitet dort deshalb streng nacheinander.
@@ -294,6 +294,13 @@ Installer (MSI, DMG, AppImage/Flatpak), Signierung, Monitorprofile auf allen Pla
 
 ### Etappe 7: KI und Zusammenfügen
 KI-Entrauschen, KI-Masken (Motiv, Himmel, Person, Objekt), KI-Retusche, alles lokal auf der GPU, ersatzweise auf der CPU; HDR und Panorama. Modelle nur mit passender Lizenz.
+
+**Stand 2026-12-29:** Stichwortvorschläge, Suche nach Bildinhalt, Personen und Masken sind umgesetzt und unter Linux geprüft. Offen sind Entrauschen, Retusche, HDR und Panorama sowie die Pakete für Windows und macOS mit dem KI-Programm.
+
+- **Eigenes Programm** (`ai-helper`): Nur dort stecken ONNX Runtime und Netzwerkcode. Modelle kommen erst auf Klick, mit Prüfsumme. Ergebnisse der GPU werden vor der Nutzung mit der CPU verglichen.
+- **Masken:** Motiv mit BiRefNet lite, Himmel mit skyseg, beide auf der CPU (rund 4 und 0,3 Sekunden). Objekte mit SAM 2.1 small, nach dem ersten Klick unter einer halben Sekunde. Das Modell sieht das ganze Foto aufrecht, unbearbeitet und mit 1536 Pixeln langer Kante. Danach werden die Kanten am Foto ausgerichtet.
+- **Speicherung:** `Shape::Picture`, ein graues PNG im Sidecar, bezogen auf das unbeschnittene Foto in Sensorlage.
+- **Freistellen:** PNG mit der ersten Motiv- oder Objektmaske als Transparenz, rechnet immer die CPU.
 
 ## 9. Tests
 

@@ -14,7 +14,7 @@ mod words;
 pub use client::Helper;
 pub use files::Package;
 pub use people::{People, groups};
-pub use protocol::{Event, Face, Request, from_text, to_text};
+pub use protocol::{Event, Face, Request, Wanted, from_text, to_text};
 pub use store::Store;
 pub use words::{Words, probability};
 

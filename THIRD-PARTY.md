@@ -8,11 +8,14 @@ Lens profiles come from the [Lensfun project](https://lensfun.github.io/) under 
 The font Adwaita Sans is based on Inter and comes from the [GNOME project](https://gitlab.gnome.org/GNOME/adwaita-fonts)
 under the SIL Open Font License 1.1, see `crates/app/fonts/LICENSE-AdwaitaSans.txt`.
 
-The program for keywords and search by content contains [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT)
+The program for AI features contains [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT)
 and [Dawn](https://dawn.googlesource.com/dawn) (BSD-3-Clause). The models it downloads are
 [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-384) by Google (Apache-2.0),
-[YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT) and
-[SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) (Apache-2.0).
+[YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT),
+[SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) (Apache-2.0),
+[BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (MIT),
+[SAM 2.1](https://github.com/facebookresearch/sam2) by Meta (Apache-2.0) and
+[skyseg](https://huggingface.co/JianyuanWang/skyseg) (MIT).
 
 | Library | Version | License | Source |
 |---|---|---|---|

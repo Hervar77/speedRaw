@@ -316,7 +316,7 @@ impl App {
             self.filter.found = Some(self.ai.closest(text));
             self.filter_changed = true;
         }
-        if !self.ai.is_busy() && self.ai.used.is_some_and(|t| t.elapsed() > IDLE) {
+        if !self.ai.is_busy() && !self.smart.is_busy() && self.ai.used.is_some_and(|t| t.elapsed() > IDLE) {
             self.ai.helper = None;
             self.ai.used = None;
         }
@@ -362,10 +362,16 @@ impl App {
                     }
                 }
             }
-            Event::Failed { error } => ai.fail(error),
+            Event::Mask { id, mask } => self.mask_found(id, &mask),
+            Event::MaskFailed { error, .. } => self.smart_failed(&error),
+            Event::Failed { error } => {
+                ai.fail(error);
+                self.smart.cancel();
+            }
             Event::Ended => {
                 if ai.helper.is_some() {
                     ai.fail(tr("The AI program has ended unexpectedly").into());
+                    self.smart.cancel();
                 }
             }
         }
@@ -529,6 +535,10 @@ impl App {
                 self.forget_people();
             }
         });
+        dialog::group(ui, tr("Masks"), |ui| {
+            dialog::hint(ui, tr("Finds subject, background, sky and single objects for masks."));
+            self.package_settings(ui, Package::Masks);
+        });
         if (self.settings.ai, self.settings.people) != before {
             self.ai_photos();
         }
@@ -604,7 +614,7 @@ impl Ai {
     ///
     /// For each photo its fingerprint and the keywords that fit.
     pub fn pretend(&mut self, photos: Vec<Option<(Fingerprint, &[&str])>>) {
-        self.states = [(Package::Search, Model::Ready), (Package::Faces, Model::Ready)].into();
+        self.states = Package::ALL.map(|p| (p, Model::Ready)).into();
         self.crowd.set_photos(photos.len());
         let words = Words::load().unwrap();
         let fitting = |names: &[&str]| names.iter().map(|n| (words.place(n).unwrap(), 0.5)).collect();

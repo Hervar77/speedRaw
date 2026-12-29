@@ -21,6 +21,22 @@ pub enum Request {
     Stop,
     /// Goes before waiting photos.
     Texts { id: u64, texts: Vec<String> },
+    /// Goes before everything else. `picture` is an upright JPEG in Base64, `key` is the same for the
+    /// same picture. Answered with [`Event::Mask`] or [`Event::MaskFailed`].
+    Mask { id: u64, key: u64, picture: String, wanted: Wanted },
+}
+
+/// What a mask should contain.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Wanted {
+    /// Whatever stands out from the background.
+    Subject,
+    Sky,
+    /// Points as fractions of the picture, and whether they belong to the object.
+    Object {
+        points: Vec<([f32; 2], bool)>,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -55,6 +71,16 @@ pub enum Event {
     Texts {
         id: u64,
         fingerprints: Vec<String>,
+    },
+    /// Gray PNG in Base64 with the size of the picture.
+    Mask {
+        id: u64,
+        mask: String,
+    },
+    /// For example because there is no sky.
+    MaskFailed {
+        id: u64,
+        error: String,
     },
     /// What the model runs on.
     Device {

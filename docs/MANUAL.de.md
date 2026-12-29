@@ -73,6 +73,13 @@ Eine Maske begrenzt Regler auf einen Teil des Fotos. Form wählen und im Foto zi
 - *Hinzufügen*, *Abziehen* und *Schneiden* verbinden mehrere Formen. Ein linearer Verlauf, geschnitten mit einem Helligkeitsbereich, dunkelt zum Beispiel nur den hellen Himmel ab.
 - O zeigt die Maske rot. Umschalt und Mausrad ändern die Pinselgröße, Alt radiert.
 
+Das Programm kann Bereiche auch selbst finden. Klicke dafür einmal unter *Neue Maske* oder in den Einstellungen unter *Masken* auf *Modell herunterladen* (584 MB). Alles wird auf deinem Rechner berechnet.
+
+- *Motiv* findet, was heraussticht, zum Beispiel Personen, Tiere oder Fahrzeuge. *Hintergrund* ist alles andere. Das dauert ein paar Sekunden.
+- *Himmel* findet den Himmel, meistens auch die Lücken zwischen Ästen.
+- *Objekt*: Klicke etwas im Foto an. Fehlt ein Teil, klicke ihn auch an. Ein Klick mit Alt nimmt etwas wieder heraus.
+- Das Ergebnis ist eine Maske wie jede andere. Mit *Hinzufügen* oder *Abziehen* und dem Pinsel besserst du sie nach. Sie wird mit deiner Bearbeitung gespeichert und funktioniert auch auf Rechnern ohne das Modell.
+
 ## Reparieren (H)
 
 Auf einen Fleck klicken oder darübermalen. Eine passende Quelle wird automatisch gesucht. Weiß ist die Stelle, orange die Quelle. Passt es nicht, ziehst du eine von beiden. *Reparieren* gleicht Helligkeit und Farbe an, *Klonen* kopiert unverändert.
@@ -87,7 +94,9 @@ Strg + Umschalt + C kopiert Einstellungen, Strg + Umschalt + V fügt sie ein, in
 
 ## Export (Strg + E)
 
-JPEG oder TIFF mit 16 Bit, in voller Größe oder mit begrenzter langer Kante. Vorhandene Dateien werden nie überschrieben. JPEG und TIFF sind immer in sRGB.
+JPEG, PNG oder TIFF mit 16 Bit, in voller Größe oder mit begrenzter langer Kante. Vorhandene Dateien werden nie überschrieben. Alle drei sind immer in sRGB.
+
+Bei PNG gibt es *Motiv freistellen*: Nur was die erste Maske mit einem Motiv oder Objekt zeigt, bleibt übrig, der Rest ist durchsichtig. Erstelle diese Maske vorher. Auch deine Korrekturen an der Maske zählen, ihre Regler brauchst du dafür nicht.
 
 DNG behält die RAW-Daten verlustfrei und ist deshalb nur für RAW-Fotos möglich. Deine Bearbeitung verändert die Bilddaten nicht. Sie liegt als `.xmp`-Datei daneben, die nur dieses Programm versteht.
 

@@ -9,8 +9,10 @@ license.workspace = true
 [dependencies]
 rd-i18n.workspace = true
 rd-core.workspace = true
+base64 = "0.22"
 bytemuck.workspace = true
 half.workspace = true
+image.workspace = true
 pollster.workspace = true
 rayon.workspace = true
 thiserror.workspace = true

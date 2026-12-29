@@ -4,7 +4,7 @@ use crate::{Mask, Spot};
 
 /// Version of the image math. Raise it as soon as the same sliders produce a different picture.
 /// Files with a higher version are never touched.
-pub const PROCESS_VERSION: u32 = 3;
+pub const PROCESS_VERSION: u32 = 4;
 
 /// All slider values of a photo. Never contains pixels. Sliders without a note run from -100 to
 /// +100.

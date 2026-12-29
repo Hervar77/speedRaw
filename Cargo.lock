@@ -4481,6 +4481,7 @@ dependencies = [
 name = "rd-export"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "image",
  "moxcms",
  "rd-core",
@@ -4550,8 +4551,10 @@ dependencies = [
 name = "rd-pipeline"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "bytemuck",
  "half",
+ "image",
  "pollster 0.4.0",
  "rayon",
  "rd-core",

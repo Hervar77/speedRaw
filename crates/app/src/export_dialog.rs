@@ -25,6 +25,7 @@ struct Batch {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Jpeg,
+    Png,
     Tiff,
     Dng,
 }
@@ -34,6 +35,7 @@ pub struct ExportDialog {
     batch: Option<Batch>,
     kind: Kind,
     quality: u8,
+    cut_out: bool,
     limit: bool,
     max_edge: u32,
     /// `None`: subfolder "Export" next to the photo.
@@ -48,6 +50,7 @@ impl Default for ExportDialog {
             batch: None,
             kind: Kind::Jpeg,
             quality: 90,
+            cut_out: false,
             limit: false,
             max_edge: 2048,
             folder: None,
@@ -152,6 +155,7 @@ impl ExportDialog {
     fn job(&self, photo: &Path) -> (Options, PathBuf) {
         let format = match self.kind {
             Kind::Jpeg => Format::Jpeg { quality: self.quality },
+            Kind::Png => Format::Png { cut_out: self.cut_out },
             Kind::Tiff => Format::Tiff,
             Kind::Dng => Format::Dng,
         };
@@ -164,11 +168,23 @@ impl ExportDialog {
         }
         let folder = self.target(photo);
         dialog::group(ui, tr("Format"), |ui| {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.selectable_value(&mut self.kind, Kind::Jpeg, "JPEG");
+                ui.selectable_value(&mut self.kind, Kind::Png, "PNG");
                 ui.selectable_value(&mut self.kind, Kind::Tiff, tr("TIFF, 16 bit"));
                 ui.selectable_value(&mut self.kind, Kind::Dng, "DNG");
             });
+            if self.kind == Kind::Png {
+                ui.checkbox(&mut self.cut_out, tr("Cut out the subject"));
+                if self.cut_out {
+                    dialog::hint(
+                        ui,
+                        tr(
+                            "Only what the mask “Subject” or “Object” shows remains, the rest is transparent.",
+                        ),
+                    );
+                }
+            }
             if self.kind == Kind::Dng {
                 dialog::hint(
                     ui,

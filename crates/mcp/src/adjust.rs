@@ -5,8 +5,8 @@
 
 use rd_core::{
     Combine, CropEdit, CropRect, CurvePoints, EditState, Geometry, KELVIN_RANGE, LocalAdjust, Mask, MaskPart,
-    Plane, Point, Shape, SourceImage, Spot, SpotMode, Stroke, TINT_RANGE, Tint, WhiteBalance, best_crop,
-    crop_corners, fit_crop, oriented_size,
+    Motif, Plane, Point, Shape, SourceImage, Spot, SpotMode, Stroke, TINT_RANGE, Tint, WhiteBalance,
+    best_crop, crop_corners, fit_crop, oriented_size,
 };
 use rmcp::schemars;
 use serde::Deserialize;
@@ -463,6 +463,9 @@ pub fn mask_kinds(mask: &Mask) -> Vec<&'static str> {
             Shape::Radial { .. } => "radial",
             Shape::Luminance { .. } => "luminance",
             Shape::Color { .. } => "color",
+            Shape::Picture { of: Motif::Subject, .. } => "subject",
+            Shape::Picture { of: Motif::Sky, .. } => "sky",
+            Shape::Picture { of: Motif::Object, .. } => "object",
         })
         .collect()
 }

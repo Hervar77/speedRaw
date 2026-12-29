@@ -581,6 +581,15 @@ fn masked() -> EditState {
         ],
     };
     let radial = Shape::Radial { center: [0.6, 0.4], radius: [0.35, 0.2], angle: 30.0, feather: 50.0 };
+    // Found by a model: a soft ramp from left to right.
+    let found = {
+        use base64::Engine;
+        let ramp = image::GrayImage::from_fn(90, 60, |x, y| image::Luma([(x * 2 + y) as u8]));
+        let mut file = std::io::Cursor::new(Vec::new());
+        ramp.write_to(&mut file, image::ImageFormat::Png).unwrap();
+        let text = base64::engine::general_purpose::STANDARD.encode(file.into_inner());
+        Shape::Picture { of: rd_core::Motif::Object, mask: rd_core::MaskPicture(text.into()) }
+    };
     let masks = vec![
         Mask {
             parts: vec![
@@ -605,6 +614,7 @@ fn masked() -> EditState {
             parts: vec![
                 part(Combine::Add, radial),
                 part(Combine::Intersect, Shape::Luminance { low: 30.0, high: 75.0, feather: 25.0 }),
+                part(Combine::Subtract, found.clone()),
             ],
             adjust: LocalAdjust {
                 whites: 30.0,

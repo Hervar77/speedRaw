@@ -7,7 +7,9 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use rd_core::{ColorInfo, CropEdit, EditState, Geometry, PhotoInfo, Rect, SourceImage, Spot, WhiteBalance};
+use rd_core::{
+    ColorInfo, CropEdit, EditState, Geometry, LensEdit, PhotoInfo, Rect, SourceImage, Spot, WhiteBalance,
+};
 use rd_i18n::tr;
 use rd_pipeline::{
     Base, Engine, Histogram, Light, Overlay, Picture, PipelineError, Prepared, Rgba8Image, histogram,
@@ -74,6 +76,8 @@ pub enum Command {
         x: f32,
         y: f32,
     },
+    /// Whole photo upright and without edits, for models that look for something in it.
+    Upright(EditState),
     /// Finds a suitable source for a new repair.
     PlaceSpot(Spot),
     /// Finds lines in the photo and aligns it accordingly.
@@ -94,6 +98,15 @@ pub struct Opened {
     pub profiles: Vec<String>,
     /// Raw data, for which sharpening and color noise are set automatically.
     pub raw: bool,
+}
+
+/// Answer to [`Command::Upright`].
+pub struct Upright {
+    pub picture: Rgba8Image,
+    /// For converting between picture and photo.
+    pub geometry: Geometry,
+    /// Lens correction it was made with.
+    pub lens: LensEdit,
 }
 
 pub enum Event {
@@ -123,6 +136,7 @@ pub enum Event {
     PickedNeutral(WhiteBalance),
     Automatic(Found),
     PickedColor([f32; 2]),
+    Upright(Box<Upright>),
     Placed(Spot),
     /// `None` if there are no clear lines.
     Aligned(Option<Alignment>),
@@ -172,6 +186,9 @@ impl Worker {
 
 /// Long edge of the picture used for finding lines.
 const ALIGN_EDGE: u32 = 1200;
+/// Long edge of the picture for finding masks. The models see at most 1024 pixels, the rest is for
+/// exact edges.
+const UPRIGHT_EDGE: u32 = 1536;
 
 struct Loaded {
     source: SourceImage,
@@ -322,6 +339,13 @@ impl Loaded {
         Ok(())
     }
 
+    fn upright(&self, edit: &EditState) -> Result<Upright, PipelineError> {
+        let plain = EditState { lens: edit.lens.clone(), ..Default::default() };
+        let geometry = rd_lens::geometry(&self.source, &plain);
+        let picture = self.base.align(&self.source, &geometry, Some(UPRIGHT_EDGE))?.render(&plain)?;
+        Ok(Upright { picture, geometry, lens: edit.lens.clone() })
+    }
+
     fn align(&self, edit: &EditState, mode: Mode) -> Result<Option<Alignment>, PipelineError> {
         // Quarter turns and mirroring stay, so that the result matches the display.
         let crop = CropEdit { turns: edit.crop.turns, flip: edit.crop.flip, ..Default::default() };
@@ -370,13 +394,13 @@ fn serve(
     while let Ok(first) = commands.recv() {
         // Skip outdated slider values and photos, only the latest state counts.
         let (mut open, mut render, mut switch, mut pick, mut align) = (None, None, None, None, None);
-        let (mut color, mut spots, mut automatic) = (None, Vec::new(), None);
+        let (mut color, mut spots, mut automatic, mut upright) = (None, Vec::new(), None, None);
         for command in std::iter::once(first).chain(commands.try_iter()) {
             match command {
                 Command::Open { id, path, request } => {
                     open = Some((id, path));
                     render = Some(request);
-                    (pick, align, color, automatic) = (None, None, None, None);
+                    (pick, align, color, automatic, upright) = (None, None, None, None, None);
                     spots.clear();
                 }
                 Command::Render(request) => render = Some(request),
@@ -384,6 +408,7 @@ fn serve(
                 Command::PickNeutral { x, y } => pick = Some((x, y)),
                 Command::PickColor { x, y } => color = Some((x, y)),
                 Command::Automatic { edit, kind } => automatic = Some((edit, kind)),
+                Command::Upright(edit) => upright = Some(edit),
                 Command::PlaceSpot(spot) => spots.push(spot),
                 Command::Align { edit, mode } => align = Some((edit, mode)),
             }
@@ -449,6 +474,12 @@ fn serve(
                 Automatic::WhiteBalance => Found::WhiteBalance(shown.auto_white_balance()),
             };
             emit(*current, Event::Automatic(found));
+        }
+        if let Some(edit) = upright {
+            match photo.upright(&edit) {
+                Ok(found) => emit(*current, Event::Upright(Box::new(found))),
+                Err(e) => emit(*current, Event::Failed(e.to_string())),
+            }
         }
         for mut spot in spots {
             match photo.base.find_source(&photo.source, &spot) {

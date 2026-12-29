@@ -3,6 +3,7 @@
 
 mod download;
 mod faces;
+mod masks;
 mod model;
 
 use std::collections::VecDeque;
@@ -10,15 +11,18 @@ use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use clap::Parser;
 use image::RgbImage;
-use rd_ai::{Event, Package, Request, Words, to_text};
+use rd_ai::{Event, Package, Request, Wanted, Words, to_text};
 use rd_core::EditState;
 use rd_library::PhotoEntry;
 use rd_pipeline::Engine;
 use rd_previews::{Cache, thumbnail};
 
 use crate::faces::Faces;
+use crate::masks::Masks;
 
 use crate::model::{Photos, Texts, environment};
 
@@ -42,10 +46,12 @@ const BATCH: usize = 8;
 
 #[derive(Default)]
 struct Queue {
+    masks: VecDeque<(u64, u64, String, Wanted)>,
     texts: VecDeque<(u64, Vec<String>)>,
     photos: VecDeque<PathBuf>,
     faces: VecDeque<PathBuf>,
     downloads: VecDeque<Package>,
+    ended: bool,
 }
 
 #[derive(Default)]
@@ -62,6 +68,7 @@ impl Shared {
 
 enum Work {
     Download(Package),
+    Mask(u64, u64, String, Wanted),
     Texts(u64, Vec<String>),
     Photos(Vec<PathBuf>),
     Faces(Vec<PathBuf>),
@@ -75,7 +82,7 @@ pub fn emit(event: &Event) {
 }
 
 /// The program ends together with the one that started it.
-fn listen(shared: &Shared) -> ! {
+fn listen(shared: &Shared) {
     for line in std::io::stdin().lock().lines().map_while(Result::ok) {
         let Ok(request) = serde_json::from_str(&line) else { continue };
         let mut queue = shared.lock();
@@ -87,30 +94,40 @@ fn listen(shared: &Shared) -> ! {
                 queue.photos.clear();
                 queue.faces.clear();
             }
+            Request::Mask { id, key, picture, wanted } => queue.masks.push_back((id, key, picture, wanted)),
             Request::Texts { id, texts } => queue.texts.push_back((id, texts)),
         }
         drop(queue);
         shared.changed.notify_all();
     }
-    std::process::exit(0);
+    // Whoever has no time to wait for running work ends the program from outside.
+    shared.lock().ended = true;
+    shared.changed.notify_all();
 }
 
-fn next(shared: &Shared) -> Work {
+/// `None` when it is time to quit.
+fn next(shared: &Shared) -> Option<Work> {
     let mut queue = shared.lock();
     loop {
+        if queue.ended {
+            return None;
+        }
         if let Some(package) = queue.downloads.pop_front() {
-            return Work::Download(package);
+            return Some(Work::Download(package));
+        }
+        if let Some((id, key, picture, wanted)) = queue.masks.pop_front() {
+            return Some(Work::Mask(id, key, picture, wanted));
         }
         if let Some((id, texts)) = queue.texts.pop_front() {
-            return Work::Texts(id, texts);
+            return Some(Work::Texts(id, texts));
         }
         if !queue.photos.is_empty() {
             let count = queue.photos.len().min(BATCH);
-            return Work::Photos(queue.photos.drain(..count).collect());
+            return Some(Work::Photos(queue.photos.drain(..count).collect()));
         }
         if !queue.faces.is_empty() {
             let count = queue.faces.len().min(BATCH);
-            return Work::Faces(queue.faces.drain(..count).collect());
+            return Some(Work::Faces(queue.faces.drain(..count).collect()));
         }
         queue = shared.changed.wait(queue).unwrap_or_else(PoisonError::into_inner);
     }
@@ -157,6 +174,14 @@ fn read(
     })
 }
 
+/// Picture and answer as text.
+fn mask(model: &mut Masks, key: u64, picture: &str, wanted: &Wanted) -> anyhow::Result<String> {
+    let picture = image::load_from_memory(&STANDARD.decode(picture)?)?.into_rgb8();
+    let mut file = std::io::Cursor::new(Vec::new());
+    model.run(key, &picture, wanted)?.write_to(&mut file, image::ImageFormat::Png)?;
+    Ok(STANDARD.encode(file.into_inner()))
+}
+
 /// Loaded when first needed.
 fn loaded<T>(place: &mut Option<T>, load: impl FnOnce() -> anyhow::Result<T>) -> anyhow::Result<&mut T> {
     match place {
@@ -169,14 +194,23 @@ fn work(shared: &Shared, args: &Args) -> anyhow::Result<()> {
     let environment = environment()?;
     let cache = Cache::in_user_dir();
     let (mut photos, mut texts, mut faces) = (None::<Photos>, None::<Texts>, None::<Faces>);
+    let mut masks = None::<Masks>;
     let search = Package::Search.folder(&args.models);
-    loop {
-        match next(shared) {
+    while let Some(work) = next(shared) {
+        match work {
             Work::Download(package) => {
                 let progress = |done, total| emit(&Event::Progress { package, done, total });
                 match download::run(package, &args.models, &progress) {
                     Ok(()) => emit(&Event::Ready { package }),
                     Err(e) => emit(&Event::Failed { error: format!("{e:#}") }),
+                }
+            }
+            Work::Mask(id, key, picture, wanted) => {
+                let folder = Package::Masks.folder(&args.models);
+                let model = masks.get_or_insert_with(|| Masks::new(&environment, &folder, !args.cpu));
+                match mask(model, key, &picture, &wanted) {
+                    Ok(mask) => emit(&Event::Mask { id, mask }),
+                    Err(e) => emit(&Event::MaskFailed { id, error: format!("{e:#}") }),
                 }
             }
             Work::Texts(id, wanted) => {
@@ -216,6 +250,7 @@ fn work(shared: &Shared, args: &Args) -> anyhow::Result<()> {
             }
         }
     }
+    Ok(())
 }
 
 /// Asks for each keyword in both languages.

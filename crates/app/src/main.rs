@@ -29,6 +29,7 @@ mod selftest;
 mod session;
 mod settings;
 mod sidebar;
+mod smart;
 mod theme;
 mod thumbs;
 mod tools;
@@ -71,6 +72,10 @@ enum StartView {
     PhotoInfo,
     /// Search by content
     Search,
+    /// Masks found by models
+    Subject,
+    Sky,
+    Object,
     Zoom,
     Crop,
     CropGrid,

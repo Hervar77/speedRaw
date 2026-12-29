@@ -7,9 +7,10 @@ A non-destructive raw photo editor in Rust for Windows, Linux and macOS.
 - **Local adjustments:** masks from brush, gradients, luminance and color ranges. Healing and cloning.
 - **Lens correction** with profiles from the Lensfun project. Color fringes are measured in the photo itself.
 - **Presets**, copying settings to many photos, and named snapshots.
-- **Formats:** raw files of all common cameras, JPEG, PNG, TIFF, HEIC, AVIF and JPEG XL. Export as JPEG, 16-bit TIFF or DNG (lossless conversion of raw files).
+- **Formats:** raw files of all common cameras, JPEG, PNG, TIFF, HEIC, AVIF and JPEG XL. Export as JPEG, PNG, 16-bit TIFF or DNG (lossless conversion of raw files).
 - **Fast:** everything runs on the graphics card, or completely on the CPU if there is none.
 - **Keywords and search by content, if you want:** a model that runs on your own computer suggests keywords and finds photos by a description such as “rider in a red jacket”. It is downloaded only when you ask for it in the settings. Recognizing people you have named works the same way.
+- **Automatic masks, if you want:** find the subject, background, sky or any object you click, adjust it on its own, or export the subject on a transparent background.
 - **AI assistants, if you want:** a built-in [MCP server](#ai-assistants-mcp) lets assistants such as Claude develop your photos.
 - **Your files stay yours:** originals are never changed. Edits are stored in XMP files next to the photos (`IMG_1234.CR3.xmp`).
 
@@ -21,7 +22,7 @@ A non-destructive raw photo editor in Rust for Windows, Linux and macOS.
 - **look** at photos, enlarge details, and try settings without saving them,
 - **develop** them completely: all sliders, curves, color grading, presets, automatic values, crop and alignment, masks and repairs,
 - **organize** them with stars, flags, keywords and albums,
-- **export** them as JPEG, TIFF or DNG.
+- **export** them as JPEG, PNG, TIFF or DNG.
 
 You decide what is allowed. Without options it can only look:
 

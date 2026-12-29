@@ -6,10 +6,11 @@
 
 use std::sync::{Arc, Mutex};
 
+use base64::Engine;
 use rayon::prelude::*;
 use rd_core::{
-    ColorInfo, Combine, EditState, Geometry, LocalAdjust, MAX_MASKS, Mask, REC2020_TO_SRGB, Rect, Shape,
-    Stroke, mat_mul, oklab,
+    ColorInfo, Combine, EditState, Geometry, LocalAdjust, MAX_MASKS, Mask, MaskPicture, REC2020_TO_SRGB,
+    Rect, Shape, Stroke, mat_mul, oklab,
 };
 
 use crate::params::{self, BASE_CURVE_GAIN};
@@ -123,6 +124,15 @@ impl Masks {
                 // Two values always share a word.
                 self.raster.resize(self.raster.len().next_multiple_of(2), 0);
             }
+            Shape::Picture { mask, .. } => match stored(mask, self.raster_size) {
+                // Works like painted strokes from here on.
+                Some(values) => {
+                    out.raster = self.raster.len() as u32;
+                    self.raster.extend(values.iter());
+                    self.raster.resize(self.raster.len().next_multiple_of(2), 0);
+                }
+                None => out.kind = 9,
+            },
             Shape::Linear { from, to } => {
                 let d = [to[0] - from[0], to[1] - from[1]];
                 let length = (d[0] * d[0] + d[1] * d[1]).max(1e-10);
@@ -203,6 +213,41 @@ fn adjust(mask: &Mask) -> Adjust {
 pub fn chroma(display: [f32; 3]) -> [f32; 2] {
     let [l, a, b] = oklab::from_linear(display);
     [a / l.max(0.2), b / l.max(0.2)]
+}
+
+struct Stored {
+    size: [u32; 2],
+    mask: MaskPicture,
+    values: Arc<Vec<u16>>,
+}
+
+/// Recently unpacked masks.
+static STORED: Mutex<Vec<Stored>> = Mutex::new(Vec::new());
+
+/// Mask from a file in the size of the painted strokes. `None` if it is damaged.
+fn stored(mask: &MaskPicture, size: [u32; 2]) -> Option<Arc<Vec<u16>>> {
+    let mut cache = STORED.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(i) = cache.iter().position(|s| s.size == size && s.mask == *mask) {
+        // Used entries move to the end and are forgotten last.
+        let entry = cache.remove(i);
+        let values = entry.values.clone();
+        cache.push(entry);
+        return Some(values);
+    }
+    let file = base64::engine::general_purpose::STANDARD.decode(mask.0.as_bytes()).ok()?;
+    let mut reader = image::ImageReader::with_format(std::io::Cursor::new(file), image::ImageFormat::Png);
+    // A file from elsewhere must not use up all memory.
+    let mut limits = image::Limits::default();
+    (limits.max_image_width, limits.max_image_height) = (Some(8192), Some(8192));
+    reader.limits(limits);
+    let picture = reader.decode().ok()?.into_luma8();
+    let resized = image::imageops::resize(&picture, size[0], size[1], image::imageops::FilterType::Triangle);
+    let values = Arc::new(resized.pixels().map(|p| u16::from(p[0]) * 257).collect::<Vec<u16>>());
+    if cache.len() >= REMEMBERED {
+        cache.remove(0);
+    }
+    cache.push(Stored { size, mask: mask.clone(), values: values.clone() });
+    Some(values)
 }
 
 struct Painted {

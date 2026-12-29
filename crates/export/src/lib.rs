@@ -1,13 +1,13 @@
-//! Writes developed pictures as JPEG or TIFF, always in sRGB with a color profile.
+//! Writes developed pictures as JPEG, PNG or TIFF, always in sRGB with a color profile.
 
 mod exif;
 
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
-use image::codecs::{jpeg::JpegEncoder, tiff::TiffEncoder};
+use image::codecs::{jpeg::JpegEncoder, png::PngEncoder, tiff::TiffEncoder};
 use image::{ExtendedColorType, ImageEncoder};
-use rd_core::{EditState, SourceImage};
+use rd_core::{EditState, Mask, Motif, Shape, SourceImage};
 use rd_pipeline::{Engine, PipelineError};
 
 const SOFTWARE: &str = rd_core::APP_NAME;
@@ -16,6 +16,9 @@ const SOFTWARE: &str = rd_core::APP_NAME;
 pub enum Format {
     /// Quality 1 to 100.
     Jpeg { quality: u8 },
+    /// 8 bits per channel without loss. `cut_out` leaves only what the mask of the subject shows, the
+    /// rest is transparent.
+    Png { cut_out: bool },
     /// 16 bits per channel, uncompressed.
     Tiff,
     /// The original sensor data in another container. Sliders have no effect on it.
@@ -26,6 +29,7 @@ impl Format {
     pub fn extension(self) -> &'static str {
         match self {
             Self::Jpeg { .. } => "jpg",
+            Self::Png { .. } => "png",
             Self::Tiff => "tif",
             Self::Dng => "dng",
         }
@@ -45,6 +49,8 @@ pub enum ExportError {
     Exists(PathBuf),
     #[error("{}", rd_i18n::tr!("Target cannot be written: {0}", .0))]
     Io(#[from] io::Error),
+    #[error("{}", rd_i18n::tr("The photo has no mask for the subject. Create one under “Masks” first."))]
+    NoSubject,
     #[error(transparent)]
     Load(#[from] rd_raw::LoadError),
     #[error(transparent)]
@@ -108,6 +114,60 @@ fn persist(file: tempfile::NamedTempFile, target: &Path, overwrite: bool) -> Res
     Ok(())
 }
 
+fn rgb(rgba: &[u8]) -> Vec<u8> {
+    rgba.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]).collect()
+}
+
+/// Soft edges still contain the color of the old background and would shine on a new one. They get
+/// the color of the subject next to them, the more transparent, the more.
+fn clean_edges(rgba: &mut [u8], width: usize) {
+    let pixels = rgba.as_chunks_mut::<4>().0;
+    let height = pixels.len() / width.max(1);
+    let cell = (width.max(height) / 350).max(2);
+    let (columns, rows) = (width.div_ceil(cell), height.div_ceil(cell));
+    // Sum of the colors that certainly belong to the subject, and how many there are.
+    let mut cells = vec![[0.0f32; 4]; columns * rows];
+    for (i, p) in pixels.iter().enumerate().filter(|(_, p)| p[3] >= 250) {
+        let sum = &mut cells[i / width / cell * columns + i % width / cell];
+        for c in 0..3 {
+            sum[c] += f32::from(p[c]);
+        }
+        sum[3] += 1.0;
+    }
+    for (i, p) in pixels.iter_mut().enumerate().filter(|(_, p)| (1..250).contains(&p[3])) {
+        // Neighboring cells by distance, so that no steps appear.
+        let at = [i % width, i / width].map(|v| (v as f32 + 0.5) / cell as f32 - 0.5);
+        let mut sum = [0.0f32; 4];
+        for y in (at[1].floor() as i32 - 1).max(0)..=(at[1].floor() as i32 + 2).min(rows as i32 - 1) {
+            for x in (at[0].floor() as i32 - 1).max(0)..=(at[0].floor() as i32 + 2).min(columns as i32 - 1) {
+                let near = |a: f32, b: i32| (1.0 - (a - b as f32).abs() / 2.0).max(0.0);
+                let weight = near(at[0], x) * near(at[1], y);
+                let from = cells[y as usize * columns + x as usize];
+                (0..4).for_each(|c| sum[c] += from[c] * weight);
+            }
+        }
+        if sum[3] > 0.0 {
+            // Fades out where the subject is almost out of reach.
+            let reach = (sum[3] / (cell * cell) as f32 * 4.0).min(1.0);
+            let own = 1.0 - (1.0 - f32::from(p[3]) / 255.0) * reach;
+            for c in 0..3 {
+                p[c] = (f32::from(p[c]) * own + sum[c] / sum[3] * (1.0 - own) + 0.5) as u8;
+            }
+        }
+    }
+}
+
+/// Mask that shows what should remain when a photo is cut out: the first one with a subject or an
+/// object that was found automatically. A mask for the background is the same the other way round.
+pub fn subject(edit: &EditState) -> Option<Mask> {
+    let found = |shape: &Shape| matches!(shape, Shape::Picture { of: Motif::Subject | Motif::Object, .. });
+    let mut mask = edit.masks.iter().find(|m| m.parts.iter().any(|p| found(&p.shape)))?.clone();
+    if mask.parts[0].inverted && found(&mask.parts[0].shape) {
+        mask.inverted = !mask.inverted;
+    }
+    Some(mask)
+}
+
 /// Develops at full quality. The target file only appears once it is complete.
 pub fn export(
     engine: &Engine,
@@ -120,10 +180,14 @@ pub fn export(
     if target.exists() && !overwrite {
         return Err(ExportError::Exists(target.to_owned()));
     }
+    let subject = match options.format {
+        Format::Png { cut_out: true } => Some(subject(edit).ok_or(ExportError::NoSubject)?),
+        _ => None,
+    };
     let geometry = rd_lens::geometry(image, edit);
-    // The CPU computes 16 bits, the GPU only delivers 8.
+    // The CPU computes 16 bits, the GPU only delivers 8. Transparency is only available there too.
     let cpu = Engine::cpu();
-    let engine = if options.format == Format::Tiff { &cpu } else { engine };
+    let engine = if options.format == Format::Tiff || subject.is_some() { &cpu } else { engine };
     let prepared = engine.prepare(image, &geometry, &edit.spots, options.max_edge)?;
     let size @ [width, height] = prepared.size();
     let profile = moxcms::ColorProfile::new_srgb().encode().ok();
@@ -141,12 +205,27 @@ pub fn export(
                 let bytes: Vec<u8> = pixels.as_flattened().iter().flat_map(|v| v.to_ne_bytes()).collect();
                 encoder.write_image(&bytes, width, height, ExtendedColorType::Rgb16)?;
             }
+            (Format::Png { .. }, _) => {
+                let mut pixels = prepared.render(edit)?;
+                let mut encoder = PngEncoder::new(&mut writer);
+                if let Some(profile) = profile {
+                    let _ = encoder.set_icc_profile(profile);
+                }
+                let _ = encoder.set_exif_metadata(exif::build(&image.info, SOFTWARE));
+                if let Some(opacity) = subject.and_then(|mask| prepared.opacity(&mask)) {
+                    let alphas = pixels.data.as_chunks_mut::<4>().0.iter_mut().zip(opacity);
+                    alphas.for_each(|(p, alpha)| p[3] = alpha);
+                    clean_edges(&mut pixels.data, width as usize);
+                    encoder.write_image(&pixels.data, width, height, ExtendedColorType::Rgba8)?;
+                } else {
+                    let rgb = rgb(&pixels.data);
+                    encoder.write_image(&rgb, width, height, ExtendedColorType::Rgb8)?;
+                }
+            }
             (format, _) => {
                 let quality = if let Format::Jpeg { quality } = format { quality } else { 100 };
                 let pixels = prepared.render(edit)?;
-                // JPEG has no transparency.
-                let rgb: Vec<u8> =
-                    pixels.data.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
+                let rgb = rgb(&pixels.data);
                 let mut encoder = JpegEncoder::new_with_quality(&mut writer, quality.clamp(1, 100));
                 if let Some(profile) = profile {
                     let _ = encoder.set_icc_profile(profile);
@@ -217,5 +296,59 @@ mod tests {
         }
         assert_eq!(free_path(dir.path(), &raw, Format::Tiff), dir.path().join("a-2.tif"));
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 3, "no leftovers");
+    }
+
+    #[test]
+    fn subjects_are_cut_out() {
+        use base64::Engine as _;
+        use rd_core::{MaskPart, MaskPicture};
+        let dir = tempfile::tempdir().unwrap();
+        let photo = dir.path().join("a.png");
+        image::RgbImage::from_pixel(80, 60, image::Rgb([200, 40, 40])).save(&photo).unwrap();
+        let source = rd_raw::load(&photo).unwrap();
+        // The left half.
+        let mut file = std::io::Cursor::new(Vec::new());
+        let half = image::GrayImage::from_fn(80, 60, |x, _| image::Luma([if x < 40 { 255 } else { 0 }]));
+        half.write_to(&mut file, image::ImageFormat::Png).unwrap();
+        let text = base64::engine::general_purpose::STANDARD.encode(file.into_inner());
+        let shape = Shape::Picture { of: Motif::Subject, mask: MaskPicture(text.into()) };
+        let options = Options { format: Format::Png { cut_out: true }, max_edge: None };
+        let write = |edit: &EditState, name: &str| {
+            export(&Engine::cpu(), &source, edit, &options, &dir.path().join(name), false)
+        };
+        assert!(matches!(write(&EditState::default(), "x.png"), Err(ExportError::NoSubject)));
+        // Neither turning it off nor a mask for the background changes what the subject is.
+        for (name, background) in [("b.png", false), ("c.png", true)] {
+            let part = MaskPart { combine: Default::default(), inverted: background, shape: shape.clone() };
+            let mask = Mask { parts: vec![part], enabled: false, ..Default::default() };
+            write(&EditState { masks: vec![mask], ..Default::default() }, name).unwrap();
+            let found = image::open(dir.path().join(name)).unwrap().into_rgba8();
+            assert_eq!((found.get_pixel(10, 30)[3], found.get_pixel(70, 30)[3]), (255, 0), "{name}");
+            assert!(found.get_pixel(10, 30)[0] > 180);
+        }
+        let plain = Options { format: Format::Png { cut_out: false }, max_edge: Some(40) };
+        export(&Engine::cpu(), &source, &EditState::default(), &plain, &dir.path().join("d.png"), false)
+            .unwrap();
+        assert_eq!(image::open(dir.path().join("d.png")).unwrap().color(), image::ColorType::Rgb8);
+    }
+
+    #[test]
+    fn edges_lose_the_old_background() {
+        // Red subject, blue background, a half transparent column in between.
+        let mut data = Vec::new();
+        for _ in 0..20 {
+            for x in 0..30 {
+                data.extend(match x {
+                    0..15 => [200, 0, 0, 255],
+                    15 => [100, 0, 100, 128],
+                    _ => [0, 0, 200, 0],
+                });
+            }
+        }
+        clean_edges(&mut data, 30);
+        let pixel = |x: usize| <[u8; 4]>::try_from(&data[(10 * 30 + x) * 4..][..4]).unwrap();
+        assert_eq!(pixel(5), [200, 0, 0, 255]);
+        assert!(pixel(15)[0] > 140 && pixel(15)[2] < 60 && pixel(15)[3] == 128, "{:?}", pixel(15));
+        assert_eq!(pixel(25), [0, 0, 200, 0]);
     }
 }

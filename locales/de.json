@@ -618,6 +618,25 @@
     "Nobody appears several times in these photos": "Auf diesen Fotos kommt niemand mehrfach vor",
     "Unknown, click to name": "Unbekannt, zum Benennen anklicken",
     "This is not {name}": "Das ist nicht {name}",
-    "Name, Enter saves": "Name, Eingabe speichert"
+    "Name, Enter saves": "Name, Eingabe speichert",
+    "Subject": "Motiv",
+    "Finds what stands out, such as people, animals or vehicles": "Findet, was heraussticht, zum Beispiel Personen, Tiere oder Fahrzeuge",
+    "Background": "Hintergrund",
+    "Everything except the subject": "Alles außer dem Motiv",
+    "Sky": "Himmel",
+    "Finds the sky": "Findet den Himmel",
+    "Object": "Objekt",
+    "Then click an object in the photo": "Danach ein Objekt im Foto anklicken",
+    "Subject, sky and objects can be found automatically. Everything is computed on this computer.": "Motiv, Himmel und Objekte lassen sich automatisch finden. Alles wird auf diesem Rechner berechnet.",
+    "Find automatically": "Automatisch finden",
+    "There is no sky in this photo": "Auf diesem Foto ist kein Himmel",
+    "Nothing suitable was found here": "Hier wurde nichts Passendes gefunden",
+    "The mask could not be created: {error}": "Die Maske konnte nicht erstellt werden: {error}",
+    "Looking at the photo …": "Foto wird betrachtet …",
+    "Click on what is missing, or with Alt on what does not belong to it": "Klicke auf das, was fehlt, oder mit Alt auf das, was nicht dazugehört",
+    "Finds subject, background, sky and single objects for masks.": "Findet Motiv, Hintergrund, Himmel und einzelne Objekte für Masken.",
+    "The photo has no mask for the subject. Create one under “Masks” first.": "Das Foto hat keine Maske für das Motiv. Erstelle zuerst eine unter „Masken“.",
+    "Cut out the subject": "Motiv freistellen",
+    "Only what the mask “Subject” or “Object” shows remains, the rest is transparent.": "Nur was die Maske „Motiv“ oder „Objekt“ zeigt, bleibt übrig, der Rest ist durchsichtig."
   }
 }

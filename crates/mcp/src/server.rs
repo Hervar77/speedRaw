@@ -321,6 +321,8 @@ struct Restore {
 enum Kind {
     #[default]
     Jpeg,
+    /// Without loss, 8 bit
+    Png,
     /// 16 bit
     Tiff,
     /// Raw data without the edit, only for raw photos. The edit is placed next to it.
@@ -338,6 +340,10 @@ struct Export {
     quality: Option<u8>,
     /// Longest edge in pixels. Left out: full size.
     max_edge: Option<u32>,
+    /// Only for PNG: keep only the subject, the rest is transparent. Needs a mask of kind subject or
+    /// object, which only the user can create in the program.
+    #[serde(default)]
+    cut_out: bool,
 }
 
 fn shutter(seconds: f32) -> String {
@@ -955,6 +961,7 @@ impl Server {
             let folder = library.access.export_folder.as_deref().ok_or("Exporting is not allowed.")?;
             let format = match p.format {
                 Kind::Jpeg => Format::Jpeg { quality: p.quality.unwrap_or(90).clamp(50, 100) },
+                Kind::Png => Format::Png { cut_out: p.cut_out },
                 Kind::Tiff => Format::Tiff,
                 Kind::Dng => Format::Dng,
             };

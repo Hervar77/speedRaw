@@ -495,6 +495,19 @@ impl Prepared {
         edit.masks.iter().map(preview).collect()
     }
 
+    /// How strongly a mask acts on each pixel of the full picture, 0 to 255. `None` on the GPU, only
+    /// exports need this.
+    pub fn opacity(&self, mask: &rd_core::Mask) -> Option<Vec<u8>> {
+        let Backend::Cpu(image) = &self.image else { return None };
+        let single = EditState { masks: vec![mask.clone()], ..Default::default() };
+        let Some(masks) = Masks::new(&single, &self.geometry, Some(0)) else {
+            return Some(vec![0; image.pixels.len()]);
+        };
+        let weights =
+            weights(&masks, &masks.params(&self.color, &self.geometry, image.size, self.full()), image);
+        Some(weights.values.iter().step_by(weights.stride).map(|v| (v >> 8) as u8).collect())
+    }
+
     /// Camera RGB at a position (0 to 1), averaged over a small area.
     pub fn camera_color(&self, x: f32, y: f32) -> [f32; 3] {
         let [w, h] = self.small.size.map(|v| v as i32);

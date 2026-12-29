@@ -73,6 +73,13 @@ A mask limits sliders to a part of the photo. Choose a shape and drag in the pho
 - *Add*, *Subtract* and *Intersect* combine several shapes. A linear gradient intersected with a luminance range darkens only the bright sky, for example.
 - O shows the mask in red. Shift and the mouse wheel change the brush size, Alt erases.
 
+The program can also find areas by itself. To use this, click *Download model* once under *New mask* or in the settings under *Masks* (584 MB). Everything is computed on your computer.
+
+- *Subject* finds what stands out, such as people, animals or vehicles. *Background* is everything else. This takes a few seconds.
+- *Sky* finds the sky, including gaps between branches in most cases.
+- *Object*: click something in the photo. If a part is missing, click it as well. A click with Alt takes something out again.
+- The result is a mask like any other. Use *Add* or *Subtract* with the brush to correct it. It is stored with your edits and also works on computers without the model.
+
 ## Healing (H)
 
 Click on a spot or paint over it. A suitable source is found automatically. White marks the spot, orange its source. Drag either of them if the result does not fit. *Heal* adapts brightness and color, *Clone* copies without changes.
@@ -87,7 +94,9 @@ Ctrl + Shift + C copies settings, Ctrl + Shift + V pastes them, in the library t
 
 ## Export (Ctrl + E)
 
-JPEG or TIFF with 16 bits, at full size or limited to a long edge. Existing files are never overwritten. JPEG and TIFF always use sRGB.
+JPEG, PNG or TIFF with 16 bits, at full size or limited to a long edge. Existing files are never overwritten. All three always use sRGB.
+
+PNG can *cut out the subject*: only what the first mask with a subject or object shows remains, the rest is transparent. Create that mask first. Corrections you made to the mask count too, its sliders are optional.
 
 DNG keeps the original raw data without loss, so it is only available for raw photos. Your edits do not change the picture data. They are stored next to it as an `.xmp` file, which only this program understands.
 
