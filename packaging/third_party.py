@@ -29,6 +29,10 @@ Lens profiles come from the [Lensfun project](https://lensfun.github.io/) under 
 The font Adwaita Sans is based on Inter and comes from the [GNOME project](https://gitlab.gnome.org/GNOME/adwaita-fonts)
 under the SIL Open Font License 1.1, see `crates/app/fonts/LICENSE-AdwaitaSans.txt`.
 
+The program for keywords and search by content contains [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT)
+and [Dawn](https://dawn.googlesource.com/dawn) (BSD-3-Clause). The model it downloads is
+[SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-384) by Google (Apache-2.0).
+
 | Library | Version | License | Source |
 |---|---|---|---|
 """

@@ -20,6 +20,7 @@ use rd_presets::Collection;
 use rd_sidecar::{Flag, Place, Record, Store};
 use serde::{Deserialize, Serialize};
 
+use crate::ai::Ai;
 use crate::browser::{self, Badge, Grid, Items, Pick, filmstrip, navigate_filmstrip};
 use crate::chrome::{self, Chrome};
 use crate::compare::Compare;
@@ -254,6 +255,7 @@ pub struct App {
     pub grading_range: usize,
     pub looks: Looks,
     pub tools: Tools,
+    pub ai: Ai,
     pub settings: Settings,
     pub settings_open: bool,
     pub screen: Screen,
@@ -374,6 +376,7 @@ impl App {
             mixer_color: 0,
             grading_range: 0,
             tools: Tools::default(),
+            ai: Ai::new(&ctx, settings.use_gpu),
             settings,
             settings_open: false,
             screen: Screen::default(),
@@ -570,6 +573,7 @@ impl App {
                         .collect(),
                 };
                 self.folder = Some(folder);
+                self.ai_photos();
                 self.place = None;
                 if !same {
                     self.filter.clear();
@@ -598,6 +602,7 @@ impl App {
                         | StartView::Stacked
                         | StartView::Slider,
                     ) => self.show_photo(),
+                    Some(StartView::Search) => self.search_content("Reiterin mit roter Jacke".into()),
                     Some(StartView::PhotoInfo) => {
                         self.show_photo();
                         self.tab = Tab::Info;
@@ -1195,6 +1200,16 @@ impl App {
                     ui.weak(tr!("Export {done} of {total}", done, total));
                     ui.spinner();
                 }
+                if let Some((done, total)) = self.ai.progress() {
+                    let text = tr!("Analyzing {done} of {total}", done, total);
+                    if ui
+                        .button(text)
+                        .on_hover_text(tr("Keywords and search by content, see settings"))
+                        .clicked()
+                    {
+                        self.settings_open = true;
+                    }
+                }
                 if let Some(progress) = &self.manage.import.progress {
                     let text = tr!("Import {} of {}", progress.done, progress.total);
                     if ui.button(text).clicked() {
@@ -1503,6 +1518,9 @@ impl App {
 
     /// Whether everything visible has been loaded.
     fn settled(&mut self) -> bool {
+        if self.ai.is_busy() {
+            return false;
+        }
         if self.loading {
             return false;
         }
@@ -1544,6 +1562,7 @@ impl eframe::App for App {
         self.receive_pictures(&ctx, frame);
         self.receive_saved();
         self.receive_library(&ctx);
+        self.receive_ai();
         let dropped = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_owned()).next());
         if let Some(path) = dropped {
             self.open_path(&ctx, path);
@@ -2097,6 +2116,68 @@ mod tests {
         click(&mut harness, place);
         harness.step();
         assert_eq!(known(harness.state()), [(4, Flag::Pick), (0, Flag::Pick)]);
+    }
+
+    /// Without the model there is no trace of it. With it, keywords are suggested for each photo and
+    /// photos are found by what is in them.
+    #[test]
+    fn keywords_are_suggested_and_content_is_found() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["a.jpg", "b.jpg", "c.jpg"] {
+            image::RgbImage::new(60, 40).save(dir.path().join(name)).unwrap();
+        }
+        let mut harness = start(dir.path());
+        press(&mut harness, Key::G);
+        steps(&mut harness, 20);
+        assert!(harness.query_by_label("Suggestions").is_none());
+
+        // An owl, an airplane and one photo that has not been analyzed yet.
+        let print = |place: usize| {
+            let mut values = [0.0; rd_ai::LENGTH];
+            values[place] = 1.0;
+            rd_ai::Fingerprint::new(&values).unwrap()
+        };
+        let photos = vec![Some((print(0), &["owl", "bird"][..])), Some((print(1), &["airplane"][..])), None];
+        harness.state_mut().ai.pretend(photos);
+        steps(&mut harness, 2);
+        assert!(harness.query_by_label("+ owl").is_some() && harness.query_by_label("+ airplane").is_none());
+        harness.state_mut().marked = [0, 1, 2].into();
+        steps(&mut harness, 2);
+        harness.get_by_label("+ owl  1").click_accesskit();
+        steps(&mut harness, 2);
+        let keywords = |app: &App, i: usize| match &app.records[i] {
+            Saved::Known(record) => record.keywords.clone(),
+            _ => Vec::new(),
+        };
+        assert_eq!(keywords(harness.state(), 0), ["owl"]);
+        assert!(keywords(harness.state(), 1).is_empty() && harness.query_by_label("+ owl  1").is_none());
+        harness.get_by_label("Add all 2 suggestions").click_accesskit();
+        steps(&mut harness, 2);
+        assert!(keywords(harness.state(), 0).contains(&"bird".to_owned()));
+        assert!(keywords(harness.state(), 1).contains(&"airplane".to_owned()));
+        assert!(keywords(harness.state(), 2).is_empty());
+
+        // The answer to an older search does not count any more.
+        let text = |place| vec![rd_ai::to_text(&print(place))];
+        let mut new = Vec::new();
+        harness.state_mut().ai.pretend_search(7);
+        for (id, place) in [(6, 0), (7, 1)] {
+            let event = rd_ai::Event::Texts { id, fingerprints: text(place) };
+            harness.state_mut().ai_event(event, &mut new);
+        }
+        steps(&mut harness, 2);
+        assert_eq!(harness.state().shown, [1]);
+
+        // A text that fits none of the photos finds none, instead of the least bad ones.
+        harness.state_mut().ai.pretend_search(8);
+        harness.state_mut().ai_event(rd_ai::Event::Texts { id: 8, fingerprints: text(2) }, &mut new);
+        steps(&mut harness, 2);
+        assert!(harness.state().shown.is_empty());
+        assert!(harness.query_by_label("Nothing like that is in these photos").is_some());
+        harness.get_by_label("Clear filter").click_accesskit();
+        steps(&mut harness, 2);
+        assert_eq!(harness.state().shown.len(), 3);
     }
 
     #[test]

@@ -91,6 +91,16 @@ JPEG oder TIFF mit 16 Bit, in voller Größe oder mit begrenzter langer Kante. V
 
 DNG behält die RAW-Daten verlustfrei und ist deshalb nur für RAW-Fotos möglich. Deine Bearbeitung verändert die Bilddaten nicht. Sie liegt als `.xmp`-Datei daneben, die nur dieses Programm versteht.
 
+## Stichwortvorschläge und Suche nach Bildinhalt
+
+Beides arbeitet mit einem Modell, das auf deinem Rechner läuft. Klicke in den Einstellungen unter *Künstliche Intelligenz* auf *Modell herunterladen*. Es wird einmalig von huggingface.co geladen (972 MB) und funktioniert danach ohne Internet. Ohne das Modell ändert sich nichts, und *Modell entfernen* löscht es wieder.
+
+Das Programm wertet dann die geöffneten Fotos im Hintergrund aus, wenn möglich auf der Grafikkarte. Den Fortschritt siehst du oben rechts. Die Ergebnisse werden aufbewahrt, jedes Foto wird also nur einmal ausgewertet.
+
+- **Vorschläge** stehen unter den Stichwörtern der gewählten Fotos, die sichersten zuerst. Die Zahl sagt, zu wie vielen der gewählten Fotos ein Stichwort passt. Ein Klick vergibt es an genau diese, *Alle Vorschläge übernehmen* vergibt alles. Für einen ganzen Ordner drückst du vorher Strg + A.
+- **Suche nach Bildinhalt:** Beschreibe im zweiten Suchfeld, was auf dem Foto ist, zum Beispiel *Reiterin mit roter Jacke*, und drücke die Eingabetaste. Die besten Treffer stehen vorn, und passt nichts, wird auch nichts angezeigt. Durchsucht werden nur die geöffneten Fotos, für den ganzen Katalog wählst du also *Alle Fotos*. Andere Filter gelten zusätzlich.
+- Das Modell macht Fehler, und einzelne Personen oder Tiere kann es nicht unterscheiden. Ohne deinen Klick wird nichts vergeben.
+
 ## KI-Assistenten (MCP)
 
 Ein Assistent, der das Model Context Protocol beherrscht, zum Beispiel Claude, kann mit deinen Fotos arbeiten: suchen, bewerten, Stichwörter vergeben, mit Reglern, Presets, Zuschnitt, Masken und Reparaturen komplett entwickeln, das Ergebnis ansehen und exportieren. Das Programm `raw-developer-mcp` gehört zum Paket und braucht kein Fenster. Der Assistent startet es selbst, du trägst es nur in seinen Einstellungen ein:
@@ -117,7 +127,7 @@ In Claude Code geht dasselbe mit: `claude mcp add raw-developer -- /pfad/zu/raw-
 | `--no-catalog` | Den Katalog nicht nutzen |
 | `--share-location` | Auch verraten, wo Fotos entstanden sind |
 
-- **Privatsphäre:** Ein Assistent in der Cloud bekommt die Bilder, die er ansieht, und die Aufnahmedaten. Ohne diese Einrichtung verlässt nichts deinen Rechner.
+- **Privatsphäre:** Ein Assistent in der Cloud bekommt die Bilder, die er ansieht, und die Aufnahmedaten. Ohne diese Einrichtung verlassen deine Fotos den Rechner nie.
 - **Sicherheit:** Originale werden nie verändert, und löschen lässt sich nichts. Bevor der Assistent ein Foto zum ersten Mal ändert, wird dein Stand als Version *Vor KI-Bearbeitung* festgehalten.
 - **Offenes Fenster:** F5 zeigt die Änderungen. Bearbeite nicht gleichzeitig dasselbe Foto, wer zuletzt speichert, gewinnt.
 

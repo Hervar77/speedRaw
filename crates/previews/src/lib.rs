@@ -142,6 +142,11 @@ fn work(shared: &Shared, results: &Sender<Finished>, wake: &dyn Fn()) {
     }
 }
 
+/// Thumbnail right away, without the queue. Comes from the cache if it is there.
+pub fn thumbnail(photo: PhotoEntry, edit: EditState, cache: Option<&Cache>) -> Result<RgbImage, String> {
+    load(&Job { id: 0, photo, edit }, cache)
+}
+
 fn load(job: &Job, cache: Option<&Cache>) -> Result<RgbImage, String> {
     if let Some(image) = cache.and_then(|c| c.load(&job.photo, &job.edit)) {
         return Ok(image);

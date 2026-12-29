@@ -91,6 +91,16 @@ JPEG or TIFF with 16 bits, at full size or limited to a long edge. Existing file
 
 DNG keeps the original raw data without loss, so it is only available for raw photos. Your edits do not change the picture data. They are stored next to it as an `.xmp` file, which only this program understands.
 
+## Keywords and search by content
+
+Both work with a model that runs on your computer. In the settings under *Artificial intelligence* click *Download model*. It is fetched once from huggingface.co (972 MB) and works offline afterwards. Without it nothing changes, and *Remove model* deletes it again.
+
+The program then analyzes the photos that are open in the background, on the graphics card if possible. The progress is shown at the top right. Results are kept, so each photo is analyzed only once.
+
+- **Suggestions** are below the keywords of the selected photos, the most certain first. The number says how many of the selected photos a keyword fits. A click adds it to exactly those, *Add all suggestions* adds everything. To give keywords to a whole folder, press Ctrl + A first.
+- **Search by content:** describe in the second search field what is in the photo, for example *rider in a red jacket*, and press Enter. The best matches come first, and if nothing fits, nothing is shown. Only the photos that are open are searched, so choose *All photos* for the whole catalog. Other filters apply as well.
+- The model makes mistakes, and it cannot tell individual people or animals apart. Nothing is added without your click.
+
 ## AI assistants (MCP)
 
 An assistant that supports the Model Context Protocol, such as Claude, can work with your photos: search and rate them, add keywords, develop them completely with sliders, presets, crop, masks and repairs, look at the result and export it. The program `raw-developer-mcp` belongs to the package and needs no window. The assistant starts it itself, you only enter it in the settings of the assistant:
@@ -117,7 +127,7 @@ In Claude Code this does the same: `claude mcp add raw-developer -- /path/to/raw
 | `--no-catalog` | Do not use the catalog |
 | `--share-location` | Also tell where photos were taken |
 
-- **Privacy:** an assistant in the cloud receives the pictures it looks at and the capture data. Without this setup nothing leaves your computer.
+- **Privacy:** an assistant in the cloud receives the pictures it looks at and the capture data. Without this setup your photos never leave your computer.
 - **Safety:** originals are never changed, and nothing can be deleted. Before the assistant changes a photo for the first time, your state is kept as a snapshot called *Before AI edit*.
 - **Open window:** press F5 to see the changes. Do not edit the same photo at the same time, the last one to save wins.
 

@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod actions;
+mod ai;
 mod app;
 mod browser;
 mod chrome;
@@ -67,6 +68,8 @@ enum StartView {
     Heal,
     /// Photo with its information
     PhotoInfo,
+    /// Search by content
+    Search,
     Zoom,
     Crop,
     CropGrid,

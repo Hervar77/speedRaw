@@ -9,6 +9,7 @@ A non-destructive raw photo editor in Rust for Windows, Linux and macOS.
 - **Presets**, copying settings to many photos, and named snapshots.
 - **Formats:** raw files of all common cameras, JPEG, PNG, TIFF, HEIC, AVIF and JPEG XL. Export as JPEG, 16-bit TIFF or DNG (lossless conversion of raw files).
 - **Fast:** everything runs on the graphics card, or completely on the CPU if there is none.
+- **Keywords and search by content, if you want:** a model that runs on your own computer suggests keywords and finds photos by a description such as “rider in a red jacket”. It is downloaded only when you ask for it in the settings.
 - **AI assistants, if you want:** a built-in [MCP server](#ai-assistants-mcp) lets assistants such as Claude develop your photos.
 - **Your files stay yours:** originals are never changed. Edits are stored in XMP files next to the photos (`IMG_1234.CR3.xmp`).
 
@@ -39,9 +40,11 @@ Originals are never changed, photos cannot be deleted, and your own edit is kept
 
 ## Privacy
 
-RawDeveloper has no telemetry and does not send any data anywhere. It needs no account, no cloud and no internet connection. Photos, catalog, edits and crash reports stay on your computer.
+RawDeveloper has no telemetry and does not send any data anywhere. It needs no account and no cloud. Photos, catalog, edits and crash reports stay on your computer.
 
-The only exception are AI features, and only if you set them up yourself: an assistant connected through `raw-developer-mcp` receives the pictures it looks at and their capture data. If it runs in the cloud, they go to its provider.
+The internet is used for one thing only: if you click *Download model* in the settings, the model for keywords and search by content (972 MB) is fetched once from huggingface.co. It then works offline, and your photos are analyzed on your computer. This is done by a separate program, `raw-developer-ai`. The editor itself contains no network code.
+
+AI assistants are something else, and only connected if you set them up yourself: an assistant connected through `raw-developer-mcp` receives the pictures it looks at and their capture data. If it runs in the cloud, they go to its provider.
 
 ## Manual
 
@@ -58,6 +61,7 @@ cargo run --release -p rd-app                      # catalog
 cargo run --release -p rd-app -- /path/to/folder   # folder without the catalog
 cargo run --release -p rd-cli -- photo.cr3 photo.jpg --exposure 0.5
 cargo build --release -p rd-mcp                    # server for AI assistants, see the manual
+cargo build --release -p rd-ai-helper              # keywords and search by content, lies next to the program
 cargo test --workspace
 ```
 

@@ -13,6 +13,7 @@ path = "src/main.rs"
 [dependencies]
 rd-i18n.workspace = true
 dirs.workspace = true
+rd-ai.workspace = true
 rd-catalog.workspace = true
 rd-core.workspace = true
 rd-display.workspace = true

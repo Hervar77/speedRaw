@@ -26,6 +26,8 @@ pub struct Settings {
     pub use_gpu: bool,
     /// Correct the lens of raw photos without being asked.
     pub lens_correction: bool,
+    /// Analyze photos for keywords and search by content, if the model is there.
+    pub ai: bool,
 }
 
 /// Where the color profile of the monitor comes from.
@@ -46,6 +48,7 @@ impl Default for Settings {
             monitor: MonitorProfile::default(),
             use_gpu: true,
             lens_correction: true,
+            ai: true,
         }
     }
 }
@@ -141,6 +144,7 @@ impl App {
                     });
                     ui.radio_value(&mut use_gpu, false, tr("Processor (CPU)"));
                 });
+                dialog::group(ui, tr("Artificial intelligence"), |ui| self.ai_settings(ui));
             });
         });
         if choose {
@@ -185,6 +189,7 @@ mod tests {
             monitor: MonitorProfile::File("/x.icc".into()),
             use_gpu: false,
             lens_correction: false,
+            ai: false,
         };
         settings.save(Some(&folder)).unwrap();
         assert_eq!(Settings::load(Some(&folder)), settings);

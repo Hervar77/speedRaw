@@ -497,6 +497,7 @@ impl App {
         if let Some(keyword) = remove {
             self.change_targets(|r| r.remove_keyword(&keyword));
         }
+        self.keyword_suggestions(ui, targets);
     }
 
     fn version_section(&mut self, ui: &mut Ui) {

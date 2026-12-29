@@ -1,0 +1,265 @@
+# English | German | implied keywords in English. What the model is asked may be more precise than
+# the keyword, it follows after "=". Of all keywords with the same "@name" only the best is suggested.
+person|Person|
+woman|Frau|person
+man|Mann|person
+child|Kind|person
+baby|Baby|person
+portrait|Porträt|person
+group photo|Gruppenfoto|person
+couple|Paar|person
+crowd = a crowd of people|Menschenmenge|
+spectators|Zuschauer|
+wedding|Hochzeit|
+birthday party|Geburtstag|
+concert|Konzert|
+party|Feier|
+award ceremony|Siegerehrung|
+horse|Pferd|
+Icelandic horse|Islandpferd|horse
+pony|Pony|horse
+foal|Fohlen|horse
+white horse|Schimmel = weißes Pferd|horse
+pinto horse|Schecke = geschecktes Pferd|horse
+horse head|Pferdekopf = Kopf eines Pferdes|horse
+horse riding|Reiten|horse
+horse show = equestrian competition|Reitturnier|horse, horse riding
+show jumping|Springreiten|horse, horse riding, @riding
+dressage|Dressurreiten|horse, horse riding, @riding
+tölt = Icelandic horse in tölt gait with rider|Tölt = Islandpferd mit Reiter im Tölt|Icelandic horse, horse, horse riding, @riding
+western riding|Westernreiten|horse, horse riding, @riding
+trail ride = people riding horses in nature|Ausritt = Reiter im Gelände|horse, horse riding, @riding
+vaulting = equestrian vaulting|Voltigieren|horse, @riding
+carriage = horse-drawn carriage|Kutsche|horse
+riding arena = indoor riding arena|Reithalle|
+stable = horse stable|Pferdestall|
+paddock = horses in a paddock|Pferdekoppel = Pferde auf der Koppel|horse
+dog|Hund|animal
+puppy|Welpe|dog, animal
+cat|Katze|animal
+kitten|Kätzchen|cat, animal
+cow|Kuh|animal
+sheep|Schaf|animal
+goat|Ziege|animal
+pig|Schwein|animal
+donkey|Esel|animal
+rabbit|Kaninchen|animal
+chicken|Huhn|animal
+bird|Vogel|animal
+bird of prey|Greifvogel|bird, animal
+owl|Eule|bird, animal
+duck|Ente|bird, animal
+goose|Gans|bird, animal
+swan|Schwan|bird, animal
+stork|Storch|bird, animal
+heron|Reiher|bird, animal
+seagull|Möwe|bird, animal
+parrot|Papagei|bird, animal
+peacock|Pfau|bird, animal
+penguin|Pinguin|bird, animal
+flamingo|Flamingo|bird, animal
+pelican|Pelikan|bird, animal
+ostrich|Strauß = Vogel Strauß|bird, animal
+deer|Reh|animal
+stag = red deer stag|Hirsch|animal
+reindeer|Rentier|animal
+moose|Elch|animal
+wild boar|Wildschwein|animal
+fox|Fuchs|animal
+hare|Hase|animal
+squirrel|Eichhörnchen|animal
+hedgehog|Igel|animal
+raccoon|Waschbär|animal
+wolf|Wolf|animal
+bear|Bär|animal
+elephant|Elefant|animal
+giraffe|Giraffe|animal
+zebra|Zebra|animal
+antelope|Antilope|animal
+meerkat|Erdmännchen|animal
+lion|Löwe|animal
+tiger|Tiger|animal
+leopard|Leopard|animal
+monkey|Affe|animal
+gorilla|Gorilla|animal
+hippopotamus|Nilpferd|animal
+rhinoceros|Nashorn|animal
+kangaroo|Känguru|animal
+camel|Kamel|animal
+alpaca|Alpaka|animal
+seal|Robbe|animal
+dolphin|Delfin|animal
+whale|Wal|animal
+fish|Fisch|animal
+aquarium|Aquarium|
+turtle|Schildkröte|animal
+crocodile|Krokodil|animal
+snake|Schlange|animal
+lizard|Eidechse|animal
+frog|Frosch|animal
+butterfly|Schmetterling|animal
+bee|Biene|animal
+dragonfly|Libelle|animal
+insect|Insekt|animal
+spider|Spinne = Spinne im Netz|animal
+animal|Tier|
+zoo = animal in a zoo enclosure|Zoo = Tier im Zoogehege|
+airplane|Flugzeug|
+airliner = passenger airplane|Passagierflugzeug|airplane
+fighter jet|Kampfflugzeug|airplane
+propeller plane|Propellerflugzeug|airplane
+glider = glider aircraft|Segelflugzeug|airplane
+helicopter|Hubschrauber|
+airplane taking off|Flugzeugstart = startendes Flugzeug|airplane, @flight
+airplane landing|Flugzeuglandung = landendes Flugzeug|airplane, @flight
+hot air balloon|Heißluftballon|
+airport = airport with airplanes|Flughafen|
+air show|Flugschau|airplane
+car|Auto|
+classic car|Oldtimer|car
+race car|Rennwagen|car
+motorsport|Motorsport|
+truck|Lastwagen|
+tractor|Traktor|
+combine harvester|Mähdrescher|
+excavator|Bagger|
+motorcycle|Motorrad|
+bicycle|Fahrrad|
+bus|Bus = Omnibus|
+train|Zug = Eisenbahnzug|
+steam locomotive|Dampflokomotive|train
+tram|Straßenbahn|
+railway station|Bahnhof|
+ship|Schiff|
+sailing boat|Segelboot|
+boat|Boot|
+harbour|Hafen|
+fire engine|Feuerwehrauto|
+fire brigade = firefighters at work|Feuerwehr = Feuerwehrleute im Einsatz|
+police car|Polizeiauto|car
+ambulance|Rettungswagen|
+sports = sports competition|Sport = Sportwettkampf|
+football match = soccer match|Fußball|sports
+handball|Handball = Handballspiel|sports
+volleyball|Volleyball = Volleyballspiel|sports
+basketball|Basketball = Basketballspiel|sports
+tennis|Tennis = Tennisspiel|sports
+athletics = track and field athletics|Leichtathletik|sports
+running race|Laufwettbewerb = Volkslauf|sports
+cycling race|Radrennen|sports, bicycle
+swimming|Schwimmen|sports
+gymnastics|Turnen = Geräteturnen|sports
+martial arts|Kampfsport|sports
+dancing|Tanzen|
+skiing|Skifahren|sports
+ice skating|Eislaufen|sports
+hiking|Wandern|
+climbing|Klettern|
+fishing = person fishing|Angeln = Person beim Angeln|
+camping|Camping|
+playground|Spielplatz|
+fair = fairground rides|Jahrmarkt = Karussells auf der Kirmes|
+Ferris wheel|Riesenrad|
+theme park = amusement park ride|Freizeitpark = Achterbahn im Freizeitpark|
+market = street market with stalls|Markt = Wochenmarkt mit Ständen|
+Christmas market|Weihnachtsmarkt|
+Christmas tree|Weihnachtsbaum|
+Easter eggs|Ostereier|
+carnival = carnival costumes|Karneval = Karnevalskostüme|
+bonfire|Lagerfeuer|
+fireworks|Feuerwerk|
+theatre = stage performance in a theatre|Theater = Aufführung auf einer Theaterbühne|
+museum = museum exhibition|Museum = Ausstellung im Museum|
+meadow|Wiese|
+field = farm field|Feld = Acker|
+grain field|Getreidefeld|
+rapeseed field|Rapsfeld|
+sunflowers|Sonnenblumen|flowers
+forest|Wald|
+avenue of trees|Allee = Allee mit Bäumen|
+autumn leaves|Herbstlaub|
+vineyard|Weinberg|
+garden|Garten|
+park = city park|Park = Stadtpark|
+flowers|Blumen|
+rose|Rose = Rosenblüte|flowers
+tulips|Tulpen|flowers
+blossoming tree|Baumblüte = blühender Baum|
+mushroom|Pilz = Pilz im Wald|
+cactus|Kaktus|
+bamboo|Bambus|
+mountains|Berge|
+snowy mountains|Schneeberge = verschneite Berge|mountains
+glacier|Gletscher|
+volcano|Vulkan|
+canyon|Schlucht|
+cave|Höhle|
+rocks|Felsen|
+desert|Wüste|
+heath = blooming heath landscape|Heide = blühende Heidelandschaft|
+moor|Moor = Moorlandschaft|
+dunes|Dünen|
+beach|Strand|
+sea|Meer|
+wadden sea = mudflats at low tide|Wattenmeer = Watt bei Ebbe|
+lighthouse|Leuchtturm|
+lake|See = Landschaft mit See|
+river|Fluss|
+waterfall|Wasserfall|
+reflection in water|Spiegelung = Spiegelung im Wasser|
+island|Insel|
+sunset|Sonnenuntergang|@sun
+sunrise|Sonnenaufgang|@sun
+night photo|Nachtaufnahme|
+starry sky|Sternenhimmel|night photo
+milky way|Milchstraße|starry sky, night photo
+moon|Mond|
+northern lights|Polarlicht|night photo
+rainbow|Regenbogen|
+thunderstorm = lightning|Gewitter = Blitz am Himmel|
+fog|Nebel = neblige Landschaft|
+snow = snowy landscape|Schnee = verschneite Landschaft|
+ice|Eis = gefrorenes Eis|
+clouds = dramatic clouds in the sky|Wolken = dramatische Wolken am Himmel|
+city = city street|Stadt = Straße in der Stadt|
+skyline = city skyline|Skyline = Skyline einer Großstadt|city
+village|Dorf|
+old town|Altstadt|
+half-timbered house|Fachwerkhaus|
+skyscraper|Hochhaus|
+church|Kirche|
+cathedral|Dom = Kathedrale|church
+castle|Burg|
+palace|Schloss = Schloss mit Garten|
+ruins|Ruine|
+tower|Turm|
+bridge|Brücke|
+windmill|Windmühle|
+wind turbine|Windrad|
+farm|Bauernhof|
+industrial plant|Industrieanlage|
+construction site|Baustelle|
+lost place = abandoned building|Lost Place = verlassenes Gebäude|
+monument = statue|Denkmal = Statue|
+fountain|Brunnen = Springbrunnen|
+interior = interior of a room|Innenraum = Innenraum eines Zimmers|
+hall = grand ballroom|Saal = prunkvoller Festsaal|
+restaurant|Restaurant|
+food = plate of food|Essen = Teller mit Essen|
+cake|Kuchen|food
+fruit|Obst|food
+coffee = cup of coffee|Kaffee = Tasse Kaffee|
+beer = glass of beer|Bier = Glas Bier|
+wine = glass of wine|Wein = Glas Wein|
+sign = sign with text|Schild = Schild mit Text|
+document = photo of a document|Dokument = Foto eines Dokuments|
+graffiti|Graffiti|
+macro photo|Makroaufnahme|
+aerial photo|Luftaufnahme|
+black and white photo|Schwarzweiß = Schwarzweißfoto|
+silhouette|Silhouette|
+long exposure|Langzeitbelichtung|
+panning shot = panning shot with motion blur|Mitzieher = Mitzieher mit Bewegungsunschärfe|
+musician|Musiker|person
+soldier|Soldat|person
+rider = horse rider wearing a helmet|Reiter = Reiter mit Helm|person

@@ -18,6 +18,9 @@ pub enum Sort {
     Rating,
 }
 
+/// Photos found by content, the best first.
+pub type Found = Vec<usize>;
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Filter {
     /// All words must occur: in name, folder, camera, lens, date or keywords.
@@ -28,6 +31,8 @@ pub struct Filter {
     pub flag: Option<Flag>,
     pub edited: bool,
     pub keyword: Option<String>,
+    /// Result of the search by content. It also decides the order.
+    pub found: Option<Found>,
     pub sort: Sort,
     pub descending: bool,
 }
@@ -72,6 +77,7 @@ impl Filter {
             || self.flag.is_some()
             || self.edited
             || self.keyword.is_some()
+            || self.found.is_some()
     }
 
     /// Removes all conditions, the order stays.
@@ -82,7 +88,12 @@ impl Filter {
     /// Indices of the matching photos in the wanted order.
     pub fn apply<'a>(&self, folder: &Folder, record: impl Fn(usize) -> Option<&'a Record>) -> Vec<usize> {
         let words: Vec<String> = self.text.split_whitespace().map(str::to_lowercase).collect();
-        let mut shown: Vec<usize> = (0..folder.photos.len())
+        let all = match &self.found {
+            Some(found) => found.clone(),
+            None => (0..folder.photos.len()).collect(),
+        };
+        let mut shown: Vec<usize> = all
+            .into_iter()
             .filter(|&i| {
                 let record = record(i);
                 let rating = record.map_or(0, |r| r.rating);
@@ -99,6 +110,9 @@ impl Filter {
                     })
             })
             .collect();
+        if self.found.is_some() {
+            return shown;
+        }
         match self.sort {
             Sort::Date => shown.sort_by_key(|&i| folder.date_rank[i]),
             Sort::Name => shown.sort_by_key(|&i| folder.name_rank[i]),
@@ -153,6 +167,10 @@ mod tests {
         assert_eq!(apply(Filter { stars: 3, ..Default::default() }), [1, 0]);
         assert_eq!(apply(Filter { flag: Some(Flag::Pick), ..Default::default() }), [1]);
         assert_eq!(apply(Filter { edited: true, ..Default::default() }), [2]);
+        // Search by content: its order counts, the other conditions apply as well.
+        let found = Some(vec![2, 0, 1]);
+        assert_eq!(apply(Filter { found: found.clone(), ..Default::default() }), [2, 0, 1]);
+        assert_eq!(apply(Filter { found, stars: 3, ..Default::default() }), [0, 1]);
         let text = |t: &str| apply(Filter { text: t.into(), ..Default::default() });
         assert_eq!(text("löwe ZOO"), [2]);
         assert_eq!(text("img_1"), [0]);

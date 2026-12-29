@@ -15,6 +15,7 @@ publish = false
 license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
+rd-ai = { path = "crates/ai" }
 rd-catalog = { path = "crates/catalog" }
 rd-core = { path = "crates/core" }
 rd-raw = { path = "crates/raw" }
