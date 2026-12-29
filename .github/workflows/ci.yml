@@ -13,6 +13,8 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # Every test program would contain 800 MB of debug data, more than the disk can hold.
+  CARGO_PROFILE_DEV_DEBUG: "0"
 
 jobs:
   test:
