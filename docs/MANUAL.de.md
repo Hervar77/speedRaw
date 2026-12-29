@@ -91,6 +91,36 @@ JPEG oder TIFF mit 16 Bit, in voller Größe oder mit begrenzter langer Kante. V
 
 DNG behält die RAW-Daten verlustfrei und ist deshalb nur für RAW-Fotos möglich. Deine Bearbeitung verändert die Bilddaten nicht. Sie liegt als `.xmp`-Datei daneben, die nur dieses Programm versteht.
 
+## KI-Assistenten (MCP)
+
+Ein Assistent, der das Model Context Protocol beherrscht, zum Beispiel Claude, kann mit deinen Fotos arbeiten: suchen, bewerten, Stichwörter vergeben, mit Reglern, Presets, Zuschnitt, Masken und Reparaturen komplett entwickeln, das Ergebnis ansehen und exportieren. Das Programm `raw-developer-mcp` gehört zum Paket und braucht kein Fenster. Der Assistent startet es selbst, du trägst es nur in seinen Einstellungen ein:
+
+```json
+{
+  "mcpServers": {
+    "raw-developer": {
+      "command": "/pfad/zu/raw-developer-mcp",
+      "args": ["--allow-edit", "--export-folder", "/home/du/Bilder/KI"]
+    }
+  }
+}
+```
+
+In Claude Code geht dasselbe mit: `claude mcp add raw-developer -- /pfad/zu/raw-developer-mcp --allow-edit`
+
+| Option | Wirkung |
+|---|---|
+| keine | Der Assistent kann Fotos des Katalogs nur suchen und ansehen |
+| `--allow-edit` | Bewertungen, Stichwörter, Alben und Bearbeitungen |
+| `--export-folder <Ordner>` | Exportieren, nur in diesen Ordner |
+| `--folder <Ordner>` | Auch diesen Ordner außerhalb des Katalogs nutzen, mit Unterordnern |
+| `--no-catalog` | Den Katalog nicht nutzen |
+| `--share-location` | Auch verraten, wo Fotos entstanden sind |
+
+- **Privatsphäre:** Ein Assistent in der Cloud bekommt die Bilder, die er ansieht, und die Aufnahmedaten. Ohne diese Einrichtung verlässt nichts deinen Rechner.
+- **Sicherheit:** Originale werden nie verändert, und löschen lässt sich nichts. Bevor der Assistent ein Foto zum ersten Mal ändert, wird dein Stand als Version *Vor KI-Bearbeitung* festgehalten.
+- **Offenes Fenster:** F5 zeigt die Änderungen. Bearbeite nicht gleichzeitig dasselbe Foto, wer zuletzt speichert, gewinnt.
+
 ## Einstellungen (Menü oben rechts)
 
 - **Sprache:** voreingestellt ist Englisch.

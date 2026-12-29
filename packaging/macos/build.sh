@@ -15,13 +15,13 @@ name="raw-developer-$version-macos-$arch"
 # spaces in them.
 separator=$(printf '\037')
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/home${separator}--remap-path-prefix=$PWD=/src"
-cargo build --profile dist --locked -p rd-app
+cargo build --profile dist --locked -p rd-app -p rd-mcp
 
 stage="target/package/macos"
 app="$stage/RawDeveloper.app"
 rm -rf "$stage"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp target/dist/raw-developer "$app/Contents/MacOS/raw-developer"
+cp target/dist/raw-developer target/dist/raw-developer-mcp "$app/Contents/MacOS/"
 sed "s/@VERSION@/$version/" packaging/macos/Info.plist > "$app/Contents/Info.plist"
 cp LICENSE THIRD-PARTY.md "$app/Contents/Resources/"
 
@@ -36,9 +36,11 @@ done
 iconutil -c icns "$iconset" -o "$app/Contents/Resources/icon.icns"
 
 if [ -n "${SIGN_IDENTITY:-}" ]; then
-    codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$app"
+    for part in "$app/Contents/MacOS/raw-developer-mcp" "$app"; do
+        codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$part"
+    done
 else
-    codesign --force --sign - "$app"
+    codesign --force --sign - "$app/Contents/MacOS/raw-developer-mcp" "$app"
 fi
 
 ln -s /Applications "$stage/Applications"

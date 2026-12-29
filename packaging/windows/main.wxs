@@ -17,6 +17,9 @@
           <Component Id="Cli" Guid="*" Win64="yes">
             <File Id="CliExe" Name="raw-developer-cli.exe" Source="target\dist\raw-developer-cli.exe" KeyPath="yes" />
           </Component>
+          <Component Id="Mcp" Guid="*" Win64="yes">
+            <File Id="McpExe" Name="raw-developer-mcp.exe" Source="target\dist\raw-developer-mcp.exe" KeyPath="yes" />
+          </Component>
           <Component Id="License" Guid="*" Win64="yes">
             <File Id="LicenseFile" Name="LICENSE.txt" Source="LICENSE" KeyPath="yes" />
           </Component>
@@ -37,6 +40,7 @@
     <Feature Id="Main" Title="RawDeveloper" Level="1">
       <ComponentRef Id="App" />
       <ComponentRef Id="Cli" />
+      <ComponentRef Id="Mcp" />
       <ComponentRef Id="License" />
       <ComponentRef Id="ThirdParty" />
       <ComponentRef Id="Shortcut" />

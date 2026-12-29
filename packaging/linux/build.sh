@@ -11,7 +11,7 @@ name="raw-developer-$version-linux-$arch"
 # spaces in them.
 separator=$(printf '\037')
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/home${separator}--remap-path-prefix=$PWD=/src"
-cargo build --profile dist --locked -p rd-app -p rd-cli
+cargo build --profile dist --locked -p rd-app -p rd-cli -p rd-mcp
 
 stage="target/package/$name"
 rm -rf "$stage"
@@ -19,6 +19,7 @@ mkdir -p "$stage/bin" "$stage/share/applications" "$stage/share/icons/hicolor/25
     "$stage/share/icons/hicolor/scalable/apps" "$stage/share/doc/raw-developer"
 install -m 755 target/dist/raw-developer "$stage/bin/raw-developer"
 install -m 755 target/dist/raw-developer-cli "$stage/bin/raw-developer-cli"
+install -m 755 target/dist/raw-developer-mcp "$stage/bin/raw-developer-mcp"
 install -m 644 packaging/linux/raw-developer.desktop "$stage/share/applications/"
 install -m 644 packaging/icon/icon.png "$stage/share/icons/hicolor/256x256/apps/raw-developer.png"
 install -m 644 packaging/icon/icon.svg "$stage/share/icons/hicolor/scalable/apps/raw-developer.svg"

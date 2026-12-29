@@ -576,6 +576,8 @@
     "Curves and colors (K)": "Kurven und Farbe (K)",
     "Basic adjustments on/off": "Grundlegendes ein/aus",
     "Curves and colors on/off": "Kurven und Farbe ein/aus",
-    "Right panel on/off": "Rechte Leiste ein/aus"
+    "Right panel on/off": "Rechte Leiste ein/aus",
+    "Before AI edit": "Vor KI-Bearbeitung",
+    "Before AI edit {n}": "Vor KI-Bearbeitung {n}"
   }
 }

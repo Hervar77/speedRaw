@@ -91,6 +91,36 @@ JPEG or TIFF with 16 bits, at full size or limited to a long edge. Existing file
 
 DNG keeps the original raw data without loss, so it is only available for raw photos. Your edits do not change the picture data. They are stored next to it as an `.xmp` file, which only this program understands.
 
+## AI assistants (MCP)
+
+An assistant that supports the Model Context Protocol, such as Claude, can work with your photos: search and rate them, add keywords, develop them completely with sliders, presets, crop, masks and repairs, look at the result and export it. The program `raw-developer-mcp` belongs to the package and needs no window. The assistant starts it itself, you only enter it in the settings of the assistant:
+
+```json
+{
+  "mcpServers": {
+    "raw-developer": {
+      "command": "/path/to/raw-developer-mcp",
+      "args": ["--allow-edit", "--export-folder", "/home/you/Pictures/AI"]
+    }
+  }
+}
+```
+
+In Claude Code this does the same: `claude mcp add raw-developer -- /path/to/raw-developer-mcp --allow-edit`
+
+| Option | Effect |
+|---|---|
+| none | The assistant can only search and look at photos of the catalog |
+| `--allow-edit` | Rating, keywords, albums and edits |
+| `--export-folder <folder>` | Exporting, only into this folder |
+| `--folder <folder>` | Also use this folder outside the catalog, with its subfolders |
+| `--no-catalog` | Do not use the catalog |
+| `--share-location` | Also tell where photos were taken |
+
+- **Privacy:** an assistant in the cloud receives the pictures it looks at and the capture data. Without this setup nothing leaves your computer.
+- **Safety:** originals are never changed, and nothing can be deleted. Before the assistant changes a photo for the first time, your state is kept as a snapshot called *Before AI edit*.
+- **Open window:** press F5 to see the changes. Do not edit the same photo at the same time, the last one to save wins.
+
 ## Settings (menu at the top right)
 
 - **Language:** English is the default.

@@ -9,7 +9,16 @@ A non-destructive raw photo editor in Rust for Windows, Linux and macOS.
 - **Presets**, copying settings to many photos, and named snapshots.
 - **Formats:** raw files of all common cameras, JPEG, PNG, TIFF, HEIC, AVIF and JPEG XL. Export as JPEG, 16-bit TIFF or DNG (lossless conversion of raw files).
 - **Fast:** everything runs on the graphics card, or completely on the CPU if there is none.
-- **Your files stay yours:** originals are never changed. Edits are stored in XMP files next to the photos (`IMG_1234.CR3.xmp`). There is no cloud and no account.
+- **AI assistants, if you want:** `raw-developer-mcp` lets assistants such as Claude search, rate, develop and export photos over the Model Context Protocol. It is off until you set it up, and without permission it can only look.
+- **Your files stay yours:** originals are never changed. Edits are stored in XMP files next to the photos (`IMG_1234.CR3.xmp`).
+
+## Privacy
+
+RawDeveloper has no telemetry and does not send any data anywhere. It needs no account, no cloud and no internet connection. Photos, catalog, edits and crash reports stay on your computer.
+
+The only exception are AI features, and only if you set them up yourself: an assistant connected through `raw-developer-mcp` receives the pictures it looks at and their capture data. If it runs in the cloud, they go to its provider.
+
+## Manual
 
 How to use it: [manual](docs/MANUAL.md), [Handbuch auf Deutsch](docs/MANUAL.de.md).
 
@@ -23,6 +32,7 @@ You need Rust 1.95 or newer and a C compiler (Linux: gcc or clang, macOS: `xcode
 cargo run --release -p rd-app                      # catalog
 cargo run --release -p rd-app -- /path/to/folder   # folder without the catalog
 cargo run --release -p rd-cli -- photo.cr3 photo.jpg --exposure 0.5
+cargo build --release -p rd-mcp                    # server for AI assistants, see the manual
 cargo test --workspace
 ```
 
