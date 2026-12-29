@@ -9,8 +9,33 @@ A non-destructive raw photo editor in Rust for Windows, Linux and macOS.
 - **Presets**, copying settings to many photos, and named snapshots.
 - **Formats:** raw files of all common cameras, JPEG, PNG, TIFF, HEIC, AVIF and JPEG XL. Export as JPEG, 16-bit TIFF or DNG (lossless conversion of raw files).
 - **Fast:** everything runs on the graphics card, or completely on the CPU if there is none.
-- **AI assistants, if you want:** `raw-developer-mcp` lets assistants such as Claude search, rate, develop and export photos over the Model Context Protocol. It is off until you set it up, and without permission it can only look.
+- **AI assistants, if you want:** a built-in [MCP server](#ai-assistants-mcp) lets assistants such as Claude develop your photos.
 - **Your files stay yours:** originals are never changed. Edits are stored in XMP files next to the photos (`IMG_1234.CR3.xmp`).
+
+## AI assistants (MCP)
+
+`raw-developer-mcp` is a server for the [Model Context Protocol](https://modelcontextprotocol.io). It runs locally and without a window, and the assistant starts it itself. An assistant can use it to
+
+- **find** photos in the catalog by date, camera, keyword, rating or album, and read their capture data,
+- **look** at photos, enlarge details, and try settings without saving them,
+- **develop** them completely: all sliders, curves, color grading, presets, automatic values, crop and alignment, masks and repairs,
+- **organize** them with stars, flags, keywords and albums,
+- **export** them as JPEG, TIFF or DNG.
+
+You decide what is allowed. Without options it can only look:
+
+```json
+{
+  "mcpServers": {
+    "raw-developer": {
+      "command": "/path/to/raw-developer-mcp",
+      "args": ["--allow-edit", "--export-folder", "/home/you/Pictures/AI"]
+    }
+  }
+}
+```
+
+Originals are never changed, photos cannot be deleted, and your own edit is kept as a snapshot before the assistant changes a photo for the first time. All options are in the [manual](docs/MANUAL.md#ai-assistants-mcp).
 
 ## Privacy
 
