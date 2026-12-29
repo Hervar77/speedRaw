@@ -8,7 +8,7 @@ use std::time::{Duration, UNIX_EPOCH};
 use rd_library::PhotoEntry;
 use rusqlite::{Connection, params};
 
-use crate::{Fingerprint, MODEL};
+use crate::{Face, Fingerprint, MODEL};
 
 type Key = [u8; 16];
 
@@ -42,7 +42,9 @@ impl Store {
         db.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
         db.execute_batch(
             "PRAGMA synchronous = NORMAL;
-             CREATE TABLE IF NOT EXISTS fingerprints (key BLOB PRIMARY KEY, value BLOB NOT NULL) WITHOUT ROWID;",
+             CREATE TABLE IF NOT EXISTS fingerprints (key BLOB PRIMARY KEY, value BLOB NOT NULL) WITHOUT ROWID;
+             -- JSON, an empty list if there are no faces
+             CREATE TABLE IF NOT EXISTS faces (key BLOB PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;",
         )?;
         Ok(Self { db })
     }
@@ -73,6 +75,36 @@ impl Store {
             }
         }
         Ok(found)
+    }
+
+    /// `None` for photos that have not been searched yet.
+    pub fn load_faces(&self, photos: &[PhotoEntry]) -> rusqlite::Result<Vec<Option<Vec<Face>>>> {
+        let keys: HashMap<Key, usize> = photos.iter().enumerate().map(|(i, p)| (key(p), i)).collect();
+        let mut found = vec![None; photos.len()];
+        let mut all = self.db.prepare_cached("SELECT key, value FROM faces")?;
+        let mut rows = all.query([])?;
+        while let Some(row) = rows.next()? {
+            let place = row.get_ref(0)?.as_blob()?.try_into().ok().and_then(|k: Key| keys.get(&k));
+            if let Some(&i) = place {
+                found[i] = serde_json::from_str(row.get_ref(1)?.as_str()?).ok();
+            }
+        }
+        Ok(found)
+    }
+
+    pub fn save_faces(&mut self, photo: &PhotoEntry, faces: &[Face]) -> rusqlite::Result<()> {
+        let text = serde_json::to_string(faces).expect("numbers and text can always be written");
+        self.db
+            .prepare_cached("INSERT OR REPLACE INTO faces (key, value) VALUES (?1, ?2)")?
+            .execute(params![&key(photo)[..], text])?;
+        Ok(())
+    }
+
+    /// Forgets all faces, really: the space is overwritten.
+    pub fn remove_faces(&mut self) -> rusqlite::Result<()> {
+        self.db.execute_batch(
+            "PRAGMA secure_delete = ON; DELETE FROM faces; VACUUM; PRAGMA wal_checkpoint(TRUNCATE);",
+        )
     }
 
     pub fn save<'a>(
@@ -126,5 +158,19 @@ mod tests {
             (prints[3].similarity(&prints[3]) - 1.0).abs() < 1e-3 && prints[3].similarity(&prints[4]) == 0.0
         );
         assert!(Fingerprint::new(&[0.0; LENGTH]).is_none() && Fingerprint::new(&[1.0; 3]).is_none());
+
+        // Photos without faces are remembered as well, and forgetting leaves nothing.
+        let mut store = store;
+        let face = Face { area: [0.1, 0.2, 0.3, 0.4], print: "abc".into(), picture: "SecretFace".into() };
+        store.save_faces(&photos[1], std::slice::from_ref(&face)).unwrap();
+        store.save_faces(&photos[2], &[]).unwrap();
+        assert_eq!(store.load_faces(&photos[..3]).unwrap(), [None, Some(vec![face]), Some(Vec::new())]);
+        store.remove_faces().unwrap();
+        assert_eq!(store.load_faces(&photos[1..2]).unwrap(), [None]);
+        drop(store);
+        for file in std::fs::read_dir(path.parent().unwrap()).unwrap().flatten() {
+            let bytes = std::fs::read(file.path()).unwrap();
+            assert!(!bytes.windows(10).any(|w| w == b"SecretFace"), "{:?}", file.path());
+        }
     }
 }

@@ -4373,13 +4373,17 @@ name = "rd-ai-helper"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "clap",
  "image",
  "ort",
  "rd-ai",
  "rd-core",
+ "rd-lens",
  "rd-library",
+ "rd-pipeline",
  "rd-previews",
+ "rd-raw",
  "serde_json",
  "sha2",
  "tempfile",
@@ -4391,6 +4395,7 @@ dependencies = [
 name = "rd-app"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "clap",
  "dirs",
  "eframe",

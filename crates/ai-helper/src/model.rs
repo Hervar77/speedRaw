@@ -24,7 +24,7 @@ pub fn environment() -> anyhow::Result<Environment> {
     Ok(ort::init().build()?)
 }
 
-fn session(environment: &Environment, file: &Path, gpu: bool) -> anyhow::Result<Session> {
+pub fn session(environment: &Environment, file: &Path, gpu: bool) -> anyhow::Result<Session> {
     let provider =
         if gpu { ep::WebGPU::default().build().error_on_failure() } else { ep::CPU::default().build() };
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get() / 2).clamp(1, 12);

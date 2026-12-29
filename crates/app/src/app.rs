@@ -2180,6 +2180,71 @@ mod tests {
         assert_eq!(harness.state().shown.len(), 3);
     }
 
+    /// Faces that belong together are offered for naming, and the name becomes a suggestion.
+    #[test]
+    fn people_are_named_and_found_again() {
+        use base64::Engine;
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["a.jpg", "b.jpg", "c.jpg", "d.jpg"] {
+            image::RgbImage::new(60, 40).save(dir.path().join(name)).unwrap();
+        }
+        let mut harness = start(dir.path());
+        press(&mut harness, Key::G);
+        steps(&mut harness, 20);
+        harness.state_mut().ai.pretend(vec![None; 4]);
+        steps(&mut harness, 2);
+        // Off until the user wants it.
+        assert!(harness.query_by_label("People").is_none());
+        harness.state_mut().settings.people = true;
+
+        let mut jpeg = std::io::Cursor::new(Vec::new());
+        image::RgbImage::new(8, 8).write_to(&mut jpeg, image::ImageFormat::Jpeg).unwrap();
+        let picture = base64::engine::general_purpose::STANDARD.encode(jpeg.into_inner());
+        let face = |person: usize, turn: usize| {
+            let mut values = [0.0; 128];
+            (values[person], values[50 + turn]) = (1.0, 0.5);
+            let print = rd_ai::to_text(&rd_ai::FacePrint::new(&values).unwrap());
+            rd_ai::Face { area: [0.1; 4], print, picture: picture.clone() }
+        };
+        // One person in two photos together with others, somebody else in the third, nobody in the last.
+        let crowd = &mut harness.state_mut().ai.crowd;
+        crowd.set(0, &[face(1, 0), face(2, 1)]);
+        crowd.set(1, &[face(1, 2)]);
+        crowd.set(2, &[face(3, 3)]);
+        crowd.set(3, &[]);
+        crowd.refresh(false);
+        steps(&mut harness, 3);
+        harness.get_by_label("Unknown person in 2 photos").click_accesskit();
+        steps(&mut harness, 3);
+        assert_eq!(harness.state().shown, [0, 1]);
+        harness.state_mut().name_faces("Anna", &[(0, 0), (1, 0)]);
+        steps(&mut harness, 3);
+        assert_eq!(harness.state().shown, [0, 1]);
+        assert!(harness.query_by_label("Unknown person in 2 photos").is_none());
+        harness.get_by_label("Add “Anna” as keyword to 2 photos").click_accesskit();
+        steps(&mut harness, 3);
+        let keywords = |app: &App| -> Vec<usize> {
+            let known = |r: &Saved| matches!(r, Saved::Known(r) if r.keywords == ["Anna"]);
+            (0..4).filter(|i| known(&app.records[*i])).collect()
+        };
+        assert_eq!(keywords(harness.state()), [0, 1]);
+
+        // Photos added later are recognized, and everything can be forgotten.
+        harness.get_by_label("Clear filter").click_accesskit();
+        let crowd = &mut harness.state_mut().ai.crowd;
+        crowd.set(3, &[face(1, 5)]);
+        crowd.refresh(false);
+        harness.state_mut().mark(3, Pick::Single);
+        steps(&mut harness, 3);
+        harness.get_by_label("+ Anna").click_accesskit();
+        steps(&mut harness, 3);
+        assert_eq!(keywords(harness.state()), [0, 1, 3]);
+        harness.state_mut().forget_people();
+        steps(&mut harness, 3);
+        assert!(harness.state().ai.crowd.is_empty());
+    }
+
     #[test]
     fn looks_are_shared_between_photos() {
         use egui_kittest::kittest::Queryable;

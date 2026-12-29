@@ -12,13 +12,17 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
+base64 = "0.22"
 clap.workspace = true
 image.workspace = true
 ort = { version = "=2.0.0-rc.15", features = ["webgpu"] }
 rd-ai.workspace = true
 rd-core.workspace = true
+rd-lens.workspace = true
 rd-library.workspace = true
+rd-pipeline.workspace = true
 rd-previews.workspace = true
+rd-raw.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"
 tokenizers = { version = "1", default-features = false, features = ["serialize", "convert", "normalizers", "bpe", "unicode-scripts"] }

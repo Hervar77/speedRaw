@@ -498,6 +498,9 @@ impl App {
             self.change_targets(|r| r.remove_keyword(&keyword));
         }
         self.keyword_suggestions(ui, targets);
+        if let [photo] = targets {
+            self.faces_in_photo(ui, *photo);
+        }
     }
 
     fn version_section(&mut self, ui: &mut Ui) {

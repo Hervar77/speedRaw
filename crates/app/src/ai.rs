@@ -2,16 +2,17 @@
 //! see [`rd_ai`]. Without the model the program works as if this did not exist.
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Key, ProgressBar, TextEdit, Ui};
-use rd_ai::{DOWNLOAD, Event, Fingerprint, Helper, Request, Words, files};
+use rd_ai::{Event, Fingerprint, Helper, Package, Request, Words};
 use rd_i18n::tr;
 use rd_library::PhotoEntry;
 
 use crate::app::{App, Saved};
 use crate::filter::Found;
+use crate::people::Crowd;
 use crate::{dialog, settings};
 
 /// So many photos are handed over at once, the others can still change their order.
@@ -43,12 +44,51 @@ pub enum Model {
 /// Keywords and how certain each one is.
 type Fitting = Box<[(usize, f32)]>;
 
+/// Photos that still have to be analyzed.
+#[derive(Default)]
+struct Queue {
+    /// Places in the folder, the next one last.
+    waiting: Vec<usize>,
+    /// Given to the helper, not answered yet.
+    handed: HashMap<PathBuf, usize>,
+    failed: usize,
+}
+
+impl Queue {
+    fn left(&self) -> usize {
+        self.waiting.len() + self.handed.len()
+    }
+
+    fn clear(&mut self) {
+        *self = Self::default();
+    }
+
+    /// The next photos, if the helper has almost nothing left to do.
+    fn next(&mut self, photos: &[PhotoEntry]) -> Option<Vec<PathBuf>> {
+        if self.waiting.is_empty() || self.handed.len() > HANDED / 2 {
+            return None;
+        }
+        let next: Vec<usize> = (0..HANDED).filter_map(|_| self.waiting.pop()).collect();
+        let paths: Vec<PathBuf> = next.iter().map(|i| photos[*i].path.clone()).collect();
+        self.handed.extend(paths.iter().cloned().zip(next));
+        Some(paths)
+    }
+
+    /// Answers for a folder that is no longer open are not known.
+    fn answered(&mut self, photo: &Path, good: bool) -> Option<usize> {
+        let place = self.handed.remove(photo)?;
+        self.failed += usize::from(!good);
+        Some(place)
+    }
+}
+
 #[derive(Default)]
 pub struct Ai {
-    pub model: Model,
+    /// State of each package, [`Model::Unavailable`] if it is not in here.
+    states: HashMap<Package, Model>,
     program: Option<PathBuf>,
     models: PathBuf,
-    store: Option<rd_ai::Store>,
+    pub store: Option<rd_ai::Store>,
     words: Option<Words>,
     helper: Option<Helper>,
     used: Option<Instant>,
@@ -58,11 +98,9 @@ pub struct Ai {
     prints: Vec<Option<Fingerprint>>,
     /// Keywords that fit, computed when first needed.
     fitting: Vec<Option<Fitting>>,
-    /// Photos without fingerprint, the next one last.
-    waiting: Vec<usize>,
-    handed: HashMap<PathBuf, usize>,
-    /// Photos that could not be read.
-    failed: usize,
+    content: Queue,
+    faces: Queue,
+    pub crowd: Crowd,
     /// What the helper computes on, known after its start.
     device: Option<bool>,
     pub query: String,
@@ -71,7 +109,7 @@ pub struct Ai {
     searching: bool,
     /// Fingerprint of the text that is shown.
     wanted: Option<Fingerprint>,
-    error: Option<String>,
+    pub error: Option<String>,
 }
 
 impl Ai {
@@ -80,33 +118,51 @@ impl Ai {
         if cfg!(test) {
             return Self::default();
         }
-        let program = Helper::program();
-        let models = dirs::data_dir().map(|d| d.join(settings::FOLDER).join("models").join(rd_ai::MODEL));
-        let (Some(program), Some(models)) = (program, models) else { return Self::default() };
+        let data = dirs::data_dir().map(|d| d.join(settings::FOLDER));
+        let (Some(program), Some(data)) = (Helper::program(), data) else { return Self::default() };
+        let models = data.join("models");
+        let state = |p: Package| if p.is_ready(&models) { Model::Ready } else { Model::Missing };
         let cache = dirs::cache_dir().map(|d| d.join(settings::FOLDER).join("fingerprints.sqlite"));
         Self {
-            model: if files::is_ready(&models) { Model::Ready } else { Model::Missing },
+            states: Package::ALL.map(|p| (p, state(p))).into(),
             program: Some(program),
-            models,
             store: rd_ai::Store::open(cache.as_deref()).ok(),
             words: Words::load(),
             wake: Some(ctx.clone()),
             gpu,
+            crowd: Crowd::new(Some(data.join("people.json"))),
+            models,
             ..Self::default()
         }
     }
 
+    pub fn model(&self, package: Package) -> Model {
+        self.states.get(&package).cloned().unwrap_or_default()
+    }
+
+    fn is_ready(&self, package: Package) -> bool {
+        self.model(package) == Model::Ready
+    }
+
     /// Photos analyzed so far and all of them. `None` if nothing is being done.
     pub fn progress(&self) -> Option<(usize, usize)> {
-        let left = self.waiting.len() + self.handed.len();
+        let left = self.content.left().max(self.faces.left());
         (left > 0).then(|| (self.prints.len() - left, self.prints.len()))
     }
 
-    pub fn is_busy(&self) -> bool {
-        self.progress().is_some() || self.searching || matches!(self.model, Model::Loading(_))
+    pub fn finds_faces(&self) -> bool {
+        self.faces.left() > 0
     }
 
-    fn send(&mut self, request: &Request) {
+    fn is_loading(&self) -> bool {
+        self.states.values().any(|m| matches!(m, Model::Loading(_)))
+    }
+
+    pub fn is_busy(&self) -> bool {
+        self.progress().is_some() || self.searching || self.is_loading()
+    }
+
+    pub fn send(&mut self, request: &Request) {
         self.used = Some(Instant::now());
         if self.helper.is_none()
             && let (Some(program), Some(ctx)) = (&self.program, self.wake.clone())
@@ -125,41 +181,49 @@ impl Ai {
     fn fail(&mut self, error: String) {
         self.error = Some(error);
         self.helper = None;
-        self.waiting.clear();
-        self.handed.clear();
+        self.content.clear();
+        self.faces.clear();
         self.searching = false;
-        if let Model::Loading(_) = self.model {
-            self.model = Model::Missing;
+        for state in self.states.values_mut().filter(|s| matches!(s, Model::Loading(_))) {
+            *state = Model::Missing;
         }
     }
 
-    pub fn set_photos(&mut self, photos: &[PhotoEntry], on: bool) {
-        self.waiting.clear();
-        self.handed.clear();
-        self.failed = 0;
+    pub fn set_photos(&mut self, photos: &[PhotoEntry], content: bool, faces: bool) {
+        self.content.clear();
+        self.faces.clear();
         self.prints = vec![None; photos.len()];
         self.fitting = vec![None; photos.len()];
+        self.crowd.set_photos(photos.len());
         if self.helper.is_some() {
             self.send(&Request::Stop);
         }
-        if self.model != Model::Ready || !on {
-            return;
+        let missing =
+            |known: &dyn Fn(usize) -> bool| (0..photos.len()).rev().filter(|i| !known(*i)).collect();
+        if content && self.is_ready(Package::Search) {
+            if let Some(Ok(found)) = self.store.as_ref().map(|s| s.load(photos)) {
+                self.prints = found;
+            }
+            self.content.waiting = missing(&|i| self.prints[i].is_some());
         }
-        if let Some(Ok(found)) = self.store.as_ref().map(|s| s.load(photos)) {
-            self.prints = found;
+        if faces && self.is_ready(Package::Faces) {
+            if let Some(Ok(found)) = self.store.as_ref().map(|s| s.load_faces(photos)) {
+                for (i, faces) in found.into_iter().enumerate() {
+                    faces.into_iter().for_each(|f| self.crowd.set(i, &f));
+                }
+            }
+            self.faces.waiting = missing(&|i| self.crowd.is_known(i));
         }
-        self.waiting = (0..photos.len()).rev().filter(|i| self.prints[*i].is_none()).collect();
     }
 
     /// Starts work that is waiting.
     fn hand_over(&mut self, photos: &[PhotoEntry]) {
-        if self.waiting.is_empty() || self.handed.len() > HANDED / 2 {
-            return;
+        if let Some(photos) = self.content.next(photos) {
+            self.send(&Request::Photos { photos });
         }
-        let next: Vec<usize> = (0..HANDED).filter_map(|_| self.waiting.pop()).collect();
-        let paths: Vec<PathBuf> = next.iter().map(|i| photos[*i].path.clone()).collect();
-        self.handed.extend(paths.iter().cloned().zip(next));
-        self.send(&Request::Photos { photos: paths });
+        if let Some(photos) = self.faces.next(photos) {
+            self.send(&Request::Faces { photos });
+        }
     }
 
     /// Keywords the selected photos could get, with the number of photos each one fits. `None` while
@@ -210,14 +274,17 @@ impl Ai {
 
 impl App {
     fn ai_on(&self) -> bool {
-        self.ai.model == Model::Ready && self.settings.ai
+        self.settings.ai && self.ai.is_ready(Package::Search)
+    }
+
+    pub fn people_on(&self) -> bool {
+        self.settings.people && self.ai.is_ready(Package::Faces)
     }
 
     /// After a folder was opened, or the setting was changed.
     pub fn ai_photos(&mut self) {
-        let on = self.settings.ai;
         let photos = self.folder.as_ref().map_or(&[][..], |f| &f.photos);
-        self.ai.set_photos(photos, on);
+        self.ai.set_photos(photos, self.settings.ai, self.settings.people);
         if self.filter.found.take().is_some() {
             self.filter_changed = true;
         }
@@ -240,6 +307,7 @@ impl App {
             }
         }
         self.ai.hand_over(photos);
+        self.ai.crowd.refresh(self.ai.faces.left() > 0);
         // The last photos may fit the search as well.
         if !new.is_empty()
             && self.ai.progress().is_none()
@@ -259,25 +327,31 @@ impl App {
         let ai = &mut self.ai;
         ai.used = Some(Instant::now());
         match event {
-            Event::Progress { done, .. } => ai.model = Model::Loading(done),
-            Event::Status { ready: true } => {
-                if ai.model != Model::Ready {
-                    ai.model = Model::Ready;
-                    ai.error = None;
-                    self.ai_photos();
-                }
+            Event::Progress { package, done, .. } => _ = ai.states.insert(package, Model::Loading(done)),
+            Event::Ready { package } => {
+                ai.states.insert(package, Model::Ready);
+                ai.error = None;
+                self.ai_photos();
             }
-            Event::Status { ready: false } => ai.model = Model::Missing,
             Event::Device { gpu, .. } => ai.device = Some(gpu),
             Event::Photo { photo, fingerprint } => {
-                // Answers for a folder that is no longer open are not known here.
-                if let Some(i) = ai.handed.remove(&photo) {
+                if let Some(i) = ai.content.answered(&photo, true) {
                     ai.prints[i] = rd_ai::from_text(&fingerprint);
                     ai.fitting[i] = None;
                     new.push(i);
                 }
             }
-            Event::PhotoFailed { photo, .. } => ai.failed += usize::from(ai.handed.remove(&photo).is_some()),
+            Event::PhotoFailed { photo, .. } => _ = ai.content.answered(&photo, false),
+            Event::Faces { photo, faces } => {
+                let photos = self.folder.as_ref().map_or(&[][..], |f| &f.photos);
+                if let Some(i) = ai.faces.answered(&photo, true) {
+                    if let Some(Err(e)) = ai.store.as_mut().map(|s| s.save_faces(&photos[i], &faces)) {
+                        ai.error = Some(e.to_string());
+                    }
+                    ai.crowd.set(i, &faces);
+                }
+            }
+            Event::FacesFailed { photo, .. } => _ = ai.faces.answered(&photo, false),
             Event::Texts { id, fingerprints } => {
                 if id == ai.asked && ai.searching {
                     ai.searching = false;
@@ -336,6 +410,7 @@ impl App {
 
     pub fn search_content(&mut self, text: String) {
         self.ai.query.clone_from(&text);
+        self.ai.crowd.chosen = None;
         self.ai.asked += 1;
         self.ai.searching = true;
         self.ai.send(&Request::Texts { id: self.ai.asked, texts: vec![text] });
@@ -344,6 +419,7 @@ impl App {
     pub fn end_content_search(&mut self) {
         self.ai.searching = false;
         self.ai.wanted = None;
+        self.ai.crowd.chosen = None;
         if self.filter.found.take().is_some() {
             self.filter_changed = true;
         }
@@ -351,20 +427,24 @@ impl App {
 
     /// Keywords that fit the selected photos, a click adds one of them.
     pub fn keyword_suggestions(&mut self, ui: &mut Ui, targets: &[usize]) {
-        if !self.ai_on() {
-            return;
+        let mut found: Vec<(String, Vec<usize>)> = Vec::new();
+        if self.people_on() {
+            found = self.ai.crowd.names(targets, &self.records);
         }
-        let language = self.settings.language.clone();
-        let Some(found) = self.ai.suggestions(targets, &self.records, &language) else {
-            ui.ctx().request_repaint();
-            return;
-        };
+        if self.ai_on() {
+            let language = self.settings.language.clone();
+            let Some(words) = self.ai.suggestions(targets, &self.records, &language) else {
+                ui.ctx().request_repaint();
+                return;
+            };
+            found.extend(words.into_iter().map(|(word, photos)| (word.to_owned(), photos)));
+        }
         if found.is_empty() {
             return;
         }
         ui.add_space(4.0);
         ui.weak(tr("Suggestions"));
-        let mut add: Vec<(&str, Vec<usize>)> = Vec::new();
+        let mut add: Vec<(String, Vec<usize>)> = Vec::new();
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().button_padding = egui::vec2(8.0, 3.0);
             for (name, photos) in found.iter().take(MAX_SHOWN) {
@@ -374,19 +454,24 @@ impl App {
                 };
                 let hint = tr!("Fits {n} of the selected photos", photos.len());
                 if ui.button(text).on_hover_text(hint).clicked() {
-                    add.push((name, photos.clone()));
+                    add.push((name.clone(), photos.clone()));
                 }
             }
         });
         if found.len() > 1 && ui.button(tr!("Add all {n} suggestions", found.len())).clicked() {
             add = found;
         }
+        self.add_keywords(&add);
+    }
+
+    /// Adds each keyword to its photos.
+    pub fn add_keywords(&mut self, add: &[(String, Vec<usize>)]) {
         if add.is_empty() {
             return;
         }
         // Each photo is saved only once.
         let mut words: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
-        for (name, photos) in &add {
+        for (name, photos) in add {
             photos.iter().for_each(|i| words.entry(*i).or_default().push(name));
         }
         self.save();
@@ -396,69 +481,120 @@ impl App {
         self.filter_changed = true;
     }
 
-    /// Part of the settings window.
+    /// Parts of the settings window.
     pub fn ai_settings(&mut self, ui: &mut Ui) {
-        dialog::hint(
-            ui,
-            tr(
-                "Suggests keywords and finds photos by what is in them. Everything is computed on this computer, photos never leave it.",
-            ),
-        );
-        let megabytes = |bytes: u64| bytes / 1_000_000;
-        match self.ai.model.clone() {
-            Model::Unavailable => dialog::hint(ui, tr("This version does not contain the AI program.")),
-            Model::Missing => {
-                if ui.button(tr!("Download model ({size} MB)", megabytes(DOWNLOAD))).clicked() {
-                    self.ai.error = None;
-                    self.ai.model = Model::Loading(0);
-                    self.ai.send(&Request::Download);
+        if self.ai.program.is_none() {
+            return dialog::group(ui, tr("Artificial intelligence"), |ui| {
+                dialog::hint(ui, tr("This version does not contain the AI program."));
+            });
+        }
+        dialog::group(ui, tr("Artificial intelligence"), |ui| {
+            dialog::hint(
+                ui,
+                tr(
+                    "Everything is computed on this computer, photos never leave it. Models are downloaded once from huggingface.co. The only time the program uses the internet.",
+                ),
+            );
+            if let Some(error) = &self.ai.error {
+                ui.colored_label(crate::theme::ERROR, error);
+            }
+        });
+        let before = (self.settings.ai, self.settings.people);
+        dialog::group(ui, tr("Keywords and search by content"), |ui| {
+            dialog::hint(ui, tr("Suggests keywords and finds photos by what is in them."));
+            if self.package_settings(ui, Package::Search) {
+                ui.checkbox(&mut self.settings.ai, tr("Analyze photos in the background"));
+                if self.settings.ai {
+                    self.analyzed(ui);
                 }
-                dialog::hint(
-                    ui,
-                    tr("Once from huggingface.co. The only time the program uses the internet."),
-                );
+            }
+        });
+        dialog::group(ui, tr("People"), |ui| {
+            dialog::hint(
+                ui,
+                tr(
+                    "Finds faces and recognizes people you have named. Faces and names are only stored on this computer. Before naming others, consider whether they would agree.",
+                ),
+            );
+            if self.package_settings(ui, Package::Faces) {
+                ui.checkbox(&mut self.settings.people, tr("Find faces in the background"));
+            }
+            if !self.ai.crowd.is_empty()
+                && ui
+                    .button(tr("Delete all faces and names"))
+                    .on_hover_text(tr("Keywords stay as they are"))
+                    .clicked()
+            {
+                self.settings.people = false;
+                self.forget_people();
+            }
+        });
+        if (self.settings.ai, self.settings.people) != before {
+            self.ai_photos();
+        }
+    }
+
+    fn analyzed(&mut self, ui: &mut Ui) {
+        let analyzed = self.ai.prints.iter().flatten().count();
+        let mut text = tr!("{} of {} photos analyzed", analyzed, self.ai.prints.len());
+        match self.ai.device {
+            Some(true) => text += &format!(", {}", tr("on the graphics card")),
+            Some(false) => text += &format!(", {}", tr("on the processor")),
+            None => {}
+        }
+        dialog::hint(ui, &text);
+        if self.ai.content.failed > 0 {
+            dialog::hint(ui, &tr!("{n} photos could not be read", self.ai.content.failed));
+        }
+    }
+
+    /// Downloading and removing models. `true` if they are ready.
+    pub fn package_settings(&mut self, ui: &mut Ui, package: Package) -> bool {
+        let megabytes = |bytes: u64| bytes / 1_000_000;
+        match self.ai.model(package) {
+            Model::Unavailable => {}
+            Model::Missing => {
+                let text = tr!("Download model ({size} MB)", megabytes(package.size()));
+                // One after another, there is only one connection.
+                if ui.add_enabled(!self.ai.is_loading(), egui::Button::new(text)).clicked() {
+                    self.download(package);
+                }
             }
             Model::Loading(done) => {
-                let text = tr!("{done} of {total} MB", megabytes(done), megabytes(DOWNLOAD));
-                ui.add(ProgressBar::new(done as f32 / DOWNLOAD as f32).text(text).desired_width(320.0));
+                let total = package.size();
+                let text = tr!("{done} of {total} MB", megabytes(done), megabytes(total));
+                ui.add(ProgressBar::new(done as f32 / total as f32).text(text).desired_width(320.0));
                 if ui.button(tr("Cancel download")).clicked() {
                     // Continues where it stopped next time.
                     self.ai.helper = None;
-                    self.ai.model = Model::Missing;
+                    self.ai.states.insert(package, Model::Missing);
+                    self.ai_photos();
                 }
             }
             Model::Ready => {
-                let on = self.settings.ai;
-                ui.checkbox(&mut self.settings.ai, tr("Analyze photos in the background"));
-                if self.settings.ai != on {
-                    self.ai_photos();
-                }
-                if self.settings.ai {
-                    let analyzed = self.ai.prints.iter().flatten().count();
-                    let mut text = tr!("{} of {} photos analyzed", analyzed, self.ai.prints.len());
-                    match self.ai.device {
-                        Some(true) => text += &format!(", {}", tr("on the graphics card")),
-                        Some(false) => text += &format!(", {}", tr("on the processor")),
-                        None => {}
-                    }
-                    dialog::hint(ui, &text);
-                    if self.ai.failed > 0 {
-                        dialog::hint(ui, &tr!("{n} photos could not be read", self.ai.failed));
-                    }
-                }
                 if ui.button(tr("Remove model")).on_hover_text(tr("Keywords stay as they are")).clicked() {
                     self.ai.helper = None;
-                    match files::remove(&self.ai.models) {
-                        Ok(()) => self.ai.model = Model::Missing,
+                    match package.remove(&self.ai.models) {
+                        Ok(()) => _ = self.ai.states.insert(package, Model::Missing),
                         Err(e) => self.ai.error = Some(e.to_string()),
                     }
                     self.ai_photos();
+                    return false;
                 }
+                return true;
             }
         }
-        if let Some(error) = &self.ai.error {
-            ui.colored_label(crate::theme::ERROR, error);
+        false
+    }
+
+    fn download(&mut self, package: Package) {
+        if package == Package::Faces {
+            // Whoever downloads it wants to use it.
+            self.settings.people = true;
         }
+        self.ai.error = None;
+        self.ai.states.insert(package, Model::Loading(0));
+        self.ai.send(&Request::Download { package });
     }
 }
 
@@ -468,7 +604,8 @@ impl Ai {
     ///
     /// For each photo its fingerprint and the keywords that fit.
     pub fn pretend(&mut self, photos: Vec<Option<(Fingerprint, &[&str])>>) {
-        self.model = Model::Ready;
+        self.states = [(Package::Search, Model::Ready), (Package::Faces, Model::Ready)].into();
+        self.crowd.set_photos(photos.len());
         let words = Words::load().unwrap();
         let fitting = |names: &[&str]| names.iter().map(|n| (words.place(n).unwrap(), 0.5)).collect();
         self.fitting = photos.iter().map(|p| p.as_ref().map(|p| fitting(p.1))).collect();

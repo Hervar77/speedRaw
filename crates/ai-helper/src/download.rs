@@ -2,42 +2,12 @@
 
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, bail};
-use rd_ai::files::FILES;
+use rd_ai::files::{File as Item, HOST, Package, unfinished};
 use sha2::{Digest, Sha256};
-
-const SOURCE: &str = "https://huggingface.co/onnx-community/siglip2-base-patch16-384-ONNX/resolve/99f5d40afb5331b81eecee4bb02c360fbb9cdf8a";
-
-struct Item {
-    name: &'static str,
-    size: u64,
-    folder: &'static str,
-    sha256: &'static str,
-}
-
-const ITEMS: [Item; 3] = [
-    Item {
-        name: FILES[0].0,
-        size: FILES[0].1,
-        folder: "",
-        sha256: "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322",
-    },
-    Item {
-        name: FILES[1].0,
-        size: FILES[1].1,
-        folder: "onnx/",
-        sha256: "49ae4958b1098ca995e929d646f7be05a69c65e6344beae07d58c6598ffc5210",
-    },
-    Item {
-        name: FILES[2].0,
-        size: FILES[2].1,
-        folder: "onnx/",
-        sha256: "70fc4406fb2972672aacfc9e32855ff676fda25c031b9c99429746d53a438cfa",
-    },
-];
 
 fn checksum(path: &Path) -> std::io::Result<String> {
     let (mut file, mut hash, mut buffer) = (File::open(path)?, Sha256::new(), vec![0; 1 << 20]);
@@ -49,8 +19,9 @@ fn checksum(path: &Path) -> std::io::Result<String> {
     }
 }
 
-pub fn run(models: &Path, progress: &dyn Fn(u64, u64)) -> anyhow::Result<()> {
-    std::fs::create_dir_all(models).with_context(|| models.display().to_string())?;
+pub fn run(package: Package, models: &Path, progress: &dyn Fn(u64, u64)) -> anyhow::Result<()> {
+    let folder = package.folder(models);
+    std::fs::create_dir_all(&folder).with_context(|| folder.display().to_string())?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(20)))
         .https_only(true)
@@ -58,13 +29,13 @@ pub fn run(models: &Path, progress: &dyn Fn(u64, u64)) -> anyhow::Result<()> {
         .build()
         .into();
     let mut before = 0;
-    for item in &ITEMS {
-        let target = models.join(item.name);
-        if !std::fs::metadata(&target).is_ok_and(|m| m.len() == item.size) {
-            fetch(&agent, SOURCE, item, &target, &|done| progress(before + done, rd_ai::DOWNLOAD))?;
+    for file in package.files() {
+        let target = folder.join(file.name);
+        if !std::fs::metadata(&target).is_ok_and(|m| m.len() == file.size) {
+            fetch(&agent, HOST, file, &target, &|done| progress(before + done, package.size()))?;
         }
-        before += item.size;
-        progress(before, rd_ai::DOWNLOAD);
+        before += file.size;
+        progress(before, package.size());
     }
     Ok(())
 }
@@ -77,14 +48,14 @@ fn fetch(
     target: &Path,
     progress: &dyn Fn(u64),
 ) -> anyhow::Result<()> {
-    let part: PathBuf = target.with_extension("part");
+    let part = unfinished(target);
     let mut done = std::fs::metadata(&part).map_or(0, |m| m.len());
     if done > item.size {
         std::fs::remove_file(&part)?;
         done = 0;
     }
     if done < item.size {
-        let mut request = agent.get(format!("{source}/{}{}", item.folder, item.name));
+        let mut request = agent.get(format!("{source}/{}", item.source));
         if done > 0 {
             request = request.header("Range", format!("bytes={done}-"));
         }
@@ -155,8 +126,9 @@ mod tests {
     fn continues_and_checks_what_arrives() {
         let dir = tempfile::tempdir().unwrap();
         let good = Sha256::digest(DATA).iter().map(|b| format!("{b:02x}")).collect::<String>().leak();
-        let item = |sha256| Item { name: "model.onnx", size: DATA.len() as u64, folder: "onnx/", sha256 };
-        let (target, part) = (dir.path().join("model.onnx"), dir.path().join("model.part"));
+        let item =
+            |sha256| Item { name: "model.onnx", size: DATA.len() as u64, source: "some/model.onnx", sha256 };
+        let (target, part) = (dir.path().join("model.onnx"), dir.path().join("model.onnx.part"));
         let agent = ureq::Agent::new_with_defaults();
         for ranges in [true, false] {
             let source = serve(ranges);

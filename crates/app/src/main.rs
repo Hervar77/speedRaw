@@ -22,6 +22,7 @@ mod looks;
 mod manage;
 mod menu;
 mod panel;
+mod people;
 mod saver;
 mod screen;
 mod selftest;

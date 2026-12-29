@@ -28,6 +28,8 @@ pub struct Settings {
     pub lens_correction: bool,
     /// Analyze photos for keywords and search by content, if the model is there.
     pub ai: bool,
+    /// Find faces and recognize people. Has to be switched on by the user.
+    pub people: bool,
 }
 
 /// Where the color profile of the monitor comes from.
@@ -49,6 +51,7 @@ impl Default for Settings {
             use_gpu: true,
             lens_correction: true,
             ai: true,
+            people: false,
         }
     }
 }
@@ -144,7 +147,7 @@ impl App {
                     });
                     ui.radio_value(&mut use_gpu, false, tr("Processor (CPU)"));
                 });
-                dialog::group(ui, tr("Artificial intelligence"), |ui| self.ai_settings(ui));
+                self.ai_settings(ui);
             });
         });
         if choose {
@@ -190,6 +193,7 @@ mod tests {
             use_gpu: false,
             lens_correction: false,
             ai: false,
+            people: true,
         };
         settings.save(Some(&folder)).unwrap();
         assert_eq!(Settings::load(Some(&folder)), settings);

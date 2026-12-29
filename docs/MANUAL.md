@@ -93,13 +93,22 @@ DNG keeps the original raw data without loss, so it is only available for raw ph
 
 ## Keywords and search by content
 
-Both work with a model that runs on your computer. In the settings under *Artificial intelligence* click *Download model*. It is fetched once from huggingface.co (972 MB) and works offline afterwards. Without it nothing changes, and *Remove model* deletes it again.
+Both work with a model that runs on your computer. In the settings under *Keywords and search by content* click *Download model*. It is fetched once from huggingface.co (972 MB) and works offline afterwards. Without it nothing changes, and *Remove model* deletes it again.
 
 The program then analyzes the photos that are open in the background, on the graphics card if possible. The progress is shown at the top right. Results are kept, so each photo is analyzed only once.
 
 - **Suggestions** are below the keywords of the selected photos, the most certain first. The number says how many of the selected photos a keyword fits. A click adds it to exactly those, *Add all suggestions* adds everything. To give keywords to a whole folder, press Ctrl + A first.
 - **Search by content:** describe in the second search field what is in the photo, for example *rider in a red jacket*, and press Enter. The best matches come first, and if nothing fits, nothing is shown. Only the photos that are open are searched, so choose *All photos* for the whole catalog. Other filters apply as well.
-- The model makes mistakes, and it cannot tell individual people or animals apart. Nothing is added without your click.
+- The model makes mistakes, and it cannot tell individual animals apart. Nothing is added without your click.
+
+## People
+
+The program can find faces and recognize people you have named. This is switched off until you click *Download model* under *People* in the settings (39 MB).
+
+- **Naming:** the group *People* on the left shows faces that appear in several photos. Click one to see its photos, type the name and press Enter. Faces in the selected photo are also on the right below the keywords.
+- **Keywords:** people you have named are suggested as keywords. Click a person on the left to add the name to all of their photos at once.
+- **Mistakes:** right click a face on the right and choose *This is not …*, or click it and type another name. The more examples there are, the better it works. Blurred or very small faces are left out.
+- **Privacy:** faces and names are only stored on your computer, and never written into photos. Only keywords you add are. *Forget this person* and *Delete all faces and names* really delete them. Before naming others, consider whether they would agree.
 
 ## AI assistants (MCP)
 

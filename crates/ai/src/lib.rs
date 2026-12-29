@@ -6,13 +6,15 @@
 
 mod client;
 pub mod files;
+mod people;
 mod protocol;
 mod store;
 mod words;
 
 pub use client::Helper;
-pub use files::DOWNLOAD;
-pub use protocol::{Event, Request, from_text, to_text};
+pub use files::Package;
+pub use people::{People, groups};
+pub use protocol::{Event, Face, Request, from_text, to_text};
 pub use store::Store;
 pub use words::{Words, probability};
 
@@ -23,15 +25,20 @@ pub const LENGTH: usize = 768;
 /// Fingerprints of different models cannot be compared.
 pub const MODEL: &str = "siglip2-base-patch16-384";
 
-/// Direction in the space of meanings, with length 1.
+/// Direction in a space where similar things are close together, with length 1.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Fingerprint(pub Box<[f16]>);
+pub struct Print<const N: usize>(pub Box<[f16]>);
 
-impl Fingerprint {
+/// What is in a photo, or what a text means.
+pub type Fingerprint = Print<LENGTH>;
+/// What a face looks like. The same person reaches about 0.4 and more.
+pub type FacePrint = Print<128>;
+
+impl<const N: usize> Print<N> {
     /// `None` if the numbers are unusable.
     pub fn new(values: &[f32]) -> Option<Self> {
         let length = values.iter().map(|v| v * v).sum::<f32>().sqrt();
-        (values.len() == LENGTH && length.is_finite() && length > 1e-6)
+        (values.len() == N && length.is_finite() && length > 1e-6)
             .then(|| Self(values.iter().map(|v| f16::from_f32(v / length)).collect()))
     }
 
@@ -41,7 +48,7 @@ impl Fingerprint {
 
     pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
         let (pairs, rest) = bytes.as_chunks::<2>();
-        (pairs.len() == LENGTH && rest.is_empty())
+        (pairs.len() == N && rest.is_empty())
             .then(|| Self(pairs.iter().map(|b| f16::from_le_bytes(*b)).collect()))
     }
 

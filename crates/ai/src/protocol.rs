@@ -6,17 +6,17 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use serde::{Deserialize, Serialize};
 
-use crate::Fingerprint;
+use crate::{Package, Print};
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum Request {
-    /// Answered with [`Event::Status`].
-    Status,
-    /// Downloads the model, then answers with [`Event::Status`].
-    Download,
+    /// Downloads models, then answers with [`Event::Ready`].
+    Download { package: Package },
     /// Each one is answered with [`Event::Photo`] or [`Event::PhotoFailed`].
     Photos { photos: Vec<PathBuf> },
+    /// Looks for faces. Each photo is answered with [`Event::Faces`] or [`Event::FacesFailed`].
+    Faces { photos: Vec<PathBuf> },
     /// Forgets photos that have not been started yet.
     Stop,
     /// Goes before waiting photos.
@@ -26,12 +26,13 @@ pub enum Request {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Event {
-    /// `ready`: the model is there and complete.
-    Status {
-        ready: bool,
+    /// The download is complete.
+    Ready {
+        package: Package,
     },
     /// Bytes of the download.
     Progress {
+        package: Package,
         done: u64,
         total: u64,
     },
@@ -40,6 +41,14 @@ pub enum Event {
         fingerprint: String,
     },
     PhotoFailed {
+        photo: PathBuf,
+        error: String,
+    },
+    Faces {
+        photo: PathBuf,
+        faces: Vec<Face>,
+    },
+    FacesFailed {
         photo: PathBuf,
         error: String,
     },
@@ -59,10 +68,21 @@ pub enum Event {
     Ended,
 }
 
-pub fn to_text(fingerprint: &Fingerprint) -> String {
-    STANDARD.encode(fingerprint.bytes())
+/// Face in a photo.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Face {
+    /// Left, top, width and height as fractions of the upright photo.
+    pub area: [f32; 4],
+    /// See [`crate::FacePrint`].
+    pub print: String,
+    /// Small picture of the face, JPEG in Base64.
+    pub picture: String,
 }
 
-pub fn from_text(text: &str) -> Option<Fingerprint> {
-    Fingerprint::from_bytes(&STANDARD.decode(text).ok()?)
+pub fn to_text<const N: usize>(print: &Print<N>) -> String {
+    STANDARD.encode(print.bytes())
+}
+
+pub fn from_text<const N: usize>(text: &str) -> Option<Print<N>> {
+    Print::from_bytes(&STANDARD.decode(text).ok()?)
 }

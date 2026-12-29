@@ -93,13 +93,22 @@ DNG behält die RAW-Daten verlustfrei und ist deshalb nur für RAW-Fotos möglic
 
 ## Stichwortvorschläge und Suche nach Bildinhalt
 
-Beides arbeitet mit einem Modell, das auf deinem Rechner läuft. Klicke in den Einstellungen unter *Künstliche Intelligenz* auf *Modell herunterladen*. Es wird einmalig von huggingface.co geladen (972 MB) und funktioniert danach ohne Internet. Ohne das Modell ändert sich nichts, und *Modell entfernen* löscht es wieder.
+Beides arbeitet mit einem Modell, das auf deinem Rechner läuft. Klicke in den Einstellungen unter *Stichwörter und Suche nach Bildinhalt* auf *Modell herunterladen*. Es wird einmalig von huggingface.co geladen (972 MB) und funktioniert danach ohne Internet. Ohne das Modell ändert sich nichts, und *Modell entfernen* löscht es wieder.
 
 Das Programm wertet dann die geöffneten Fotos im Hintergrund aus, wenn möglich auf der Grafikkarte. Den Fortschritt siehst du oben rechts. Die Ergebnisse werden aufbewahrt, jedes Foto wird also nur einmal ausgewertet.
 
 - **Vorschläge** stehen unter den Stichwörtern der gewählten Fotos, die sichersten zuerst. Die Zahl sagt, zu wie vielen der gewählten Fotos ein Stichwort passt. Ein Klick vergibt es an genau diese, *Alle Vorschläge übernehmen* vergibt alles. Für einen ganzen Ordner drückst du vorher Strg + A.
 - **Suche nach Bildinhalt:** Beschreibe im zweiten Suchfeld, was auf dem Foto ist, zum Beispiel *Reiterin mit roter Jacke*, und drücke die Eingabetaste. Die besten Treffer stehen vorn, und passt nichts, wird auch nichts angezeigt. Durchsucht werden nur die geöffneten Fotos, für den ganzen Katalog wählst du also *Alle Fotos*. Andere Filter gelten zusätzlich.
-- Das Modell macht Fehler, und einzelne Personen oder Tiere kann es nicht unterscheiden. Ohne deinen Klick wird nichts vergeben.
+- Das Modell macht Fehler, und einzelne Tiere kann es nicht unterscheiden. Ohne deinen Klick wird nichts vergeben.
+
+## Personen
+
+Das Programm kann Gesichter finden und Personen wiedererkennen, die du benannt hast. Das ist ausgeschaltet, bis du in den Einstellungen unter *Personen* auf *Modell herunterladen* klickst (39 MB).
+
+- **Benennen:** Die Gruppe *Personen* links zeigt Gesichter, die auf mehreren Fotos vorkommen. Klicke eins an, um seine Fotos zu sehen, schreibe den Namen und drücke die Eingabetaste. Gesichter im gewählten Foto stehen auch rechts unter den Stichwörtern.
+- **Stichwörter:** Benannte Personen werden als Stichwort vorgeschlagen. Klicke links auf eine Person, um den Namen an alle ihre Fotos auf einmal zu vergeben.
+- **Fehler:** Rechtsklick auf ein Gesicht rechts und *Das ist nicht …* wählen, oder anklicken und einen anderen Namen schreiben. Je mehr Beispiele es gibt, desto besser klappt es. Unscharfe und sehr kleine Gesichter bleiben außen vor.
+- **Privatsphäre:** Gesichter und Namen werden nur auf deinem Rechner gespeichert und nie in Fotos geschrieben, nur Stichwörter, die du vergibst. *Diese Person vergessen* und *Alle Gesichter und Namen löschen* löschen wirklich. Überlege vor dem Benennen, ob die Person damit einverstanden wäre.
 
 ## KI-Assistenten (MCP)
 

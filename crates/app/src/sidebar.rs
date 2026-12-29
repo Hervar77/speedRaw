@@ -22,7 +22,7 @@ use crate::theme;
 use crate::widgets::{Icon, icon_button, rating};
 
 /// Entry of a list with a number on the right.
-fn row(ui: &mut Ui, selected: bool, text: &str, count: usize) -> Response {
+pub fn row(ui: &mut Ui, selected: bool, text: &str, count: usize) -> Response {
     let count = RichText::new(count.to_string()).color(theme::TEXT_DIM);
     ui.add(Button::selectable(selected, text).right_text(count))
 }
@@ -45,6 +45,9 @@ impl App {
             section(ui, tr("Folders"), |ui| self.folder_section(ui));
             if self.library.is_ok() {
                 section(ui, tr("Albums"), |ui| self.album_section(ui));
+            }
+            if self.people_on() {
+                section(ui, tr("People"), |ui| self.people_section(ui));
             }
             section(ui, tr("Filter"), |ui| self.filter_section(ui));
             section(ui, tr("Keywords"), |ui| self.keyword_filter(ui));
