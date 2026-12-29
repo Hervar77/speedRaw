@@ -4,10 +4,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use eframe::egui::{ColorImage, Context, TextureHandle, TextureOptions};
-use lrc_core::{EditState, Lut};
-use lrc_library::PhotoEntry;
-use lrc_pipeline::{Clipping, Histogram, Rgba8Image, histogram};
-use lrc_previews::{Cache, Job, Previews};
+use rd_core::{EditState, Lut};
+use rd_library::PhotoEntry;
+use rd_pipeline::{Clipping, Histogram, Rgba8Image, histogram};
+use rd_previews::{Cache, Job, Previews};
 
 /// About 200 MB of graphics memory.
 const MAX_TEXTURES: usize = 300;
@@ -234,7 +234,7 @@ impl Thumbs {
 mod tests {
     use std::time::{Duration, Instant};
 
-    use lrc_library::{FolderSource, PhotoSource};
+    use rd_library::{FolderSource, PhotoSource};
 
     use super::*;
 

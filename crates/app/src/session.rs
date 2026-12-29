@@ -70,6 +70,7 @@ pub fn file() -> Option<PathBuf> {
 }
 
 /// Name under which the desktop keeps the state of the window.
+#[cfg(target_os = "linux")]
 fn desktop_file() -> Option<PathBuf> {
     settings::folder().map(|f| f.join("window-session"))
 }
@@ -79,15 +80,15 @@ pub fn prepare_window() {
     #[cfg(target_os = "linux")]
     {
         let id = desktop_file().and_then(|f| std::fs::read_to_string(f).ok());
-        lrc_display::window_session::remember(id.filter(|id| !id.is_empty()));
-        winit::platform::wayland::set_before_first_commit(lrc_display::window_session::begin);
+        rd_display::window_session::remember(id.filter(|id| !id.is_empty()));
+        winit::platform::wayland::set_before_first_commit(rd_display::window_session::begin);
     }
 }
 
 /// Whether the desktop has restored the window. Remembers the name for the next start.
 fn restored_by_desktop() -> bool {
     #[cfg(target_os = "linux")]
-    if let (Some(outcome), Some(file)) = (lrc_display::window_session::outcome(), desktop_file()) {
+    if let (Some(outcome), Some(file)) = (rd_display::window_session::outcome(), desktop_file()) {
         if std::fs::read_to_string(&file).ok().as_ref() != Some(&outcome.id) {
             let _ = std::fs::create_dir_all(file.parent().unwrap_or(&file));
             if let Err(e) = std::fs::write(&file, &outcome.id) {

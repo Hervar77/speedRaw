@@ -9,7 +9,7 @@ mod rendered;
 
 use std::path::Path;
 
-use lrc_core::{PhotoInfo, ShotDetails, SourceError, SourceImage};
+use rd_core::{PhotoInfo, ShotDetails, SourceError, SourceImage};
 
 /// File extensions read as a finished picture instead of raw.
 const RENDERED: &[&str] = &["jpg", "jpeg", "png", "tif", "tiff", "heic", "heif", "hif", "avif", "jxl"];
@@ -22,17 +22,17 @@ const RAW: &[&str] = &[
 
 #[derive(Debug, thiserror::Error)]
 pub enum LoadError {
-    #[error("{}", lrc_i18n::tr!("File cannot be read: {0}", .0))]
+    #[error("{}", rd_i18n::tr!("File cannot be read: {0}", .0))]
     Io(#[from] std::io::Error),
-    #[error("{}", lrc_i18n::tr!("Raw file is not supported or damaged: {0}", .0))]
+    #[error("{}", rd_i18n::tr!("Raw file is not supported or damaged: {0}", .0))]
     Raw(String),
-    #[error("{}", lrc_i18n::tr!("Picture cannot be read: {0}", .0))]
+    #[error("{}", rd_i18n::tr!("Picture cannot be read: {0}", .0))]
     Image(#[from] image::ImageError),
-    #[error("{}", lrc_i18n::tr!("Picture cannot be read: {0}", .0))]
+    #[error("{}", rd_i18n::tr!("Picture cannot be read: {0}", .0))]
     Format(String),
-    #[error("{}", lrc_i18n::tr("File is damaged, the decoder failed"))]
+    #[error("{}", rd_i18n::tr("File is damaged, the decoder failed"))]
     Crashed,
-    #[error("{}", lrc_i18n::tr!("Picture is invalid: {0}", .0))]
+    #[error("{}", rd_i18n::tr!("Picture is invalid: {0}", .0))]
     Invalid(#[from] SourceError),
 }
 

@@ -1,8 +1,8 @@
 //! Measures lateral color errors directly in the photo. At edges in many tiles it determines how
 //! far red and blue are displaced outward or inward relative to green.
 
-use lrc_core::{FringeShift, Pixels, SourceImage};
 use rayon::prelude::*;
+use rd_core::{FringeShift, Pixels, SourceImage};
 
 /// Edge length of a tile in samples.
 const TILE: usize = 48;
@@ -253,7 +253,7 @@ fn regression(samples: &[Sample]) -> Option<[f32; 2]> {
 
 #[cfg(test)]
 mod tests {
-    use lrc_core::{Cfa, Orientation, PhotoInfo, Rect, SRGB_TO_REC2020, XYZ_TO_SRGB};
+    use rd_core::{Cfa, Orientation, PhotoInfo, Rect, SRGB_TO_REC2020, XYZ_TO_SRGB};
 
     use super::*;
 

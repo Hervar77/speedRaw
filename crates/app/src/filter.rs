@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
-use lrc_core::EditState;
-use lrc_sidecar::{Flag, Record};
+use rd_core::EditState;
+use rd_sidecar::{Flag, Record};
 
 use crate::folder::Folder;
 
@@ -117,7 +117,7 @@ impl Filter {
 mod tests {
     use std::time::{Duration, Instant, UNIX_EPOCH};
 
-    use lrc_library::PhotoEntry;
+    use rd_library::PhotoEntry;
 
     use super::*;
 

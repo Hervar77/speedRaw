@@ -15,13 +15,13 @@ name="raw-developer-$version-macos-$arch"
 # spaces in them.
 separator=$(printf '\037')
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/home${separator}--remap-path-prefix=$PWD=/src"
-cargo build --profile dist --locked -p lrc-app
+cargo build --profile dist --locked -p rd-app
 
 stage="target/package/macos"
 app="$stage/RawDeveloper.app"
 rm -rf "$stage"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp target/dist/lrc-app "$app/Contents/MacOS/raw-developer"
+cp target/dist/raw-developer "$app/Contents/MacOS/raw-developer"
 sed "s/@VERSION@/$version/" packaging/macos/Info.plist > "$app/Contents/Info.plist"
 cp LICENSE THIRD-PARTY.md "$app/Contents/Resources/"
 

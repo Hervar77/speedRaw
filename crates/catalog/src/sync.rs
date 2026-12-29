@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::UNIX_EPOCH;
 
-use lrc_library::{FolderSource, PhotoEntry, PhotoSource};
-use lrc_sidecar::{Place, Record, Store, stamp};
+use rd_library::{FolderSource, PhotoEntry, PhotoSource};
+use rd_sidecar::{Place, Record, Store, stamp};
 
 /// What the catalog knows about a photo.
 #[derive(Debug, Clone, PartialEq, Eq)]

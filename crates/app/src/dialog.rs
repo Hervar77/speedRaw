@@ -6,7 +6,7 @@ use eframe::egui::{
     self, Align, Align2, Button, Color32, CornerRadius, Frame, Id, Layout, Margin, RichText, ScrollArea, Ui,
     Vec2, vec2,
 };
-use lrc_i18n::tr;
+use rd_i18n::tr;
 
 use crate::theme;
 

@@ -1,7 +1,7 @@
 //! Finds slider values by trying them on the small version of the photo. That way every value means
 //! the same as in the finished picture, including base curve and local tones.
 
-use lrc_core::{EditState, WhiteBalance, mat_vec};
+use rd_core::{EditState, WhiteBalance, mat_vec};
 
 use crate::Prepared;
 

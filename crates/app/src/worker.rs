@@ -7,12 +7,12 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use lrc_core::{ColorInfo, CropEdit, EditState, Geometry, PhotoInfo, Rect, SourceImage, Spot, WhiteBalance};
-use lrc_i18n::tr;
-use lrc_pipeline::{
+use rd_core::{ColorInfo, CropEdit, EditState, Geometry, PhotoInfo, Rect, SourceImage, Spot, WhiteBalance};
+use rd_i18n::tr;
+use rd_pipeline::{
     Base, Engine, Histogram, Light, Overlay, Picture, PipelineError, Prepared, Rgba8Image, histogram,
 };
-use lrc_upright::{Alignment, Mode};
+use rd_upright::{Alignment, Mode};
 
 /// Long edge of the fitted view.
 pub const VIEW_EDGE: u32 = 2560;
@@ -202,7 +202,7 @@ impl Loaded {
     fn new(engine: &Engine, source: SourceImage, edit: &EditState) -> Result<Self, PipelineError> {
         let mut base = engine.load(&source)?;
         base.retouch(&source, &edit.spots)?;
-        let geometry = Arc::new(lrc_lens::geometry(&source, edit));
+        let geometry = Arc::new(rd_lens::geometry(&source, edit));
         Ok(Self {
             source,
             base,
@@ -231,8 +231,8 @@ impl Loaded {
             (self.view, self.draft, self.full) = (None, None, None);
             self.base.retouch(&self.source, &edit.spots)?;
             self.geometry = Arc::new(match request.backdrop {
-                true => lrc_lens::backdrop(&self.source, edit),
-                false => lrc_lens::geometry(&self.source, edit),
+                true => rd_lens::backdrop(&self.source, edit),
+                false => rd_lens::geometry(&self.source, edit),
             });
             self.aligned = (edit.clone(), request.backdrop);
         }
@@ -326,11 +326,11 @@ impl Loaded {
         // Quarter turns and mirroring stay, so that the result matches the display.
         let crop = CropEdit { turns: edit.crop.turns, flip: edit.crop.flip, ..Default::default() };
         let straight = EditState { crop, lens: edit.lens.clone(), ..Default::default() };
-        let geometry = lrc_lens::geometry(&self.source, &straight);
+        let geometry = rd_lens::geometry(&self.source, &straight);
         let image = self.base.align(&self.source, &geometry, Some(ALIGN_EDGE))?.render(&straight)?;
         let luma = |p: &[u8; 4]| 0.3 * f32::from(p[0]) + 0.6 * f32::from(p[1]) + 0.1 * f32::from(p[2]);
         let gray: Vec<f32> = image.data.as_chunks::<4>().0.iter().map(|p| luma(p) / 255.0).collect();
-        Ok(lrc_upright::align(&gray, image.width as usize, image.height as usize, mode))
+        Ok(rd_upright::align(&gray, image.width as usize, image.height as usize, mode))
     }
 }
 
@@ -407,7 +407,7 @@ fn serve(
             // Release the memory of the old picture before the new one arrives.
             loaded = None;
             let edit = render.as_ref().map(|r| r.edit.clone()).unwrap_or_default();
-            let result = lrc_raw::load(&path)
+            let result = rd_raw::load(&path)
                 .map_err(|e| e.to_string())
                 .and_then(|source| Loaded::new(engine, source, &edit).map_err(|e| e.to_string()));
             match result {
@@ -415,8 +415,8 @@ fn serve(
                     let info = new.source.info.clone();
                     let opened = Opened {
                         as_shot: ColorInfo::new(&new.source).as_shot(),
-                        lens: lrc_lens::detect(&info),
-                        profiles: lrc_lens::profiles(&info),
+                        lens: rd_lens::detect(&info),
+                        profiles: rd_lens::profiles(&info),
                         raw: new.source.needs_base_curve,
                         info,
                     };
@@ -491,7 +491,7 @@ pub mod support;
 
 #[cfg(test)]
 mod tests {
-    use lrc_core::CropRect;
+    use rd_core::CropRect;
 
     use super::*;
 
@@ -515,7 +515,7 @@ mod tests {
 
     #[test]
     fn opens_renders_and_survives_errors() {
-        let path = std::env::temp_dir().join(format!("lrc-worker-{}.dng", std::process::id()));
+        let path = std::env::temp_dir().join(format!("rd-worker-{}.dng", std::process::id()));
         std::fs::write(&path, support::dng(1200, 800, 6, |_, _| [0.2, 0.15, 0.1])).unwrap();
         let worker = Worker::start(Engine::cpu(), || {});
         let plain = RenderRequest::default();
@@ -574,7 +574,7 @@ mod tests {
         thumbnail(&worker);
         // With a repair both need their own aligned picture. The repair is missing in the second.
         let spot = Spot {
-            mode: lrc_core::SpotMode::Clone,
+            mode: rd_core::SpotMode::Clone,
             points: vec![[0.5, 0.5]],
             radius: 0.02,
             feather: 40.0,

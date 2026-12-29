@@ -1,7 +1,7 @@
 //! Strokes of brush and repair as a picture.
 
-use lrc_core::{Point, Rect, distance_to_segment};
 use rayon::prelude::*;
+use rd_core::{Point, Rect, distance_to_segment};
 
 /// Distance of each pixel from the polyline divided by the radius, at most 1. Everything in pixels.
 pub fn field(points: &[Point], radius: f32, area: Rect) -> Vec<f32> {

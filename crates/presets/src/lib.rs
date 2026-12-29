@@ -1,11 +1,11 @@
 //! Presets: stored slider values to apply to other photos. Your own ones are individual JSON files
 //! in the settings folder, so they can be passed on.
 
-use lrc_i18n::{mark, tr};
+use rd_i18n::{mark, tr};
 use std::io::{self, Write};
 use std::path::PathBuf;
 
-use lrc_core::{EditState, Grading, Grain, NoiseEdit, Parts, Sharpening, Tint, Vignette};
+use rd_core::{EditState, Grading, Grain, NoiseEdit, Parts, Sharpening, Tint, Vignette};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -30,7 +30,7 @@ pub struct Collection {
 
 impl Collection {
     pub fn for_user() -> Self {
-        Self { folder: dirs::config_dir().map(|d| d.join(lrc_core::APP_FOLDER).join("presets")) }
+        Self { folder: dirs::config_dir().map(|d| d.join(rd_core::APP_FOLDER).join("presets")) }
     }
 
     /// `None`: read nothing and store nothing.

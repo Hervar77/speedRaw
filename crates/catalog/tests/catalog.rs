@@ -2,10 +2,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 
-use lrc_catalog::import::{self, CopyTo, Job, NewPhoto, Progress};
-use lrc_catalog::{Catalog, Scope, sync};
-use lrc_core::EditState;
-use lrc_sidecar::{Flag, Place, Record, Snapshot, Store, beside, stamp};
+use rd_catalog::import::{self, CopyTo, Job, NewPhoto, Progress};
+use rd_catalog::{Catalog, Scope, sync};
+use rd_core::EditState;
+use rd_sidecar::{Flag, Place, Record, Snapshot, Store, beside, stamp};
 
 #[path = "../../raw/tests/support/mod.rs"]
 mod support;
@@ -53,7 +53,7 @@ impl Setup {
         }
     }
 
-    fn all(&self) -> Vec<lrc_catalog::Row> {
+    fn all(&self) -> Vec<rd_catalog::Row> {
         self.catalog.photos(Scope::All).unwrap()
     }
 
@@ -282,5 +282,5 @@ fn catalog_survives_reopening_and_refuses_newer_versions() {
     assert_eq!(s.all()[0].record, wanted);
     drop(std::mem::replace(&mut s.catalog, Catalog::in_memory().unwrap()));
     rusqlite::Connection::open(&path).unwrap().pragma_update(None, "user_version", 999).unwrap();
-    assert!(matches!(Catalog::open(&path), Err(lrc_catalog::Error::Newer)));
+    assert!(matches!(Catalog::open(&path), Err(rd_catalog::Error::Newer)));
 }

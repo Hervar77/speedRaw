@@ -4,8 +4,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use image::RgbImage;
 use image::codecs::jpeg::JpegEncoder;
-use lrc_core::EditState;
-use lrc_library::PhotoEntry;
+use rd_core::EditState;
+use rd_library::PhotoEntry;
 
 /// Raise when size or look of the thumbnails changes.
 const VERSION: u32 = 1;
@@ -25,7 +25,7 @@ impl Cache {
 
     /// Cache folder of the system.
     pub fn in_user_dir() -> Option<Self> {
-        Self::new(dirs::cache_dir()?.join(lrc_core::APP_FOLDER).join("previews")).ok()
+        Self::new(dirs::cache_dir()?.join(rd_core::APP_FOLDER).join("previews")).ok()
     }
 
     /// Size and modification time belong to the key: changed files get a new picture.

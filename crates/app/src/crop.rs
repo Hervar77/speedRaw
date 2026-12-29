@@ -4,9 +4,9 @@
 //! center, in screen points) and the screen.
 
 use eframe::egui::{self, Color32, CursorIcon, Mesh, Pos2, Rect, Sense, Shape, Stroke, Ui, Vec2, pos2, vec2};
-use lrc_core::{CropEdit, CropRect, Plane, best_crop, crop_fits, fit_crop};
-use lrc_i18n::mark;
-use lrc_upright::Alignment;
+use rd_core::{CropEdit, CropRect, Plane, best_crop, crop_fits, fit_crop};
+use rd_i18n::mark;
+use rd_upright::Alignment;
 
 use crate::theme;
 

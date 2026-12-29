@@ -4,10 +4,10 @@ use eframe::egui::{
     self, Align2, Color32, CornerRadius, CursorIcon, FontId, Key, Mesh, Pos2, Rect, Response, Role, Sense,
     Shape, Stroke, StrokeKind, Ui, WidgetInfo, lerp, pos2, vec2,
 };
-use lrc_core::{CurvePoints, curve};
-use lrc_i18n::tr;
-use lrc_pipeline::Histogram;
-use lrc_sidecar::Flag;
+use rd_core::{CurvePoints, curve};
+use rd_i18n::tr;
+use rd_pipeline::Histogram;
+use rd_sidecar::Flag;
 
 use crate::theme;
 
@@ -629,7 +629,7 @@ pub fn curve_editor(ui: &mut Ui, points: &mut CurvePoints, color: Color32) -> (b
 pub fn hue_color(degrees: f32, strength: f32, lightness: f32) -> Color32 {
     let (sin, cos) = degrees.to_radians().sin_cos();
     let chroma = 0.14 * strength;
-    let linear = lrc_core::oklab::to_linear([lightness, chroma * cos, chroma * sin]);
+    let linear = rd_core::oklab::to_linear([lightness, chroma * cos, chroma * sin]);
     let [r, g, b] = linear.map(|v| {
         let v = v.clamp(0.0, 1.0);
         let encoded = if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };

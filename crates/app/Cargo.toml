@@ -1,26 +1,30 @@
 [package]
-name = "lrc-app"
+name = "rd-app"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 
+[[bin]]
+name = "raw-developer"
+path = "src/main.rs"
+
 [dependencies]
-lrc-i18n.workspace = true
+rd-i18n.workspace = true
 dirs.workspace = true
-lrc-catalog.workspace = true
-lrc-core.workspace = true
-lrc-display.workspace = true
-lrc-export.workspace = true
-lrc-lens.workspace = true
-lrc-library.workspace = true
-lrc-presets.workspace = true
-lrc-previews.workspace = true
-lrc-raw.workspace = true
-lrc-sidecar.workspace = true
-lrc-upright.workspace = true
-lrc-pipeline.workspace = true
+rd-catalog.workspace = true
+rd-core.workspace = true
+rd-display.workspace = true
+rd-export.workspace = true
+rd-lens.workspace = true
+rd-library.workspace = true
+rd-presets.workspace = true
+rd-previews.workspace = true
+rd-raw.workspace = true
+rd-sidecar.workspace = true
+rd-upright.workspace = true
+rd-pipeline.workspace = true
 eframe.workspace = true
 clap.workspace = true
 image.workspace = true

@@ -1,13 +1,13 @@
-//! Develops a file without an interface: `lrc-cli photo.cr3 photo.jpg --exposure 0.5`
+//! Develops a file without an interface: `rd-cli photo.cr3 photo.jpg --exposure 0.5`
 
 use std::path::PathBuf;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, ValueEnum};
-use lrc_export::{Format, Options, export};
-use lrc_pipeline::{BackendChoice, Engine};
-use lrc_sidecar::Store;
+use rd_export::{Format, Options, export};
+use rd_pipeline::{BackendChoice, Engine};
+use rd_sidecar::Store;
 
 #[derive(Clone, Copy, ValueEnum)]
 enum Backend {
@@ -76,7 +76,7 @@ fn main() -> Result<()> {
         if args.overwrite {
             bail!("--overwrite is not available for DNG");
         }
-        return Ok(lrc_export::export_dng(&args.input, &args.output)?);
+        return Ok(rd_export::export_dng(&args.input, &args.output)?);
     }
 
     let engine = Engine::new(match args.backend {
@@ -86,7 +86,7 @@ fn main() -> Result<()> {
     })?;
 
     let start = Instant::now();
-    let source = lrc_raw::load(&args.input).with_context(|| args.input.display().to_string())?;
+    let source = rd_raw::load(&args.input).with_context(|| args.input.display().to_string())?;
     let loaded = start.elapsed();
 
     let mut edit = match args.ignore_sidecar {

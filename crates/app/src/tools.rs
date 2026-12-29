@@ -1,18 +1,18 @@
 //! Tools in the photo: paint and drag masks, repair spots.
 
-use lrc_i18n::{mark, tr};
+use rd_i18n::{mark, tr};
 use std::sync::Arc;
 
 use eframe::egui::{
     self, Color32, CursorIcon, Painter, PointerButton, Pos2, Rect, Response, Shape as Drawn, Stroke as Line,
     TextEdit, Ui, Vec2, vec2,
 };
-use lrc_core::{
+use rd_core::{
     Combine, Geometry, LocalAdjust, MAX_MASKS, Mask, MaskPart, Point, Shape, Spot, SpotMode, Stroke,
     distance_to_path,
 };
 
-use lrc_pipeline::Rgba8Image;
+use rd_pipeline::Rgba8Image;
 
 use crate::app::{App, Tab, View};
 use crate::compare::Compare;

@@ -2,14 +2,14 @@
 
 use crate::dialog;
 use crate::widgets::Slider;
-use lrc_i18n::tr;
+use rd_i18n::tr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use eframe::egui::{self, Ui, vec2};
-use lrc_export::{Format, Options};
+use rd_export::{Format, Options};
 
 /// Export in progress.
 struct Batch {

@@ -44,7 +44,7 @@ use app::{App, TITLE};
 use clap::{Parser, ValueEnum};
 use eframe::egui;
 use eframe::egui_wgpu::WgpuSetup;
-use lrc_pipeline::{device_descriptor, wgpu};
+use rd_pipeline::{device_descriptor, wgpu};
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum Backend {

@@ -6,8 +6,8 @@ mod monitor;
 #[cfg(target_os = "linux")]
 pub mod window_session;
 
-use lrc_core::Lut;
 use moxcms::{ColorProfile, DataColorSpace, Layout, RenderingIntent, TransformOptions};
+use rd_core::Lut;
 
 pub use desktop::{WindowButton, window_buttons};
 pub use monitor::{is_managed_by_system, profile};
@@ -43,7 +43,7 @@ pub fn table(icc: &[u8]) -> Option<Lut> {
 
 #[cfg(test)]
 mod tests {
-    use lrc_core::{XYZ_TO_SRGB, mat_inverse, mat_vec};
+    use rd_core::{XYZ_TO_SRGB, mat_inverse, mat_vec};
 
     use super::*;
 

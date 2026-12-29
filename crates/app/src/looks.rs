@@ -4,10 +4,10 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use eframe::egui::{self, Key, ScrollArea, Ui};
-use lrc_core::{EditState, Parts};
-use lrc_i18n::{tr, tr_name};
-use lrc_presets::{Collection, Preset, built_in};
-use lrc_sidecar::Snapshot;
+use rd_core::{EditState, Parts};
+use rd_i18n::{tr, tr_name};
+use rd_presets::{Collection, Preset, built_in};
+use rd_sidecar::Snapshot;
 
 use crate::app::{App, Saved};
 use crate::dialog;

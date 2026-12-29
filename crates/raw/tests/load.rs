@@ -1,10 +1,10 @@
 mod support;
 
-use lrc_core::{Cfa, Orientation, Pixels, mat_vec};
-use lrc_raw::{LoadError, load, load_info};
+use rd_core::{Cfa, Orientation, Pixels, mat_vec};
+use rd_raw::{LoadError, load, load_info};
 
 fn temp(name: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("lrc-{}-{name}", std::process::id()))
+    std::env::temp_dir().join(format!("rd-{}-{name}", std::process::id()))
 }
 
 #[test]
@@ -50,7 +50,7 @@ fn broken_files_are_errors() {
 
 /// Centers of the six patches in the fixtures, in display order.
 fn patches(path: &std::path::Path) -> (u32, u32, Vec<[i32; 3]>) {
-    let image = lrc_raw::load_preview(path).unwrap().unwrap().into_rgb8();
+    let image = rd_raw::load_preview(path).unwrap().unwrap().into_rgb8();
     let (w, h) = image.dimensions();
     let (cw, ch) = if w > h { (w / 3, h / 2) } else { (w / 2, h / 3) };
     let centers = (0..h / ch).flat_map(|y| (0..w / cw).map(move |x| (x * cw + cw / 2, y * ch + ch / 2)));
@@ -133,7 +133,7 @@ fn damaged_files_never_crash() {
                 }
             }
             std::fs::write(&path, &bad).unwrap();
-            let _ = (load(&path), load_info(&path), lrc_raw::load_preview(&path));
+            let _ = (load(&path), load_info(&path), rd_raw::load_preview(&path));
         }
         std::fs::remove_file(&path).unwrap();
     }
@@ -145,14 +145,14 @@ fn damaged_files_never_crash() {
 fn dng_conversion_verifies_and_refuses_pictures() {
     let (from, to) = (temp("from.dng"), temp("to.tmp"));
     std::fs::write(&from, support::dng(64, 48, 6, |x, _| [x as f32 / 64.0; 3])).unwrap();
-    lrc_raw::convert_to_dng(&from, &to).unwrap();
+    rd_raw::convert_to_dng(&from, &to).unwrap();
     assert_eq!(std::fs::read(&from).unwrap(), std::fs::read(&to).unwrap());
-    assert!(lrc_raw::convert_to_dng(&fixture("wide_gamut.jpg"), &to).is_err());
-    let details = lrc_raw::load_details(&from).unwrap();
+    assert!(rd_raw::convert_to_dng(&fixture("wide_gamut.jpg"), &to).is_err());
+    let details = rd_raw::load_details(&from).unwrap();
     assert_eq!(details.size, Some([48, 64]), "turned by the orientation");
     for path in [from, to] {
         std::fs::remove_file(path).unwrap();
     }
-    assert_eq!(lrc_raw::load_details(&fixture("patches.heic")).unwrap().size, Some([96, 64]));
-    assert_eq!(lrc_raw::load_details(&fixture("wide_gamut.jpg")).unwrap().size, Some([96, 64]));
+    assert_eq!(rd_raw::load_details(&fixture("patches.heic")).unwrap().size, Some([96, 64]));
+    assert_eq!(rd_raw::load_details(&fixture("wide_gamut.jpg")).unwrap().size, Some([96, 64]));
 }

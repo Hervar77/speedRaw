@@ -7,9 +7,9 @@ use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2,
     vec2,
 };
-use lrc_core::{PhotoInfo, ShotDetails};
-use lrc_i18n::{mark, tr};
-use lrc_pipeline::Histogram;
+use rd_core::{PhotoInfo, ShotDetails};
+use rd_i18n::{mark, tr};
+use rd_pipeline::Histogram;
 
 use crate::app::{App, View};
 use crate::develop::date;
@@ -36,11 +36,11 @@ impl Details {
             while let Ok(first) = asked.recv() {
                 // While browsing quickly only the last photo counts.
                 let path = asked.try_iter().last().unwrap_or(first);
-                let mut details = lrc_raw::load_details(&path).unwrap_or_default();
-                let info = lrc_raw::load_info(&path).unwrap_or_default();
+                let mut details = rd_raw::load_details(&path).unwrap_or_default();
+                let info = rd_raw::load_info(&path).unwrap_or_default();
                 // Not every camera writes it, Canon for example does not.
                 if details.full_frame_focal_length.is_none() {
-                    let crop = lrc_lens::crop_factor(&info);
+                    let crop = rd_lens::crop_factor(&info);
                     details.full_frame_focal_length = info.focal_length.zip(crop).map(|(f, c)| f * c);
                 }
                 if sender.send((path, info, details)).is_err() {
@@ -158,7 +158,7 @@ impl App {
         self.set_clipping(marks);
     }
 
-    pub fn set_clipping(&mut self, marks: lrc_pipeline::Clipping) {
+    pub fn set_clipping(&mut self, marks: rd_pipeline::Clipping) {
         if marks != self.clipping {
             self.clipping = marks;
             self.thumbs.set_clipping(marks);
@@ -225,7 +225,7 @@ impl App {
             let megapixels = decimal(format!("{:.1} MP", f64::from(w) * f64::from(h) / 1e6));
             format!("{w} × {h}, {megapixels}")
         });
-        let raw = lrc_raw::is_raw(&entry.path);
+        let raw = rd_raw::is_raw(&entry.path);
         let folder =
             entry.path.parent().and_then(|f| f.file_name()).map(|f| f.to_string_lossy().into_owned());
         group(
@@ -445,7 +445,7 @@ fn exposure_table(ui: &mut Ui, info: &PhotoInfo, details: &ShotDetails, path: &s
     );
     let extension = path.extension().unwrap_or_default().to_string_lossy().to_uppercase();
     write(3, 1, &extension, true);
-    hover(3, 1, if lrc_raw::is_raw(path) { tr("Raw photo") } else { tr("Finished picture") });
+    hover(3, 1, if rd_raw::is_raw(path) { tr("Raw photo") } else { tr("Finished picture") });
     paint_pin(&painter, place(4, 1).center(), details.position.is_some());
     let text = details.position.map_or_else(|| tr("No position").to_owned(), position);
     hover(4, 1, &text);

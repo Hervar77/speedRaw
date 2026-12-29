@@ -2,15 +2,15 @@
 
 mod cache;
 
-use lrc_i18n::tr;
+use rd_i18n::tr;
 use std::collections::{HashSet, VecDeque};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
 use image::RgbImage;
-use lrc_core::EditState;
-use lrc_library::PhotoEntry;
-use lrc_pipeline::Engine;
+use rd_core::EditState;
+use rd_library::PhotoEntry;
+use rd_pipeline::Engine;
 
 pub use cache::Cache;
 pub use image;
@@ -167,7 +167,7 @@ fn only_turned(edit: &EditState) -> Option<(u8, bool)> {
 fn create(job: &Job) -> Result<RgbImage, String> {
     let path = &job.photo.path;
     if let Some((turns, flip)) = only_turned(&job.edit)
-        && let Some(image) = lrc_raw::load_preview(path).map_err(|e| e.to_string())?
+        && let Some(image) = rd_raw::load_preview(path).map_err(|e| e.to_string())?
     {
         let small =
             if image.width().max(image.height()) > EDGE { image.thumbnail(EDGE, EDGE) } else { image };
@@ -180,9 +180,9 @@ fn create(job: &Job) -> Result<RgbImage, String> {
         return Ok(if flip { turned.fliph() } else { turned }.into_rgb8());
     }
     // Edited or without embedded preview: develop it ourselves.
-    let source = lrc_raw::load(path).map_err(|e| e.to_string())?;
+    let source = rd_raw::load(path).map_err(|e| e.to_string())?;
     let developed = Engine::cpu()
-        .prepare(&source, &lrc_lens::geometry(&source, &job.edit), &job.edit.spots, Some(EDGE))
+        .prepare(&source, &rd_lens::geometry(&source, &job.edit), &job.edit.spots, Some(EDGE))
         .and_then(|p| p.render(&job.edit))
         .map_err(|e| e.to_string())?;
     let rgb = developed.data.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
@@ -198,7 +198,7 @@ mod support;
 mod tests {
     use std::time::Duration;
 
-    use lrc_library::{FolderSource, PhotoSource};
+    use rd_library::{FolderSource, PhotoSource};
 
     use super::*;
 

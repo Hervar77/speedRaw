@@ -21,9 +21,9 @@ function Add-Signature($file) {
 
 # The program must run without the Visual C++ Redistributable.
 $env:RUSTFLAGS = "-C target-feature=+crt-static"
-Invoke-Checked cargo @("build", "--profile", "dist", "--locked", "-p", "lrc-app", "-p", "lrc-cli")
-Add-Signature "target\dist\lrc-app.exe"
-Add-Signature "target\dist\lrc-cli.exe"
+Invoke-Checked cargo @("build", "--profile", "dist", "--locked", "-p", "rd-app", "-p", "rd-cli")
+Add-Signature "target\dist\raw-developer.exe"
+Add-Signature "target\dist\raw-developer-cli.exe"
 
 $wix = if ($env:WIX) { Join-Path $env:WIX "bin\" } else { "" }
 New-Item -ItemType Directory -Force dist, target\package | Out-Null

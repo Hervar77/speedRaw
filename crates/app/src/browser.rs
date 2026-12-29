@@ -1,6 +1,6 @@
 //! Grid and filmstrip. Only what is visible gets drawn.
 
-use lrc_i18n::tr;
+use rd_i18n::tr;
 use std::collections::BTreeSet;
 use std::ops::Range;
 
@@ -8,9 +8,9 @@ use eframe::egui::{
     self, Align, Align2, Color32, CornerRadius, FontId, Key, Modifiers, Rect, Response, ScrollArea, Sense,
     Stroke, StrokeKind, Ui, WidgetInfo, pos2, vec2,
 };
-use lrc_catalog::Album;
-use lrc_library::PhotoEntry;
-use lrc_sidecar::Flag;
+use rd_catalog::Album;
+use rd_library::PhotoEntry;
+use rd_sidecar::Flag;
 
 use crate::theme;
 use crate::thumbs::{Thumb, Thumbs};

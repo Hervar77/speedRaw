@@ -237,7 +237,7 @@ pub struct SourceError(pub &'static str);
 
 impl std::fmt::Display for SourceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(lrc_i18n::tr(self.0))
+        f.write_str(rd_i18n::tr(self.0))
     }
 }
 

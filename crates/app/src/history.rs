@@ -1,7 +1,7 @@
 //! Undo and redo for one photo, and the list of all steps.
 
-use lrc_core::EditState;
-use lrc_i18n::tr;
+use rd_core::EditState;
+use rd_i18n::tr;
 
 use crate::widgets::decimal;
 

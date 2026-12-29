@@ -1,6 +1,6 @@
 //! State and layout of the window.
 
-use lrc_i18n::{mark, tr};
+use rd_i18n::{mark, tr};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -12,12 +12,12 @@ use eframe::egui::{
     vec2,
 };
 use eframe::egui_wgpu::RenderState;
-use lrc_catalog::Scope;
-use lrc_core::{EditState, Geometry, PhotoInfo};
-use lrc_library::{PhotoEntry, folder_name};
-use lrc_pipeline::{Clipping, Engine, GpuContext, Histogram, Overlay, Picture, wgpu};
-use lrc_presets::Collection;
-use lrc_sidecar::{Flag, Place, Record, Store};
+use rd_catalog::Scope;
+use rd_core::{EditState, Geometry, PhotoInfo};
+use rd_library::{PhotoEntry, folder_name};
+use rd_pipeline::{Clipping, Engine, GpuContext, Histogram, Overlay, Picture, wgpu};
+use rd_presets::Collection;
+use rd_sidecar::{Flag, Place, Record, Store};
 use serde::{Deserialize, Serialize};
 
 use crate::browser::{self, Badge, Grid, Items, Pick, filmstrip, navigate_filmstrip};
@@ -49,7 +49,7 @@ use crate::worker::{Automatic, Command, Event, Opened, RenderRequest, Worker};
 use crate::zoom::Zoom;
 use crate::{Args, Backend, StartView};
 
-pub const TITLE: &str = lrc_core::APP_NAME;
+pub const TITLE: &str = rd_core::APP_NAME;
 /// How long after the last change the photo is saved.
 const SAVE_DELAY: Duration = Duration::from_millis(800);
 
@@ -120,7 +120,7 @@ pub struct Photo {
     pub size: Option<[usize; 2]>,
     pub error: Option<String>,
     /// Most recently requested region.
-    pub region: Option<lrc_core::Rect>,
+    pub region: Option<rd_core::Rect>,
     pub status: Option<(String, Duration)>,
     pub histogram: Option<Box<Histogram>>,
     /// Matches the picture shown last.
@@ -234,7 +234,7 @@ pub struct App {
     pub edit: EditState,
     pub fit: Layer,
     pub detail: Layer,
-    pub detail_region: Option<lrc_core::Rect>,
+    pub detail_region: Option<rd_core::Rect>,
     pub zoom: Zoom,
     pub crop: Option<crop::Session>,
     pub turning: crop::Turning,
@@ -246,7 +246,7 @@ pub struct App {
     /// The photo before the edit, for comparing.
     pub before_fit: Layer,
     pub before_detail: Layer,
-    pub before_region: Option<lrc_core::Rect>,
+    pub before_region: Option<rd_core::Rect>,
     pub picking: bool,
     pub curve_channel: usize,
     /// Selected color in the color mixer and selected range in color grading.
@@ -302,10 +302,10 @@ impl App {
         let ctx = cc.egui_ctx.clone();
         theme::apply(&ctx);
         let settings = Settings::load(settings::folder().as_deref());
-        for file in lrc_i18n::load(settings::folder().map(|f| f.join("languages")).as_deref()) {
+        for file in rd_i18n::load(settings::folder().map(|f| f.join("languages")).as_deref()) {
             eprintln!("{file}");
         }
-        lrc_i18n::select(&settings.language);
+        rd_i18n::select(&settings.language);
         let gpu = cc.wgpu_render_state.as_ref().and_then(gpu_engine);
         let use_gpu = gpu.is_some() && args.backend == Backend::Auto && settings.use_gpu;
         let engine = gpu.clone().filter(|_| use_gpu).unwrap_or_else(Engine::cpu);
@@ -1163,9 +1163,8 @@ impl App {
                 chrome.left_buttons(ui);
                 ui.add_space(6.0);
             }
-            let icon = self.program_icon(ui.ctx());
             ui.add_space(2.0);
-            ui.image((icon, vec2(28.0, 28.0)));
+            self.program_icon(ui, 28.0);
             ui.add(egui::Label::new(RichText::new(TITLE).size(theme::TITLE_SIZE).strong()).selectable(false));
             ui.add_space(14.0);
             let has_photos = !self.shown.is_empty();
@@ -1443,7 +1442,7 @@ impl App {
         }
     }
 
-    pub fn start_export(&mut self, targets: &[usize], options: lrc_export::Options, folder: PathBuf) {
+    pub fn start_export(&mut self, targets: &[usize], options: rd_export::Options, folder: PathBuf) {
         let engine = self.gpu.clone().filter(|_| self.use_gpu).unwrap_or_else(Engine::cpu);
         let cancel = self.export.begin(targets.len());
         for &index in targets {
@@ -1461,7 +1460,7 @@ impl App {
             };
             let mut record = record;
             // A DNG gets the edit as it is stored.
-            if options.format != lrc_export::Format::Dng {
+            if options.format != rd_export::Format::Dng {
                 record.edit = self.settings.resolve(record.edit);
             }
             let photo = self.photos()[index].path.clone();
@@ -1774,7 +1773,7 @@ mod tests {
     /// Edit, close, reopen, export.
     #[test]
     fn edits_survive_a_restart() {
-        let dir = std::env::temp_dir().join(format!("lrc-restart-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rd-restart-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         for name in ["a.jpg", "b.jpg"] {
             image::RgbImage::from_pixel(600, 400, image::Rgb([120, 90, 60])).save(dir.join(name)).unwrap();
@@ -1825,13 +1824,13 @@ mod tests {
         press(&mut harness, Key::ArrowLeft);
         assert_eq!(harness.state().edit, edit);
 
-        let format = lrc_export::Format::Jpeg { quality: 90 };
+        let format = rd_export::Format::Jpeg { quality: 90 };
         let app = harness.state_mut();
         let cancel = app.export.begin(1);
         app.saver.send(Task::Export {
             photo: dir.join("a.jpg"),
             record: Box::new(Record { edit, ..Default::default() }),
-            options: lrc_export::Options { format, max_edge: Some(200) },
+            options: rd_export::Options { format, max_edge: Some(200) },
             folder: dir.join("Export"),
             engine: Engine::cpu(),
             cancel,
@@ -1906,7 +1905,7 @@ mod tests {
 
         // A long name in the list of white balances must not make the panel wider.
         let right = |harness: &Harness<'_, App>, label: &str| harness.get_by_label(label).rect().right();
-        harness.state_mut().edit.white_balance = Some(lrc_core::WhiteBalance { kelvin: 3160.0, tint: -2.0 });
+        harness.state_mut().edit.white_balance = Some(rd_core::WhiteBalance { kelvin: 3160.0, tint: -2.0 });
         steps(&mut harness, 5);
         assert_eq!(right(&harness, "Temperature"), right(&harness, "Exposure"));
         assert!(right(&harness, "White balance") < right(&harness, "Exposure"));
@@ -2020,8 +2019,7 @@ mod tests {
         image::RgbImage::new(60, 40).save(dir.path().join("a.jpg")).unwrap();
         let mut harness = start(dir.path());
         assert!(SHORTCUTS.iter().any(|(keys, _)| *keys == "E"));
-        for (entry, content) in [("Help", "Back to the library"), ("About the program", lrc_core::COPYRIGHT)]
-        {
+        for (entry, content) in [("Help", "Back to the library"), ("About the program", rd_core::COPYRIGHT)] {
             harness.get_by_label("Menu").click();
             steps(&mut harness, 5);
             harness.get_by_label_contains(entry).click();
@@ -2233,8 +2231,7 @@ mod tests {
         press(&mut harness, Key::Num2);
         drop(harness);
 
-        let stored =
-            |name: &str| lrc_sidecar::Store::new(None).load(&dir.path().join(name)).unwrap().unwrap();
+        let stored = |name: &str| rd_sidecar::Store::new(None).load(&dir.path().join(name)).unwrap().unwrap();
         let first = stored("a.jpg");
         assert_eq!((first.edit, first.rating), (EditState::default(), 2));
         assert_eq!((first.snapshots.len(), &first.snapshots[0].edit), (1, &kept));
@@ -2246,7 +2243,7 @@ mod tests {
     #[test]
     fn masks_and_repairs_work_with_the_mouse() {
         use egui_kittest::kittest::Queryable;
-        use lrc_core::Shape;
+        use rd_core::Shape;
         let dir = tempfile::tempdir().unwrap();
         image::RgbImage::from_fn(900, 600, |x, y| {
             let far = (x as f32 - 450.0).hypot(y as f32 - 300.0);
@@ -2330,7 +2327,7 @@ mod tests {
         let size = harness.state().photo.as_ref().unwrap().size;
         assert_eq!(size, Some([900, 600]));
         let geometry = harness.state().photo.as_ref().unwrap().geometry.clone().unwrap();
-        let spot = lrc_core::Spot {
+        let spot = rd_core::Spot {
             points: vec![geometry.to_sensor([0.5, 0.5])],
             radius: 0.02,
             ..harness.state().tools.heal.clone()
@@ -2350,7 +2347,7 @@ mod tests {
         assert_eq!(harness.state().edit, edit);
         assert_eq!(harness.state().tools.mask, None);
         // Not transferred to another photo unless chosen explicitly.
-        let copied = EditState::default().with(&edit, lrc_core::Parts::default());
+        let copied = EditState::default().with(&edit, rd_core::Parts::default());
         assert!(copied.masks.is_empty() && copied.spots.is_empty());
         press(&mut harness, Key::G);
     }
@@ -2359,7 +2356,7 @@ mod tests {
     #[test]
     fn catalog_from_import_to_batch_export() {
         use egui_kittest::kittest::Queryable;
-        use lrc_catalog::import::Job;
+        use rd_catalog::import::Job;
 
         let dir = tempfile::tempdir().unwrap();
         let photos = dir.path().join("shoot");
@@ -2484,8 +2481,8 @@ mod tests {
             app.saver.send(Task::Export {
                 photo: app.photos()[index].path.clone(),
                 record: Box::default(),
-                options: lrc_export::Options {
-                    format: lrc_export::Format::Jpeg { quality: 80 },
+                options: rd_export::Options {
+                    format: rd_export::Format::Jpeg { quality: 80 },
                     max_edge: None,
                 },
                 folder: target.clone(),
@@ -2531,7 +2528,7 @@ mod tests {
 
     #[test]
     fn keyboard_controls_the_viewer() {
-        let dir = std::env::temp_dir().join(format!("lrc-app-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rd-app-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         for i in 0..40u8 {
             let image = image::RgbImage::from_pixel(3000, 2000, image::Rgb([i * 6, 90, 120]));

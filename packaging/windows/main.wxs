@@ -12,10 +12,10 @@
       <Directory Id="ProgramFiles64Folder">
         <Directory Id="INSTALLFOLDER" Name="RawDeveloper">
           <Component Id="App" Guid="*" Win64="yes">
-            <File Id="AppExe" Name="raw-developer.exe" Source="target\dist\lrc-app.exe" KeyPath="yes" />
+            <File Id="AppExe" Name="raw-developer.exe" Source="target\dist\raw-developer.exe" KeyPath="yes" />
           </Component>
           <Component Id="Cli" Guid="*" Win64="yes">
-            <File Id="CliExe" Name="raw-developer-cli.exe" Source="target\dist\lrc-cli.exe" KeyPath="yes" />
+            <File Id="CliExe" Name="raw-developer-cli.exe" Source="target\dist\raw-developer-cli.exe" KeyPath="yes" />
           </Component>
           <Component Id="License" Guid="*" Win64="yes">
             <File Id="LicenseFile" Name="LICENSE.txt" Source="LICENSE" KeyPath="yes" />

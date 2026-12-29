@@ -1,6 +1,6 @@
 //! Adds photos to the catalog, in place or as a verified copy from a card.
 
-use lrc_i18n::tr;
+use rd_i18n::tr;
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use lrc_core::PhotoInfo;
-use lrc_library::{FolderSource, PhotoEntry, PhotoSource, folder_name, subfolders};
-use lrc_sidecar::{Record, Store, beside, stamp};
+use rd_core::PhotoInfo;
+use rd_library::{FolderSource, PhotoEntry, PhotoSource, folder_name, subfolders};
+use rd_sidecar::{Record, Store, beside, stamp};
 
 pub type Hash = [u8; 32];
 
@@ -140,7 +140,7 @@ fn import(
         return Ok(None);
     }
     // The photo can be managed even without capture data.
-    let info = lrc_raw::load_info(&photo.path).unwrap_or_default();
+    let info = rd_raw::load_info(&photo.path).unwrap_or_default();
     let photo = match &job.copy {
         None => photo.clone(),
         Some(target) => copy(photo, target, &info).map_err(|e| {
@@ -184,9 +184,9 @@ fn copy(photo: &PhotoEntry, target: &CopyTo, info: &PhotoInfo) -> io::Result<Pho
     std::fs::create_dir_all(&folder)?;
 
     let mut temp = tempfile::Builder::new().prefix(".import-").suffix(".tmp").tempfile_in(&folder)?;
-    let convert = target.to_dng && lrc_raw::is_raw(&photo.path);
+    let convert = target.to_dng && rd_raw::is_raw(&photo.path);
     if convert {
-        lrc_raw::convert_to_dng(&photo.path, temp.path()).map_err(io::Error::other)?;
+        rd_raw::convert_to_dng(&photo.path, temp.path()).map_err(io::Error::other)?;
     } else {
         copy_verified(&photo.path, &mut temp)?;
     }

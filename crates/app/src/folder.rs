@@ -1,14 +1,14 @@
 //! Reads folders in the background, because network drives can take long.
 
-use lrc_i18n::tr;
+use rd_i18n::tr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use lrc_catalog::{Row, Scope};
-use lrc_core::PhotoInfo;
-use lrc_library::{FolderSource, PhotoEntry, PhotoSource, Surroundings, compare_names, folder_name};
-use lrc_sidecar::{Record, Store};
+use rd_catalog::{Row, Scope};
+use rd_core::PhotoInfo;
+use rd_library::{FolderSource, PhotoEntry, PhotoSource, Surroundings, compare_names, folder_name};
+use rd_sidecar::{Record, Store};
 
 /// Where the shown photos come from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -203,7 +203,7 @@ mod tests {
 
     #[test]
     fn file_opens_its_folder() {
-        let dir = std::env::temp_dir().join(format!("lrc-folder-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rd-folder-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         for name in ["a.jpg", "b.arw", "c.txt"] {
             std::fs::write(dir.join(name), b"x").unwrap();

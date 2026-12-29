@@ -3,10 +3,10 @@
 use eframe::egui::{
     self, Align, Color32, ComboBox, CursorIcon, Key, Layout, Modifiers, Rect, RichText, Sense, Ui, vec2,
 };
-use lrc_core::{EditState, KELVIN_RANGE, TINT_RANGE, WhiteBalance};
-use lrc_i18n::{mark, tr};
-use lrc_pipeline::HUES;
-use lrc_upright::Mode;
+use rd_core::{EditState, KELVIN_RANGE, TINT_RANGE, WhiteBalance};
+use rd_i18n::{mark, tr};
+use rd_pipeline::HUES;
+use rd_upright::Mode;
 
 use crate::app::{App, Tab, View};
 use crate::compare::{self, Compare};

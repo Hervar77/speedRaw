@@ -1,6 +1,6 @@
 //! Management: catalog, albums, import, filter, multiple selection and keywords.
 
-use lrc_i18n::tr;
+use rd_i18n::tr;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -8,11 +8,11 @@ use eframe::egui::{
     self, CursorIcon, DragAndDrop, FontId, Id, Key, LayerId, Order, Rect, Response, ScrollArea, Stroke,
     StrokeKind, TextEdit, Ui, ViewportCommand, vec2,
 };
-use lrc_catalog::import::{CopyTo, Job, Progress};
-use lrc_catalog::{FolderInfo, Scope};
-use lrc_core::EditState;
-use lrc_library::folder_name;
-use lrc_sidecar::Record;
+use rd_catalog::import::{CopyTo, Job, Progress};
+use rd_catalog::{FolderInfo, Scope};
+use rd_core::EditState;
+use rd_library::folder_name;
+use rd_sidecar::Record;
 
 use crate::app::{App, Saved, TITLE, View};
 use crate::browser::{Action, Pick};
@@ -86,7 +86,7 @@ pub struct Manage {
     /// Folder to remove from the catalog, `true` for its missing photos only.
     pub dropping: Option<(FolderInfo, bool)>,
     keyword: String,
-    versions: Option<(i64, Vec<lrc_catalog::Version>)>,
+    versions: Option<(i64, Vec<rd_catalog::Version>)>,
     /// A text field is active, letters are not commands then.
     pub typing: bool,
     /// Show the catalog after startup once it is known to contain photos.

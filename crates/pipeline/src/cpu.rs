@@ -1,7 +1,7 @@
 //! CPU backend. Computes the same as the shaders in `shaders/`, on all cores.
 
-use lrc_core::{Cfa, Geometry, Pixels, SourceImage, WarpGrid, oklab};
 use rayon::prelude::*;
+use rd_core::{Cfa, Geometry, Pixels, SourceImage, WarpGrid, oklab};
 
 use crate::local::{DARKEST, LocalMap};
 use crate::mask::{Adjust, Weights};

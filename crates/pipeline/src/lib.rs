@@ -16,7 +16,7 @@ mod stroke;
 
 use std::sync::Arc;
 
-use lrc_core::{
+use rd_core::{
     ColorInfo, EditState, Geometry, Lut, NoiseProfile, Point, REC2020_TO_SRGB, Rect, SourceError,
     SourceImage, Spot,
 };
@@ -36,11 +36,11 @@ pub use wgpu;
 
 #[derive(Debug, thiserror::Error)]
 pub enum PipelineError {
-    #[error("{}", lrc_i18n::tr!("No usable GPU: {0}", .0))]
+    #[error("{}", rd_i18n::tr!("No usable GPU: {0}", .0))]
     NoGpu(String),
-    #[error("{}", lrc_i18n::tr!("GPU error: {0}", .0))]
+    #[error("{}", rd_i18n::tr!("GPU error: {0}", .0))]
     Gpu(String),
-    #[error("{}", lrc_i18n::tr!("Picture is invalid: {0}", .0))]
+    #[error("{}", rd_i18n::tr!("Picture is invalid: {0}", .0))]
     Invalid(#[from] SourceError),
 }
 
@@ -432,7 +432,7 @@ impl Prepared {
     pub fn read_back(&self, texture: &wgpu::Texture) -> Result<Rgba8Image, PipelineError> {
         match &self.image {
             Backend::Gpu(gpu) => gpu.read(texture),
-            Backend::Cpu(_) => Err(PipelineError::Gpu(lrc_i18n::tr("no graphics card found").into())),
+            Backend::Cpu(_) => Err(PipelineError::Gpu(rd_i18n::tr("no graphics card found").into())),
         }
     }
 
@@ -477,7 +477,7 @@ impl Prepared {
         let area = Rect { x: 0, y: 0, width: w, height: h };
         let step = w.max(h).div_ceil(edge.max(1)).max(1);
         let (width, height) = (w.div_ceil(step), h.div_ceil(step));
-        let preview = |mask: &lrc_core::Mask| {
+        let preview = |mask: &rd_core::Mask| {
             let single = EditState { masks: vec![mask.clone()], ..Default::default() };
             let masks = Masks::new(&single, &self.geometry, Some(0));
             let weights = masks.as_ref().map(|m| {
@@ -510,10 +510,10 @@ impl Prepared {
         sum
     }
 
-    /// Color at a position as input for [`lrc_core::Shape::Color`].
+    /// Color at a position as input for [`rd_core::Shape::Color`].
     pub fn color_sample(&self, x: f32, y: f32) -> [f32; 2] {
-        let m = lrc_core::mat_mul(&REC2020_TO_SRGB, &self.color.to_working);
-        mask::chroma(lrc_core::mat_vec(&m, self.camera_color(x, y)))
+        let m = rd_core::mat_mul(&REC2020_TO_SRGB, &self.color.to_working);
+        mask::chroma(rd_core::mat_vec(&m, self.camera_color(x, y)))
     }
 
     fn check(&self, region: Rect) -> Result<(), PipelineError> {

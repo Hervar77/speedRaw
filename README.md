@@ -20,9 +20,9 @@ The Linux version is tested. Windows and macOS are supported in the code, but ha
 You need Rust 1.95 or newer and a C compiler (Linux: gcc or clang, macOS: `xcode-select --install`, Windows: Visual Studio Build Tools with C++).
 
 ```bash
-cargo run --release -p lrc-app                      # catalog
-cargo run --release -p lrc-app -- /path/to/folder   # folder without the catalog
-cargo run --release -p lrc-cli -- photo.cr3 photo.jpg --exposure 0.5
+cargo run --release -p rd-app                      # catalog
+cargo run --release -p rd-app -- /path/to/folder   # folder without the catalog
+cargo run --release -p rd-cli -- photo.cr3 photo.jpg --exposure 0.5
 cargo test --workspace
 ```
 

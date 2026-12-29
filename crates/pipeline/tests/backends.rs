@@ -1,12 +1,12 @@
 use std::sync::OnceLock;
 
-use lrc_core::{
+use rd_core::{
     Cfa, ColorInfo, Combine, CropEdit, CropRect, Curves, EditState, Geometry, Grading, Grain, LensEdit,
     LocalAdjust, Mask, MaskPart, Mixer, NoiseEdit, Orientation, PhotoInfo, Pixels, Rect, SRGB_TO_REC2020,
     Shape, Sharpening, SourceImage, Spot, SpotMode, Stroke, Tint, Vignette, WarpGrid, WhiteBalance,
     XYZ_TO_SRGB,
 };
-use lrc_pipeline::{BackendChoice, Engine, Overlay, Picture, Rgba8Image};
+use rd_pipeline::{BackendChoice, Engine, Overlay, Picture, Rgba8Image};
 
 const WB: [f32; 3] = [2.0, 1.0, 1.6];
 const XTRANS: [u8; 36] = [
@@ -53,7 +53,7 @@ fn develop(engine: &Engine, image: &SourceImage, max_edge: Option<u32>, edit: &E
     engine.prepare(image, &Geometry::plain(image), &edit.spots, max_edge).unwrap().render(edit).unwrap()
 }
 
-/// GPU, a software driver on machines without a card. Mandatory in CI (`LRC_REQUIRE_GPU`).
+/// GPU, a software driver on machines without a card. Mandatory in CI (`RD_REQUIRE_GPU`).
 fn gpu() -> Option<&'static Engine> {
     static GPU: OnceLock<Option<Engine>> = OnceLock::new();
     GPU.get_or_init(|| match Engine::new(BackendChoice::Gpu) {
@@ -61,7 +61,7 @@ fn gpu() -> Option<&'static Engine> {
             eprintln!("GPU test on {}", engine.name());
             Some(engine)
         }
-        Err(e) if std::env::var_os("LRC_REQUIRE_GPU").is_some() => panic!("{e}"),
+        Err(e) if std::env::var_os("RD_REQUIRE_GPU").is_some() => panic!("{e}"),
         Err(e) => {
             eprintln!("GPU comparison skipped: {e}");
             None
@@ -756,8 +756,8 @@ fn overlay_shows_the_chosen_mask() {
             .picture(&edit, prepared.full(), &Overlay { mask: shown, monitor: None, ..Default::default() })
             .unwrap()
         {
-            lrc_pipeline::Picture::Cpu(i) => Some([10, 190].map(|x| i32::from(i.data[(50 * 200 + x) * 4]))),
-            lrc_pipeline::Picture::Gpu(_) => None,
+            rd_pipeline::Picture::Cpu(i) => Some([10, 190].map(|x| i32::from(i.data[(50 * 200 + x) * 4]))),
+            rd_pipeline::Picture::Gpu(_) => None,
         };
         if let (Some(plain), Some(shown)) = (red(None), red(Some(0))) {
             assert!(shown[0] > plain[0] + 40 && shown[1] == plain[1], "{plain:?} {shown:?}");
@@ -782,7 +782,7 @@ fn healing_removes_a_spot_and_can_be_undone() {
     for engine in [Some(&Engine::cpu()), gpu()].into_iter().flatten() {
         let mut base = engine.load(&source).unwrap();
         let geometry = Geometry::plain(&source);
-        let render = |base: &lrc_pipeline::Base| {
+        let render = |base: &rd_pipeline::Base| {
             base.align(&source, &geometry, None).unwrap().render(&EditState::default()).unwrap()
         };
         let before = render(&base);
@@ -814,7 +814,7 @@ fn monitor_table_matches_on_both_backends() {
         .map(|i| [i % size, i / size % size, i / size / size].map(|v| v as f32 / (size - 1) as f32))
         .map(|[r, g, b]| [(r * 0.8 + g * 0.2).powf(1.2), g * 0.9, 1.0 - b * 0.7])
         .collect();
-    let monitor = Some(std::sync::Arc::new(lrc_core::Lut::new(size, values).unwrap()));
+    let monitor = Some(std::sync::Arc::new(rd_core::Lut::new(size, values).unwrap()));
     let edit = EditState::default();
     let mut shown = Vec::new();
     for engine in [&Engine::cpu(), gpu] {
@@ -835,7 +835,7 @@ fn monitor_table_matches_on_both_backends() {
 fn clipping_is_marked_on_both_backends() {
     let colors = [[0.0; 3], [0.2; 3], [6.0; 3]];
     let source = image(288, 64, None, |x, _| colors[x / 96]);
-    let clipping = lrc_pipeline::Clipping { shadows: true, highlights: true };
+    let clipping = rd_pipeline::Clipping { shadows: true, highlights: true };
     for engine in [Some(&Engine::cpu()), gpu()].into_iter().flatten() {
         let prepared = engine.prepare(&source, &Geometry::plain(&source), &[], None).unwrap();
         let overlay = Overlay { clipping, ..Default::default() };

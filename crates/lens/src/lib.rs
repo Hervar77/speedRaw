@@ -7,7 +7,7 @@ mod fringes;
 use std::sync::{Arc, LazyLock};
 
 use lensfun::{Camera, Database, Lens, Modifier};
-use lrc_core::{EditState, Geometry, PhotoInfo, SourceImage, WarpGrid};
+use rd_core::{EditState, Geometry, PhotoInfo, SourceImage, WarpGrid};
 
 /// Distance of the grid nodes in pixels. The error in between is far below 0.1 pixels.
 const STEP: usize = 32;
@@ -178,7 +178,7 @@ fn warp(image: &SourceImage, edit: &EditState) -> Option<WarpGrid> {
 
 #[cfg(test)]
 mod tests {
-    use lrc_core::{Orientation, Pixels, Rect, SRGB_TO_REC2020, XYZ_TO_SRGB};
+    use rd_core::{Orientation, Pixels, Rect, SRGB_TO_REC2020, XYZ_TO_SRGB};
 
     use super::*;
 

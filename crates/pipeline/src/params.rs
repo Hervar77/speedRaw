@@ -1,4 +1,4 @@
-use lrc_core::{
+use rd_core::{
     ColorInfo, EditState, Grading, Grain, Mat3, Mixer, REC2020_TO_SRGB, Rect, SRGB_TO_REC2020, Vignette,
     curve,
 };

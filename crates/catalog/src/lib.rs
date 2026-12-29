@@ -11,13 +11,13 @@ pub use db::{Album, Catalog, FolderInfo, Row, Scope, Version};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("{}", lrc_i18n::tr!("Catalog: {0}", .0))]
+    #[error("{}", rd_i18n::tr!("Catalog: {0}", .0))]
     Database(#[from] rusqlite::Error),
-    #[error("{}", lrc_i18n::tr!("Catalog: {0}", .0))]
+    #[error("{}", rd_i18n::tr!("Catalog: {0}", .0))]
     Io(#[from] std::io::Error),
     #[error(
         "{}",
-        lrc_i18n::tr("The catalog was created by a newer version of the program and is left unchanged")
+        rd_i18n::tr("The catalog was created by a newer version of the program and is left unchanged")
     )]
     Newer,
     #[error("{0}")]

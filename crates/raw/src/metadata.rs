@@ -1,7 +1,7 @@
 //! Everything a file says about its photo, from the EXIF and XMP blocks of raw files and pictures.
 
 use exif::{Context, Exif, In, Reader, Value};
-use lrc_core::ShotDetails;
+use rd_core::ShotDetails;
 use roxmltree::{Document, Node};
 
 const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";

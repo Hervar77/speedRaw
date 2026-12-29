@@ -1,5 +1,5 @@
 [package]
-name = "lrc-raw"
+name = "rd-raw"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,8 +7,8 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-lrc-i18n.workspace = true
-lrc-core.workspace = true
+rd-i18n.workspace = true
+rd-core.workspace = true
 avif-parse.workspace = true
 heic-decoder.workspace = true
 image.workspace = true

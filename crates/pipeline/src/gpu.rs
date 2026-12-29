@@ -1,11 +1,11 @@
 //! GPU backend on wgpu (Vulkan, DirectX 12, Metal).
 
-use lrc_i18n::tr;
+use rd_i18n::tr;
 use std::sync::{Arc, Mutex};
 
 use half::f16;
-use lrc_core::{Geometry, Lut, Pixels, Rect, SourceImage};
 use rayon::prelude::*;
+use rd_core::{Geometry, Lut, Pixels, Rect, SourceImage};
 
 use crate::cpu::{self, CpuImage};
 use crate::detail::DetailParams;
@@ -422,7 +422,7 @@ struct GpuWeights {
 
 /// Device description with the full limits of the card, needed for large sensors.
 pub fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static> {
-    wgpu::DeviceDescriptor { label: Some("lrc"), required_limits: adapter.limits(), ..Default::default() }
+    wgpu::DeviceDescriptor { label: Some("rd"), required_limits: adapter.limits(), ..Default::default() }
 }
 
 /// Catches errors that wgpu otherwise reports as a panic, mostly missing graphics memory.

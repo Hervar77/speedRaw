@@ -3,7 +3,7 @@
 use eframe::egui::{
     self, Align, Align2, Color32, CursorIcon, FontId, Layout, Pos2, Rect, Sense, Stroke, Ui, pos2, vec2,
 };
-use lrc_i18n::tr;
+use rd_i18n::tr;
 
 use crate::app::App;
 use crate::theme;

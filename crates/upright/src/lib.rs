@@ -3,7 +3,7 @@
 
 mod lines;
 
-use lrc_core::{CropEdit, Mat3, Plane, mat_inverse, project};
+use rd_core::{CropEdit, Mat3, Plane, mat_inverse, project};
 
 pub use lines::{Line, find};
 

@@ -1,5 +1,5 @@
 [package]
-name = "lrc-lens"
+name = "rd-lens"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,5 +8,5 @@ license.workspace = true
 
 [dependencies]
 lensfun.workspace = true
-lrc-core.workspace = true
+rd-core.workspace = true
 rayon.workspace = true

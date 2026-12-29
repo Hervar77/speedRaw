@@ -1,15 +1,15 @@
 //! Finished pictures: converts every color space to the one of the pipeline.
 
-use lrc_i18n::tr;
+use rd_i18n::tr;
 use std::path::Path;
 
 use image::DynamicImage;
-use lrc_core::{
+use moxcms::{ColorProfile, DataColorSpace, Layout, RenderingIntent, TransformOptions};
+use rayon::prelude::*;
+use rd_core::{
     Mat3, Orientation, PhotoInfo, Pixels, REC2020_TO_XYZ, Rect, SRGB_TO_REC2020, ShotDetails, SourceImage,
     XYZ_TO_REC2020, XYZ_TO_SRGB, mat_inverse, mat_mul, mat_vec,
 };
-use moxcms::{ColorProfile, DataColorSpace, Layout, RenderingIntent, TransformOptions};
-use rayon::prelude::*;
 
 use crate::decode::{self, Color, Decoded};
 use crate::{LoadError, metadata};
@@ -51,7 +51,7 @@ pub fn preview(path: &Path) -> Result<DynamicImage, LoadError> {
         pixels.iter().flatten().map(|v| ((u32::from(*v) * 255 + 32767) / 65535) as u8).collect()
     } else {
         let (pixels, space) = linear(pixels, &color);
-        let to_srgb = mat_mul(&lrc_core::REC2020_TO_SRGB, &space.matrices().0);
+        let to_srgb = mat_mul(&rd_core::REC2020_TO_SRGB, &space.matrices().0);
         let encode = |p: &[f32; 3]| {
             mat_vec(&to_srgb, *p).map(|v| (srgb_encode(v.clamp(0.0, 1.0)) * 255.0 + 0.5) as u8)
         };

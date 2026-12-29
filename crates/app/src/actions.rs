@@ -1,7 +1,7 @@
 //! Bar above the grid with the most common commands for the selected photos.
 
 use eframe::egui::{self, Id, ScrollArea, Ui};
-use lrc_i18n::tr;
+use rd_i18n::tr;
 
 use crate::app::App;
 use crate::browser::Action;

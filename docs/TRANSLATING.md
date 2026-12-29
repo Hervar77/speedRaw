@@ -25,7 +25,7 @@ Save the file as `<code>.json`, for example `fr.json`, in the folder `languages`
 
 1. Put the file into `locales/`.
 2. Add it to `BUILT_IN` in `crates/i18n/src/lib.rs`.
-3. Run `cargo test -p lrc-i18n`. It lists missing texts, obsolete entries and wrong placeholders.
+3. Run `cargo test -p rd-i18n`. It lists missing texts, obsolete entries and wrong placeholders.
 
 ## In the source code
 

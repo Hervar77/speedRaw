@@ -5,8 +5,8 @@ use eframe::egui::{
     self, Color32, CornerRadius, CursorIcon, Id, LayerId, Order, Pos2, Rect, ResizeDirection, Role, Sense,
     Stroke, StrokeKind, Ui, ViewportCommand, WidgetInfo, pos2, vec2,
 };
-use lrc_display::WindowButton;
-use lrc_i18n::tr;
+use rd_display::WindowButton;
+use rd_i18n::tr;
 
 /// Corner radius of windows in GNOME.
 const RADIUS: u8 = 14;
@@ -26,7 +26,7 @@ pub fn is_needed() -> bool {
 
 impl Chrome {
     pub fn new() -> Self {
-        let (left, right) = lrc_display::window_buttons();
+        let (left, right) = rd_display::window_buttons();
         Self { left, right }
     }
 

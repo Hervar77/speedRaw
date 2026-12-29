@@ -1,4 +1,4 @@
-//! Creates a synthetic DNG: `cargo run -p lrc-raw --example make_test_dng -- target.dng 6000 4000`
+//! Creates a synthetic DNG: `cargo run -p rd-raw --example make_test_dng -- target.dng 6000 4000`
 
 #[path = "../tests/support/mod.rs"]
 mod support;

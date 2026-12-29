@@ -1,8 +1,8 @@
 //! Measures noise directly in the photo. This makes the sliders fit every camera and ISO without
 //! measured values per model.
 
-use lrc_core::{Cfa, DETAIL_LEVELS, NoiseProfile, Pixels, SourceImage};
 use rayon::prelude::*;
+use rd_core::{Cfa, DETAIL_LEVELS, NoiseProfile, Pixels, SourceImage};
 
 use crate::cpu;
 use crate::detail::{blur, opponent, stabilize};

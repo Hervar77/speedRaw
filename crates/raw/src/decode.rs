@@ -1,10 +1,10 @@
 //! Finished pictures of all formats, still in their own color space.
 
-use lrc_i18n::tr;
+use rd_i18n::tr;
 use std::path::Path;
 
 use image::{DynamicImage, ImageDecoder, ImageReader};
-use lrc_core::Orientation;
+use rd_core::Orientation;
 use re_rav1d::dav1d::{self, PixelLayout, PlanarImageComponent};
 
 use crate::{LoadError, bmff, extension};

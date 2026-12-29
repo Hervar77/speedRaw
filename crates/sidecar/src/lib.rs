@@ -9,7 +9,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use lrc_core::{EditState, PROCESS_VERSION};
+use rd_core::{EditState, PROCESS_VERSION};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -68,9 +68,9 @@ impl Record {
 pub enum Error {
     #[error("{path}: {error}")]
     Io { path: PathBuf, error: io::Error },
-    #[error("{}", lrc_i18n::tr!("{0}: not a valid XMP file, it is left unchanged", .0.display()))]
+    #[error("{}", rd_i18n::tr!("{0}: not a valid XMP file, it is left unchanged", .0.display()))]
     Invalid(PathBuf),
-    #[error("{}", lrc_i18n::tr!("{0}: created by a newer version of the program, it is left unchanged", .0.display()))]
+    #[error("{}", rd_i18n::tr!("{0}: created by a newer version of the program, it is left unchanged", .0.display()))]
     Newer(PathBuf),
 }
 
@@ -106,7 +106,7 @@ pub fn beside(photo: &Path) -> PathBuf {
 impl Store {
     /// Fallback storage in the user's data folder.
     pub fn for_user() -> Self {
-        Self { fallback: dirs::data_dir().map(|d| d.join(lrc_core::APP_FOLDER).join("sidecars")) }
+        Self { fallback: dirs::data_dir().map(|d| d.join(rd_core::APP_FOLDER).join("sidecars")) }
     }
 
     pub fn new(fallback: Option<PathBuf>) -> Self {
@@ -272,7 +272,7 @@ fn write(path: &Path, record: &Record) -> Result<(), Error> {
 fn store(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let dir = path.parent().unwrap_or(Path::new("."));
     let mut builder = tempfile::Builder::new();
-    builder.prefix(".lrc-").suffix(".tmp");
+    builder.prefix(".rd-").suffix(".tmp");
     #[cfg(unix)]
     {
         // Like every normal new file, otherwise other users could not read it.
@@ -288,7 +288,7 @@ fn store(path: &Path, bytes: &[u8]) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use lrc_core::{CropEdit, CropRect, Curves, WhiteBalance};
+    use rd_core::{CropEdit, CropRect, Curves, WhiteBalance};
 
     use super::*;
 

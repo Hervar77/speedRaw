@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use lrc_i18n::{fill, languages, load, placeholders, select, tr};
+use rd_i18n::{fill, languages, load, placeholders, select, tr};
 
 /// The selected language is shared by the whole program.
 static LANGUAGE: Mutex<()> = Mutex::new(());

@@ -1,11 +1,11 @@
-use lrc_i18n::tr;
+use rd_i18n::tr;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use lrc_core::{EditState, PhotoInfo};
-use lrc_library::PhotoEntry;
-use lrc_sidecar::{Flag, Record, Snapshot};
+use rd_core::{EditState, PhotoInfo};
+use rd_library::PhotoEntry;
+use rd_sidecar::{Flag, Record, Snapshot};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use crate::import::{Known, NewPhoto};

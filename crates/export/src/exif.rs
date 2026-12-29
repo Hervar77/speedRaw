@@ -1,6 +1,6 @@
 //! Builds a small EXIF block with the capture data. Location data is left out on purpose.
 
-use lrc_core::PhotoInfo;
+use rd_core::PhotoInfo;
 
 enum Value {
     Ascii(String),

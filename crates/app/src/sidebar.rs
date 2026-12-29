@@ -5,10 +5,10 @@ use std::path::PathBuf;
 use eframe::egui::{
     Align, Button, ComboBox, Key, Layout, Response, RichText, ScrollArea, TextEdit, TextWrapMode, Ui,
 };
-use lrc_catalog::Scope;
-use lrc_i18n::tr;
-use lrc_library::folder_name;
-use lrc_sidecar::Flag;
+use rd_catalog::Scope;
+use rd_i18n::tr;
+use rd_library::folder_name;
+use rd_sidecar::Flag;
 
 use crate::app::App;
 use crate::browser::Action;

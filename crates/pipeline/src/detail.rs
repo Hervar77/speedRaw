@@ -6,8 +6,8 @@
 //!
 //! Corresponds to `shaders/detail.wgsl`.
 
-use lrc_core::{DETAIL_LEVELS, EditState, NoiseProfile, Rect};
 use rayon::prelude::*;
+use rd_core::{DETAIL_LEVELS, EditState, NoiseProfile, Rect};
 
 use crate::mask::{Masks, Weights};
 

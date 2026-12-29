@@ -6,9 +6,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 
-use lrc_export::{Format, Options, export, export_dng, free_path};
-use lrc_pipeline::Engine;
-use lrc_sidecar::{Place, Record, Store};
+use rd_export::{Format, Options, export, export_dng, free_path};
+use rd_pipeline::Engine;
+use rd_sidecar::{Place, Record, Store};
 
 pub enum Task {
     Save {
@@ -117,14 +117,14 @@ fn run(store: &Store, task: Task) -> Option<Done> {
                     store.save(&target, &record).map_err(|e| e.to_string())?;
                     return Ok(Some(target));
                 }
-                let image = lrc_raw::load(&photo).map_err(|e| e.to_string())?;
+                let image = rd_raw::load(&photo).map_err(|e| e.to_string())?;
                 export(&engine, &image, &record.edit, &options, &target, false).map_err(|e| e.to_string())?;
                 Ok(Some(target))
             };
             // One broken photo must not end the export of all others.
             let work = || {
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
-                    .unwrap_or_else(|_| Err(lrc_i18n::tr("Internal error, a report has been saved").into()))
+                    .unwrap_or_else(|_| Err(rd_i18n::tr("Internal error, a report has been saved").into()))
             };
             let name = photo.display();
             Done::Exported(work().map_err(|e: String| format!("{name}: {e}")))

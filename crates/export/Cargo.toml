@@ -1,5 +1,5 @@
 [package]
-name = "lrc-export"
+name = "rd-export"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,12 +7,12 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-lrc-i18n.workspace = true
+rd-i18n.workspace = true
 image.workspace = true
-lrc-core.workspace = true
-lrc-lens.workspace = true
-lrc-pipeline.workspace = true
-lrc-raw.workspace = true
+rd-core.workspace = true
+rd-lens.workspace = true
+rd-pipeline.workspace = true
+rd-raw.workspace = true
 moxcms.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true

@@ -1,13 +1,9 @@
-use lrc_i18n::tr;
+use rd_i18n::tr;
 use std::io::Read;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 
 use image::DynamicImage;
-use lrc_core::{
-    Cfa, Mat3, Orientation, PhotoInfo, Pixels, REC2020_TO_XYZ, Rect, ShotDetails, SourceImage, XYZ_TO_SRGB,
-    mat_inverse, mat_mul,
-};
 use rawler::RawImage;
 use rawler::decoders::{Decoder, Orientation as RawOrientation, RawDecodeParams, RawMetadata, WellKnownIFD};
 use rawler::imgop::xyz::Illuminant;
@@ -15,6 +11,10 @@ use rawler::rawimage::RawPhotometricInterpretation;
 use rawler::rawsource::RawSource;
 use rawler::tags::{DngTag, TiffCommonTag};
 use rayon::prelude::*;
+use rd_core::{
+    Cfa, Mat3, Orientation, PhotoInfo, Pixels, REC2020_TO_XYZ, Rect, ShotDetails, SourceImage, XYZ_TO_SRGB,
+    mat_inverse, mat_mul,
+};
 
 use crate::{LoadError, metadata};
 

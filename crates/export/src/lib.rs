@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 
 use image::codecs::{jpeg::JpegEncoder, tiff::TiffEncoder};
 use image::{ExtendedColorType, ImageEncoder};
-use lrc_core::{EditState, SourceImage};
-use lrc_pipeline::{Engine, PipelineError};
+use rd_core::{EditState, SourceImage};
+use rd_pipeline::{Engine, PipelineError};
 
-const SOFTWARE: &str = lrc_core::APP_NAME;
+const SOFTWARE: &str = rd_core::APP_NAME;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -41,15 +41,15 @@ pub struct Options {
 
 #[derive(Debug, thiserror::Error)]
 pub enum ExportError {
-    #[error("{}", lrc_i18n::tr!("{0} already exists", .0.display()))]
+    #[error("{}", rd_i18n::tr!("{0} already exists", .0.display()))]
     Exists(PathBuf),
-    #[error("{}", lrc_i18n::tr!("Target cannot be written: {0}", .0))]
+    #[error("{}", rd_i18n::tr!("Target cannot be written: {0}", .0))]
     Io(#[from] io::Error),
     #[error(transparent)]
-    Load(#[from] lrc_raw::LoadError),
+    Load(#[from] rd_raw::LoadError),
     #[error(transparent)]
     Pipeline(#[from] PipelineError),
-    #[error("{}", lrc_i18n::tr!("Picture cannot be encoded: {0}", .0))]
+    #[error("{}", rd_i18n::tr!("Picture cannot be encoded: {0}", .0))]
     Encode(#[from] image::ImageError),
 }
 
@@ -80,7 +80,7 @@ pub fn export_dng(photo: &Path, target: &Path) -> Result<(), ExportError> {
     }
     let folder = target.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let file = temporary(folder)?;
-    lrc_raw::convert_to_dng(photo, file.path())?;
+    rd_raw::convert_to_dng(photo, file.path())?;
     persist(file, target, false)
 }
 
@@ -120,7 +120,7 @@ pub fn export(
     if target.exists() && !overwrite {
         return Err(ExportError::Exists(target.to_owned()));
     }
-    let geometry = lrc_lens::geometry(image, edit);
+    let geometry = rd_lens::geometry(image, edit);
     // The CPU computes 16 bits, the GPU only delivers 8.
     let cpu = Engine::cpu();
     let engine = if options.format == Format::Tiff { &cpu } else { engine };
@@ -168,7 +168,7 @@ mod support;
 #[cfg(test)]
 mod tests {
     use image::{ImageDecoder, ImageReader};
-    use lrc_core::{CropEdit, CropRect};
+    use rd_core::{CropEdit, CropRect};
 
     use super::*;
 
@@ -177,7 +177,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let raw = dir.path().join("a.dng");
         std::fs::write(&raw, support::dng(600, 400, 6, |x, _| [x as f32 / 600.0 * 0.5; 3])).unwrap();
-        let mut image = lrc_raw::load(&raw).unwrap();
+        let mut image = rd_raw::load(&raw).unwrap();
         image.info.iso = Some(800);
         image.info.taken = Some("2026:12:28 20:15:00".into());
         let edit = EditState {

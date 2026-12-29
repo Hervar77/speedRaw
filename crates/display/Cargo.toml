@@ -1,5 +1,5 @@
 [package]
-name = "lrc-display"
+name = "rd-display"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,7 +7,7 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-lrc-core.workspace = true
+rd-core.workspace = true
 moxcms.workspace = true
 raw-window-handle.workspace = true
 

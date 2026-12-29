@@ -6,11 +6,11 @@
 
 use std::sync::{Arc, Mutex};
 
-use lrc_core::{
+use rayon::prelude::*;
+use rd_core::{
     ColorInfo, Combine, EditState, Geometry, LocalAdjust, MAX_MASKS, Mask, REC2020_TO_SRGB, Rect, Shape,
     Stroke, mat_mul, oklab,
 };
-use rayon::prelude::*;
 
 use crate::params::{self, BASE_CURVE_GAIN};
 use crate::stroke;

@@ -15,19 +15,19 @@ publish = false
 license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
-lrc-catalog = { path = "crates/catalog" }
-lrc-core = { path = "crates/core" }
-lrc-raw = { path = "crates/raw" }
-lrc-sidecar = { path = "crates/sidecar" }
-lrc-upright = { path = "crates/upright" }
-lrc-i18n = { path = "crates/i18n" }
-lrc-display = { path = "crates/display" }
-lrc-export = { path = "crates/export" }
-lrc-lens = { path = "crates/lens" }
-lrc-library = { path = "crates/library" }
-lrc-pipeline = { path = "crates/pipeline" }
-lrc-presets = { path = "crates/presets" }
-lrc-previews = { path = "crates/previews" }
+rd-catalog = { path = "crates/catalog" }
+rd-core = { path = "crates/core" }
+rd-raw = { path = "crates/raw" }
+rd-sidecar = { path = "crates/sidecar" }
+rd-upright = { path = "crates/upright" }
+rd-i18n = { path = "crates/i18n" }
+rd-display = { path = "crates/display" }
+rd-export = { path = "crates/export" }
+rd-lens = { path = "crates/lens" }
+rd-library = { path = "crates/library" }
+rd-pipeline = { path = "crates/pipeline" }
+rd-presets = { path = "crates/presets" }
+rd-previews = { path = "crates/previews" }
 
 anyhow = "1"
 blake3 = "1"

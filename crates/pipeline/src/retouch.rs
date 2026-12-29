@@ -3,8 +3,8 @@
 //! Only small areas are affected. They are always computed by the CPU, for the GPU they are read
 //! and uploaded again. This makes the result the same everywhere.
 
-use lrc_core::{Point, Rect, Spot, SpotMode, distance_to_path};
 use rayon::prelude::*;
+use rd_core::{Point, Rect, Spot, SpotMode, distance_to_path};
 
 use crate::PipelineError;
 use crate::stroke;

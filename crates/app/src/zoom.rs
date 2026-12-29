@@ -69,12 +69,7 @@ fn clamp_center(center: Vec2, area: Vec2, size: Vec2) -> Vec2 {
 }
 
 /// Visible region in whole picture pixels, extended by `margin` (fraction of the view).
-pub fn visible_region(
-    area: Rect,
-    image_rect: Rect,
-    image: [usize; 2],
-    margin: f32,
-) -> Option<lrc_core::Rect> {
+pub fn visible_region(area: Rect, image_rect: Rect, image: [usize; 2], margin: f32) -> Option<rd_core::Rect> {
     let grown = area.expand2(area.size() * margin).intersect(image_rect);
     if !grown.is_positive() {
         return None;
@@ -86,10 +81,10 @@ pub fn visible_region(
     let y = (min.y.floor().max(0.0) as usize).min(h - 1);
     let right = (max.x.ceil() as usize).clamp(x + 1, w);
     let bottom = (max.y.ceil() as usize).clamp(y + 1, h);
-    Some(lrc_core::Rect { x, y, width: right - x, height: bottom - y })
+    Some(rd_core::Rect { x, y, width: right - x, height: bottom - y })
 }
 
-pub fn contains(outer: lrc_core::Rect, inner: lrc_core::Rect) -> bool {
+pub fn contains(outer: rd_core::Rect, inner: rd_core::Rect) -> bool {
     outer.x <= inner.x
         && outer.y <= inner.y
         && outer.x + outer.width >= inner.x + inner.width
@@ -97,7 +92,7 @@ pub fn contains(outer: lrc_core::Rect, inner: lrc_core::Rect) -> bool {
 }
 
 /// Position of a picture region on the screen.
-pub fn region_rect(region: lrc_core::Rect, image_rect: Rect, image: [usize; 2]) -> Rect {
+pub fn region_rect(region: rd_core::Rect, image_rect: Rect, image: [usize; 2]) -> Rect {
     let scale = image_rect.size() / vec2(image[0] as f32, image[1] as f32);
     let min = image_rect.min + vec2(region.x as f32, region.y as f32) * scale;
     Rect::from_min_size(min, vec2(region.width as f32, region.height as f32) * scale)

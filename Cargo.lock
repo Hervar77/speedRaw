@@ -2482,215 +2482,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
-name = "lrc-app"
-version = "0.1.0"
-dependencies = [
- "clap",
- "dirs",
- "eframe",
- "egui_kittest",
- "image",
- "lrc-catalog",
- "lrc-core",
- "lrc-display",
- "lrc-export",
- "lrc-i18n",
- "lrc-lens",
- "lrc-library",
- "lrc-pipeline",
- "lrc-presets",
- "lrc-previews",
- "lrc-raw",
- "lrc-sidecar",
- "lrc-upright",
- "pollster 0.4.0",
- "rfd",
- "serde",
- "serde_json",
- "tempfile",
- "winit",
-]
-
-[[package]]
-name = "lrc-catalog"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "lrc-core",
- "lrc-i18n",
- "lrc-library",
- "lrc-raw",
- "lrc-sidecar",
- "rusqlite",
- "serde_json",
- "tempfile",
- "thiserror 2.0.27",
-]
-
-[[package]]
-name = "lrc-cli"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "lrc-core",
- "lrc-export",
- "lrc-pipeline",
- "lrc-raw",
- "lrc-sidecar",
-]
-
-[[package]]
-name = "lrc-core"
-version = "0.1.0"
-dependencies = [
- "lrc-i18n",
- "serde",
-]
-
-[[package]]
-name = "lrc-display"
-version = "0.1.0"
-dependencies = [
- "lrc-core",
- "moxcms",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "raw-window-handle",
- "wayland-backend",
- "wayland-client",
- "wayland-protocols",
- "wayland-scanner",
- "windows-sys 0.61.2",
- "zbus",
-]
-
-[[package]]
-name = "lrc-export"
-version = "0.1.0"
-dependencies = [
- "image",
- "lrc-core",
- "lrc-i18n",
- "lrc-lens",
- "lrc-pipeline",
- "lrc-raw",
- "moxcms",
- "tempfile",
- "thiserror 2.0.27",
-]
-
-[[package]]
-name = "lrc-i18n"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "lrc-lens"
-version = "0.1.0"
-dependencies = [
- "lensfun",
- "lrc-core",
- "rayon",
-]
-
-[[package]]
-name = "lrc-library"
-version = "0.1.0"
-dependencies = [
- "lrc-raw",
- "natord",
- "tempfile",
-]
-
-[[package]]
-name = "lrc-pipeline"
-version = "0.1.0"
-dependencies = [
- "bytemuck",
- "half",
- "lrc-core",
- "lrc-i18n",
- "pollster 0.4.0",
- "rayon",
- "thiserror 2.0.27",
- "wgpu",
-]
-
-[[package]]
-name = "lrc-presets"
-version = "0.1.0"
-dependencies = [
- "dirs",
- "lrc-core",
- "lrc-i18n",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "lrc-previews"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "dirs",
- "image",
- "lrc-core",
- "lrc-i18n",
- "lrc-lens",
- "lrc-library",
- "lrc-pipeline",
- "lrc-raw",
- "tempfile",
-]
-
-[[package]]
-name = "lrc-raw"
-version = "0.1.0"
-dependencies = [
- "avif-parse",
- "heic-decoder",
- "image",
- "jxl-oxide",
- "kamadak-exif",
- "lrc-core",
- "lrc-i18n",
- "moxcms",
- "rawler",
- "rayon",
- "re_rav1d",
- "roxmltree 0.21.3",
- "thiserror 2.0.27",
-]
-
-[[package]]
-name = "lrc-sidecar"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "dirs",
- "lrc-core",
- "lrc-i18n",
- "roxmltree 0.21.3",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.27",
-]
-
-[[package]]
-name = "lrc-upright"
-version = "0.1.0"
-dependencies = [
- "lrc-core",
-]
-
-[[package]]
 name = "md5"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3793,6 +3584,215 @@ checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
 dependencies = [
  "crossbeam-deque",
  "crossbeam-utils",
+]
+
+[[package]]
+name = "rd-app"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "dirs",
+ "eframe",
+ "egui_kittest",
+ "image",
+ "pollster 0.4.0",
+ "rd-catalog",
+ "rd-core",
+ "rd-display",
+ "rd-export",
+ "rd-i18n",
+ "rd-lens",
+ "rd-library",
+ "rd-pipeline",
+ "rd-presets",
+ "rd-previews",
+ "rd-raw",
+ "rd-sidecar",
+ "rd-upright",
+ "rfd",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "winit",
+]
+
+[[package]]
+name = "rd-catalog"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "rd-core",
+ "rd-i18n",
+ "rd-library",
+ "rd-raw",
+ "rd-sidecar",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.27",
+]
+
+[[package]]
+name = "rd-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "rd-core",
+ "rd-export",
+ "rd-pipeline",
+ "rd-raw",
+ "rd-sidecar",
+]
+
+[[package]]
+name = "rd-core"
+version = "0.1.0"
+dependencies = [
+ "rd-i18n",
+ "serde",
+]
+
+[[package]]
+name = "rd-display"
+version = "0.1.0"
+dependencies = [
+ "moxcms",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "raw-window-handle",
+ "rd-core",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-scanner",
+ "windows-sys 0.61.2",
+ "zbus",
+]
+
+[[package]]
+name = "rd-export"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "moxcms",
+ "rd-core",
+ "rd-i18n",
+ "rd-lens",
+ "rd-pipeline",
+ "rd-raw",
+ "tempfile",
+ "thiserror 2.0.27",
+]
+
+[[package]]
+name = "rd-i18n"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "rd-lens"
+version = "0.1.0"
+dependencies = [
+ "lensfun",
+ "rayon",
+ "rd-core",
+]
+
+[[package]]
+name = "rd-library"
+version = "0.1.0"
+dependencies = [
+ "natord",
+ "rd-raw",
+ "tempfile",
+]
+
+[[package]]
+name = "rd-pipeline"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "half",
+ "pollster 0.4.0",
+ "rayon",
+ "rd-core",
+ "rd-i18n",
+ "thiserror 2.0.27",
+ "wgpu",
+]
+
+[[package]]
+name = "rd-presets"
+version = "0.1.0"
+dependencies = [
+ "dirs",
+ "rd-core",
+ "rd-i18n",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "rd-previews"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "dirs",
+ "image",
+ "rd-core",
+ "rd-i18n",
+ "rd-lens",
+ "rd-library",
+ "rd-pipeline",
+ "rd-raw",
+ "tempfile",
+]
+
+[[package]]
+name = "rd-raw"
+version = "0.1.0"
+dependencies = [
+ "avif-parse",
+ "heic-decoder",
+ "image",
+ "jxl-oxide",
+ "kamadak-exif",
+ "moxcms",
+ "rawler",
+ "rayon",
+ "rd-core",
+ "rd-i18n",
+ "re_rav1d",
+ "roxmltree 0.21.3",
+ "thiserror 2.0.27",
+]
+
+[[package]]
+name = "rd-sidecar"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "dirs",
+ "rd-core",
+ "rd-i18n",
+ "roxmltree 0.21.3",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.27",
+]
+
+[[package]]
+name = "rd-upright"
+version = "0.1.0"
+dependencies = [
+ "rd-core",
 ]
 
 [[package]]

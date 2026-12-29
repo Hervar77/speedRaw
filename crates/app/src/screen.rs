@@ -5,8 +5,8 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 use eframe::egui;
-use lrc_core::Lut;
-use lrc_i18n::tr;
+use rd_core::Lut;
+use rd_i18n::tr;
 
 use crate::app::App;
 use crate::settings::MonitorProfile;
@@ -65,12 +65,12 @@ fn find(setting: &MonitorProfile, icc: impl FnOnce() -> Option<Vec<u8>>) -> Foun
     let icc = match setting {
         MonitorProfile::Off => None,
         MonitorProfile::File(path) => std::fs::read(path).ok(),
-        MonitorProfile::Automatic if lrc_display::is_managed_by_system() => {
+        MonitorProfile::Automatic if rd_display::is_managed_by_system() => {
             return Found { state: State::System, table: None };
         }
         MonitorProfile::Automatic => icc(),
     };
-    let table = icc.and_then(|icc| lrc_display::table(&icc)).map(Arc::new);
+    let table = icc.and_then(|icc| rd_display::table(&icc)).map(Arc::new);
     Found { state: if table.is_some() { State::Converted } else { State::Unchanged }, table }
 }
 
@@ -104,11 +104,11 @@ impl App {
         if cfg!(target_os = "linux") {
             // Asking a system service may take a while.
             std::thread::spawn(move || {
-                let _ = sender.send(find(&setting, || lrc_display::profile(None, &monitor)));
+                let _ = sender.send(find(&setting, || rd_display::profile(None, &monitor)));
                 ctx.request_repaint();
             });
         } else {
-            let _ = sender.send(find(&setting, || lrc_display::profile(Some(frame), &monitor)));
+            let _ = sender.send(find(&setting, || rd_display::profile(Some(frame), &monitor)));
             ctx.request_repaint();
         }
     }

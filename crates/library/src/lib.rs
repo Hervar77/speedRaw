@@ -50,7 +50,7 @@ impl PhotoSource for FolderSource {
                 sidecars.insert(name.to_lowercase());
                 continue;
             }
-            if is_hidden(&name) || !lrc_raw::is_supported(&path) {
+            if is_hidden(&name) || !rd_raw::is_supported(&path) {
                 continue;
             }
             // Follows links. Files that are gone by now do not count.

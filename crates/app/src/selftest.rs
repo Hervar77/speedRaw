@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use eframe::egui::{self, ViewportCommand};
-use lrc_core::{Combine, Mask, MaskPart, Shape};
+use rd_core::{Combine, Mask, MaskPart, Shape};
 
 /// Frame after frame until animations and textures are visible.
 const SETTLE_FRAMES: u32 = 30;

@@ -3,9 +3,9 @@
 use std::fs::File;
 use std::path::Path;
 
-use lrc_core::{Pixels, SourceImage};
-use lrc_i18n::tr;
 use rawler::dng::convert::{ConvertParams, convert_raw_file};
+use rd_core::{Pixels, SourceImage};
+use rd_i18n::tr;
 
 use crate::{LoadError, camera, extension, is_rendered};
 
@@ -25,7 +25,7 @@ pub fn convert_to_dng(source: &Path, target: &Path) -> Result<(), LoadError> {
     let params = ConvertParams {
         // The original is not packed into the DNG, that would double the size.
         embedded: false,
-        software: lrc_core::APP_NAME.to_owned(),
+        software: rd_core::APP_NAME.to_owned(),
         ..ConvertParams::default()
     };
     camera::catch_quietly(|| convert_raw_file(source, &mut file, &params))

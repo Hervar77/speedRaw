@@ -1,5 +1,5 @@
 [package]
-name = "lrc-presets"
+name = "rd-presets"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,9 +7,9 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-lrc-i18n.workspace = true
+rd-i18n.workspace = true
 dirs.workspace = true
-lrc-core.workspace = true
+rd-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true

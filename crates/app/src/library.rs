@@ -1,7 +1,7 @@
 //! The catalog in the background. The interface asks and receives answers later, it never touches
 //! database or drives itself.
 
-use lrc_i18n::tr;
+use rd_i18n::tr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -9,11 +9,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use lrc_catalog::import::{self, Job, Progress};
-use lrc_catalog::sync::{self, Change};
-use lrc_catalog::{Album, Catalog, FolderInfo, Scope, Version};
-use lrc_library::folder_name;
-use lrc_sidecar::{Record, Store, stamp};
+use rd_catalog::import::{self, Job, Progress};
+use rd_catalog::sync::{self, Change};
+use rd_catalog::{Album, Catalog, FolderInfo, Scope, Version};
+use rd_library::folder_name;
+use rd_sidecar::{Record, Store, stamp};
 
 use crate::folder::{Folder, Origin};
 
@@ -239,7 +239,7 @@ fn run(shared: &Arc<Shared>, asks: &Receiver<Ask>) {
     let _ = thread.join();
 }
 
-fn handle(shared: &Shared, ask: Ask) -> lrc_catalog::Result<()> {
+fn handle(shared: &Shared, ask: Ask) -> rd_catalog::Result<()> {
     let mut catalog = shared.catalog();
     match ask {
         Ask::Overview => {

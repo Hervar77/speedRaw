@@ -4,8 +4,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use eframe::egui::{self, ComboBox};
-use lrc_core::EditState;
-use lrc_i18n::tr;
+use rd_core::EditState;
+use rd_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use crate::app::App;
@@ -14,12 +14,12 @@ use crate::dialog;
 use crate::manage::Purpose;
 
 /// Folder name for settings, catalog and cache.
-pub const FOLDER: &str = lrc_core::APP_FOLDER;
+pub const FOLDER: &str = rd_core::APP_FOLDER;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
-    /// Language code, see [`lrc_i18n::languages`].
+    /// Language code, see [`rd_i18n::languages`].
     pub language: String,
     pub monitor: MonitorProfile,
     /// Compute on the graphics card, if there is a usable one.
@@ -42,7 +42,7 @@ pub enum MonitorProfile {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            language: lrc_i18n::DEFAULT.to_owned(),
+            language: rd_i18n::DEFAULT.to_owned(),
             monitor: MonitorProfile::default(),
             use_gpu: true,
             lens_correction: true,
@@ -99,7 +99,7 @@ impl App {
         dialog::show(ctx, tr("Settings"), &mut open, 480.0, |ui| {
             dialog::scrolling(ui, |ui| {
                 dialog::group(ui, tr("Language"), |ui| {
-                    let languages = lrc_i18n::languages();
+                    let languages = rd_i18n::languages();
                     let name =
                         |code: &str| languages.iter().find(|l| l.0 == code).map_or("English", |l| &l.1);
                     let list = ComboBox::from_id_salt("language")
@@ -159,14 +159,14 @@ impl App {
     }
 
     pub fn apply_settings(&mut self) {
-        lrc_i18n::select(&self.settings.language);
+        rd_i18n::select(&self.settings.language);
         self.screen.forget();
         self.save_settings();
     }
 
     pub fn save_settings(&mut self) {
         if let Err(e) = self.settings.save(folder().as_deref()) {
-            self.notice = Some((lrc_i18n::tr!("Settings not saved: {e}", e), true));
+            self.notice = Some((rd_i18n::tr!("Settings not saved: {e}", e), true));
         }
     }
 }
