@@ -1,0 +1,2632 @@
+//! State and layout of the window.
+
+use lrc_i18n::{mark, tr};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::time::{Duration, Instant};
+
+use eframe::egui::{
+    self, Align, CornerRadius, Frame, Key, Layout, Margin, Modifiers, Panel, Rect, RichText, ScrollArea, Ui,
+    vec2,
+};
+use eframe::egui_wgpu::RenderState;
+use lrc_catalog::Scope;
+use lrc_core::{EditState, Geometry, PhotoInfo};
+use lrc_library::{PhotoEntry, folder_name};
+use lrc_pipeline::{Clipping, Engine, GpuContext, Histogram, Overlay, Picture, wgpu};
+use lrc_presets::Collection;
+use lrc_sidecar::{Flag, Place, Record, Store};
+use serde::{Deserialize, Serialize};
+
+use crate::browser::{self, Badge, Grid, Items, Pick, filmstrip, navigate_filmstrip};
+use crate::chrome::{self, Chrome};
+use crate::compare::Compare;
+use crate::crash::{self, Guard, Last};
+use crate::crop;
+use crate::dialog;
+use crate::export_dialog::ExportDialog;
+use crate::filter::{Counts, Filter};
+use crate::folder::{Folder, FolderLoader, Message, Origin, RecordResult, read_record};
+use crate::history::History;
+use crate::info::Details;
+use crate::library::{Ask, Library};
+use crate::looks::Looks;
+use crate::manage::{self, Manage, Purpose};
+use crate::menu::{About, menu_id};
+use crate::panel::section;
+use crate::saver::{Done, Saver, Task};
+use crate::screen::Screen;
+use crate::selftest::{self, Screenshot, ScrollTest};
+use crate::session;
+use crate::settings::{self, Settings};
+use crate::theme;
+use crate::thumbs::Thumbs;
+use crate::tools::Tools;
+use crate::widgets::{Slider, decimal, flag_button, rating};
+use crate::worker::{Automatic, Command, Event, Opened, RenderRequest, Worker};
+use crate::zoom::Zoom;
+use crate::{Args, Backend, StartView};
+
+pub const TITLE: &str = lrc_core::APP_NAME;
+/// How long after the last change the photo is saved.
+const SAVE_DELAY: Duration = Duration::from_millis(800);
+
+/// Width of the side panel at the first start.
+pub const SIDE_WIDTH: f32 = 250.0;
+/// Height of the bar above the photos.
+const ACTION_ROW: f32 = 44.0;
+
+const SHORTCUTS: &[(&str, &str)] = &[
+    (mark("Arrow keys, Page Up/Down, Home, End"), mark("Select photo")),
+    (mark("Enter or D"), mark("Develop photo")),
+    (mark("G or Esc"), mark("Back to the library")),
+    ("E", mark("Basic adjustments on/off")),
+    ("K", mark("Curves and colors on/off")),
+    (mark("Shift + P"), mark("Presets and history on/off")),
+    (mark("Ctrl + Shift + C, Ctrl + Shift + V"), mark("Copy settings, paste to selected photos")),
+    ("M", mark("Masks on/off, O shows the mask in red")),
+    ("H", mark("Healing on/off")),
+    (mark("Shift + mouse wheel"), mark("Size of brush and healing, Alt erases")),
+    (mark("Del"), mark("Remove selected mask or repair")),
+    ("C", mark("Crop, Enter applies, Esc cancels")),
+    ("V", mark("Before/after")),
+    (mark("Ctrl + U"), mark("Adjust light automatically")),
+    ("I", mark("Information on/off")),
+    ("J", mark("Mark areas without detail on/off")),
+    (mark("0 to 5"), mark("Rate all selected photos")),
+    (mark("Ctrl + click, Shift + click, Ctrl + A"), mark("Select several photos")),
+    (mark("Ctrl + F"), mark("Search")),
+    (mark("R, Shift + R"), mark("Rotate selected photos right, left")),
+    (mark("Right click on a photo"), mark("Albums, export, presets, transfer settings")),
+    ("P, X, U", mark("Pick, reject, remove flag")),
+    (mark("Ctrl + Z, Ctrl + Shift + Z"), mark("Undo, redo")),
+    (mark("Ctrl + E"), mark("Export photo")),
+    (mark("Space or Z"), mark("Switch between fit and 100 %")),
+    (mark("Ctrl + ,"), mark("Settings")),
+    (mark("+ and -"), mark("Zoom, in the library size of the thumbnails")),
+    (mark("Ctrl + mouse wheel"), mark("Zoom smoothly")),
+    ("F", mark("Filmstrip on/off")),
+    ("F5", mark("Reload folder or sync catalog")),
+    (mark("Ctrl + O"), mark("Open folder")),
+    ("F1", mark("This help")),
+];
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum View {
+    Grid,
+    Photo,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Tab {
+    /// Light, color, effects, detail and optics.
+    Edit,
+    /// Tone curve, color mixer and color grading.
+    Colors,
+    Masks,
+    Heal,
+    Crop,
+    Info,
+}
+
+/// Photo open in the single view.
+pub struct Photo {
+    pub path: PathBuf,
+    /// Known once the file has been read.
+    pub opened: Option<Opened>,
+    /// Size after cropping and rotating, known after the first picture.
+    pub size: Option<[usize; 2]>,
+    pub error: Option<String>,
+    /// Most recently requested region.
+    pub region: Option<lrc_core::Rect>,
+    pub status: Option<(String, Duration)>,
+    pub histogram: Option<Box<Histogram>>,
+    /// Matches the picture shown last.
+    pub geometry: Option<Arc<Geometry>>,
+}
+
+/// Stored data about a photo of the folder.
+pub enum Saved {
+    /// Sidecar not read yet.
+    Pending,
+    Known(Box<Record>),
+    /// Unreadable. It is never overwritten, editing is locked.
+    Broken(String),
+}
+
+/// Answer of a file dialog.
+type Picked = (Purpose, PathBuf);
+
+/// Slot for a picture whose texture is reused.
+#[derive(Default)]
+pub struct Layer {
+    native: Option<egui::TextureId>,
+    managed: Option<egui::TextureHandle>,
+    pub shown: Option<(egui::TextureId, [usize; 2])>,
+}
+
+impl Layer {
+    fn set(&mut self, ctx: &egui::Context, frame: &eframe::Frame, picture: Picture) {
+        match picture {
+            Picture::Gpu(texture) => {
+                let Some(state) = frame.wgpu_render_state() else { return };
+                let view = texture.create_view(&Default::default());
+                let filter = wgpu::FilterMode::Linear;
+                let mut renderer = state.renderer.write();
+                let id = match self.native {
+                    Some(id) => {
+                        renderer.update_egui_texture_from_wgpu_texture(&state.device, &view, filter, id);
+                        id
+                    }
+                    None => renderer.register_native_texture(&state.device, &view, filter),
+                };
+                self.native = Some(id);
+                self.shown = Some((id, [texture.width() as usize, texture.height() as usize]));
+            }
+            Picture::Cpu(image) => {
+                let size = [image.width as usize, image.height as usize];
+                let image = egui::ColorImage::from_rgba_unmultiplied(size, &image.data);
+                let options = egui::TextureOptions::LINEAR;
+                let handle = match &mut self.managed {
+                    Some(handle) => {
+                        handle.set(image, options);
+                        handle
+                    }
+                    None => self.managed.insert(ctx.load_texture("photo", image, options)),
+                };
+                self.shown = Some((handle.id(), size));
+            }
+        }
+    }
+}
+
+pub struct App {
+    pub worker: Worker,
+    /// Present if the graphics card can compute.
+    pub gpu: Option<Engine>,
+    pub use_gpu: bool,
+    picked: (Sender<Picked>, Receiver<Picked>),
+
+    /// `Err` if the catalog could not be opened. Folders work anyway.
+    pub library: Result<Library, String>,
+    pub manage: Manage,
+    /// Scope whose photos were requested last.
+    pub wanted_scope: Option<Scope>,
+    /// Saved, but not yet confirmed by the catalog.
+    pub recent: HashMap<PathBuf, Box<Record>>,
+
+    store: Store,
+    loader: FolderLoader,
+    pub loading: bool,
+    pub folder: Option<Folder>,
+    folder_error: Option<String>,
+    /// Index of the selected photo in the list of all photos.
+    pub selected: usize,
+    /// Indices of the photos the filter shows, in display order.
+    pub shown: Vec<usize>,
+    /// Position of the selected photo in `shown`.
+    pub place: Option<usize>,
+    /// Multiple selection in the grid, always includes the selected photo.
+    pub marked: BTreeSet<usize>,
+    pub filter: Filter,
+    /// Numbers for the filters, of all photos that are open.
+    pub counts: Counts,
+    /// Filter or data changed, `shown` has to be rebuilt.
+    pub filter_changed: bool,
+    pub thumbs: Thumbs,
+    pub grid: Grid,
+    reveal_in_filmstrip: bool,
+
+    /// One entry per photo of the folder.
+    pub records: Vec<Saved>,
+    saver: Saver,
+    /// Unsaved change to the selected photo.
+    pub unsaved: Option<Instant>,
+    pub histories: HashMap<PathBuf, History>,
+    /// Message in the status bar, `true` for errors.
+    pub notice: Option<(String, bool)>,
+
+    pub view: View,
+    pub photo: Option<Photo>,
+    photo_id: u64,
+    pub edit: EditState,
+    pub fit: Layer,
+    pub detail: Layer,
+    pub detail_region: Option<lrc_core::Rect>,
+    pub zoom: Zoom,
+    pub crop: Option<crop::Session>,
+    pub turning: crop::Turning,
+    pub compare: Compare,
+    /// The key V switches this one on and off.
+    pub last_compare: Compare,
+    /// Position of the divider, 0 to 1.
+    pub divider: f32,
+    /// The photo before the edit, for comparing.
+    pub before_fit: Layer,
+    pub before_detail: Layer,
+    pub before_region: Option<lrc_core::Rect>,
+    pub picking: bool,
+    pub curve_channel: usize,
+    /// Selected color in the color mixer and selected range in color grading.
+    pub mixer_color: usize,
+    pub grading_range: usize,
+    pub looks: Looks,
+    pub tools: Tools,
+    pub settings: Settings,
+    pub settings_open: bool,
+    pub screen: Screen,
+    /// Until the start counts as successful.
+    guard: Option<Guard>,
+    /// Afterwards, until the program ends.
+    started_guard: Option<Guard>,
+    started: Instant,
+
+    pub tab: Tab,
+    /// Sliders used last, a closed tool leads back there.
+    pub sliders: Tab,
+    pub panel_open: bool,
+    /// Presets, snapshots and history, at the left while developing.
+    pub presets_open: bool,
+    pub histogram_channel: usize,
+    pub clipping: Clipping,
+    pub details: Details,
+    /// Edits before and after the last change to several photos, for undoing it.
+    pub replaced: Vec<(PathBuf, [EditState; 2])>,
+    /// `None` if the system draws the window frame.
+    chrome: Option<Chrome>,
+    pub folders_open: bool,
+    /// Width of the side panel, changed by dragging its edge.
+    pub side_width: f32,
+    pub filmstrip_open: bool,
+    /// Expanded sections of the panels by their title.
+    pub sections: BTreeMap<String, bool>,
+    pub window_place: session::Place,
+    /// Folder outside the catalog that is or was open.
+    pub last_folder: Option<PathBuf>,
+    pub reopening: Option<session::Reopening>,
+    /// For screenshots and measurements. Nothing is remembered then.
+    pub test_run: bool,
+    pub help_open: bool,
+    pub about: About,
+    pub export: ExportDialog,
+
+    start_view: Option<StartView>,
+    screenshot: Option<Screenshot>,
+    scroll_test: Option<ScrollTest>,
+}
+
+impl App {
+    pub fn new(cc: &eframe::CreationContext<'_>, args: Args, guard: Option<Guard>) -> Self {
+        let ctx = cc.egui_ctx.clone();
+        theme::apply(&ctx);
+        let settings = Settings::load(settings::folder().as_deref());
+        for file in lrc_i18n::load(settings::folder().map(|f| f.join("languages")).as_deref()) {
+            eprintln!("{file}");
+        }
+        lrc_i18n::select(&settings.language);
+        let gpu = cc.wgpu_render_state.as_ref().and_then(gpu_engine);
+        let use_gpu = gpu.is_some() && args.backend == Backend::Auto && settings.use_gpu;
+        let engine = gpu.clone().filter(|_| use_gpu).unwrap_or_else(Engine::cpu);
+        let thumbs = Thumbs::new(&ctx);
+        let wake = ctx.clone();
+        // Tests must not touch the user's data folder.
+        let store = if cfg!(test) { Store::new(None) } else { Store::for_user() };
+        let saver_wake = ctx.clone();
+        let library_wake = ctx.clone();
+        let own = || dirs::data_dir().map(|d| d.join(settings::FOLDER).join("catalog.sqlite"));
+        let catalog = args.catalog.clone().or_else(|| if cfg!(test) { None } else { own() });
+        let library =
+            Library::open(catalog.as_deref(), store.clone(), move || library_wake.request_repaint());
+        let mut app = Self {
+            worker: Worker::start(engine, move || wake.request_repaint()),
+            gpu,
+            use_gpu,
+            picked: channel(),
+            library,
+            manage: Manage::new(args.path.is_none()),
+            wanted_scope: None,
+            recent: HashMap::new(),
+            loader: FolderLoader::new(store.clone()),
+            saver: Saver::start(store.clone(), move || saver_wake.request_repaint()),
+            store,
+            records: Vec::new(),
+            unsaved: None,
+            histories: HashMap::new(),
+            notice: None,
+            loading: false,
+            folder: None,
+            folder_error: None,
+            selected: 0,
+            shown: Vec::new(),
+            place: None,
+            marked: BTreeSet::new(),
+            filter: Filter::default(),
+            counts: Counts::default(),
+            filter_changed: false,
+            thumbs,
+            grid: Grid::default(),
+            reveal_in_filmstrip: true,
+            view: View::Grid,
+            photo: None,
+            photo_id: 0,
+            edit: EditState::default(),
+            fit: Layer::default(),
+            detail: Layer::default(),
+            detail_region: None,
+            zoom: Zoom::default(),
+            crop: None,
+            turning: crop::Turning::default(),
+            compare: match args.view {
+                Some(StartView::SideBySide) => Compare::SideBySide,
+                Some(StartView::Stacked) => Compare::Stacked,
+                Some(StartView::Slider) => Compare::Slider,
+                _ => Compare::Off,
+            },
+            last_compare: Compare::Before,
+            divider: 0.5,
+            before_fit: Layer::default(),
+            before_detail: Layer::default(),
+            before_region: None,
+            picking: false,
+            curve_channel: 0,
+            mixer_color: 0,
+            grading_range: 0,
+            tools: Tools::default(),
+            settings,
+            settings_open: false,
+            screen: Screen::default(),
+            guard,
+            started_guard: None,
+            started: Instant::now(),
+            looks: Looks::new(if cfg!(test) { Collection::new(None) } else { Collection::for_user() }),
+            tab: Tab::Edit,
+            sliders: Tab::Edit,
+            panel_open: true,
+            presets_open: true,
+            histogram_channel: 0,
+            clipping: Clipping::default(),
+            details: Details::new(&ctx),
+            replaced: Vec::new(),
+            chrome: chrome::is_needed().then(Chrome::new),
+            folders_open: true,
+            side_width: SIDE_WIDTH,
+            filmstrip_open: true,
+            sections: BTreeMap::new(),
+            window_place: session::Place::default(),
+            last_folder: None,
+            reopening: None,
+            test_run: args.is_test_run(),
+            help_open: false,
+            about: About::default(),
+            export: ExportDialog::default(),
+            start_view: args.view,
+            screenshot: args.screenshot.map(Screenshot::new),
+            scroll_test: args.scroll_test.then(ScrollTest::default),
+        };
+        app.restore_session(cc);
+        crash::set_details(app.worker_name());
+        if let Some(last) = app.guard.as_ref().map(|g| g.last).filter(|l| *l != Last::Clean) {
+            let folder = crash::folder().unwrap_or_default();
+            let text = match last {
+                Last::FailedToStart => tr!(
+                    "The last start failed, so everything runs on the CPU this time. Reports: {}",
+                    folder.display()
+                ),
+                _ => tr!("The program did not end normally last time. Reports: {}", folder.display()),
+            };
+            app.notice = Some((text, last == Last::FailedToStart));
+        }
+        // First catch up with what happened in the folders since last time.
+        app.ask(Ask::Overview);
+        app.ask(Ask::Sync);
+        if let Some(path) = args.path {
+            app.open_path(&ctx, path);
+        } else if app.guard.as_ref().is_none_or(|g| g.last != Last::FailedToStart) {
+            // After a failed start, the folder itself may be the reason.
+            app.reopen_last_folder(&ctx);
+        }
+        app
+    }
+
+    pub fn worker_name(&self) -> String {
+        self.gpu.as_ref().map_or_else(|| "CPU".into(), Engine::name)
+    }
+
+    /// After a few seconds with a working window the start counts as successful.
+    fn watch_start(&mut self, ctx: &egui::Context) {
+        const PROBATION: Duration = Duration::from_secs(3);
+        let Some(guard) = &mut self.guard else { return };
+        match PROBATION.checked_sub(self.started.elapsed()) {
+            Some(rest) if !rest.is_zero() => ctx.request_repaint_after(rest),
+            _ => {
+                guard.started();
+                self.started_guard = self.guard.take();
+            }
+        }
+    }
+
+    pub fn photos(&self) -> &[PhotoEntry] {
+        self.folder.as_ref().map_or(&[], |f| &f.photos)
+    }
+
+    /// Folder or photo.
+    pub fn open_path(&mut self, ctx: &egui::Context, path: PathBuf) {
+        self.finish_editing();
+        self.loading = true;
+        self.wanted_scope = None;
+        self.reopening = None;
+        self.manage.show_at_start = false;
+        let ctx = ctx.clone();
+        // Finish saving first, otherwise the new folder reads old sidecars.
+        self.loader.load(path, self.saver.finished(), move || ctx.request_repaint());
+    }
+
+    pub fn pick(&self, ctx: &egui::Context, purpose: Purpose, folder: bool) {
+        // The dialog has to be created on the main thread (macOS), waiting happens in the
+        // background.
+        let mut dialog = rfd::AsyncFileDialog::new();
+        if let Some(open) = self.folder.as_ref().filter(|f| f.origin == Origin::Folder) {
+            dialog = dialog.set_directory(&open.path);
+        }
+        let title = match (&purpose, folder) {
+            (Purpose::Open, true) => tr("Open folder"),
+            (Purpose::Open, false) => tr("Open photo"),
+            (Purpose::MonitorProfile, _) => tr("Choose color profile (.icc or .icm)"),
+            (Purpose::ImportSource, _) => tr("Import photos from"),
+            (Purpose::ImportTarget, _) => tr("Copy photos to"),
+            (Purpose::Relocate(_), _) => tr("New location of the folder"),
+        };
+        dialog = dialog.set_title(title);
+        let (sender, ctx) = (self.picked.0.clone(), ctx.clone());
+        let deliver = move |file: Option<rfd::FileHandle>| {
+            if let Some(file) = file {
+                let _ = sender.send((purpose, file.path().to_owned()));
+                ctx.request_repaint();
+            }
+        };
+        if folder {
+            let choice = dialog.pick_folder();
+            std::thread::spawn(move || deliver(pollster::block_on(choice)));
+        } else {
+            let choice = dialog.pick_file();
+            std::thread::spawn(move || deliver(pollster::block_on(choice)));
+        }
+    }
+
+    fn receive_folder(&mut self, ctx: &egui::Context) {
+        while let Some(message) = self.loader.poll() {
+            match message {
+                // A catalog scope has been opened in the meantime.
+                _ if self.wanted_scope.is_some() => {}
+                Message::Folder(result) => self.receive_photos(ctx, result.map(|f| *f), None),
+                Message::Records(records) => {
+                    for (index, record) in records {
+                        self.set_record(index, record);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Data from the sidecar. Whatever the user changed in the meantime takes precedence.
+    fn set_record(&mut self, index: usize, result: RecordResult) {
+        let Some(Saved::Pending) = self.records.get(index) else { return };
+        self.filter_changed = true;
+        self.records[index] = match result {
+            Ok(record) => {
+                let record = record.unwrap_or_default();
+                if record.edit != EditState::default() {
+                    self.thumbs.invalidate(index);
+                }
+                Saved::Known(Box::new(record))
+            }
+            Err(e) => Saved::Broken(e),
+        };
+    }
+
+    /// New list of photos. `records` is the data from the catalog, for folders it follows later.
+    pub fn receive_photos(
+        &mut self,
+        ctx: &egui::Context,
+        result: Result<Folder, String>,
+        records: Option<Vec<Record>>,
+    ) {
+        self.loading = false;
+        match result {
+            Ok(folder) => {
+                self.folder_error = None;
+                if folder.origin == Origin::Folder {
+                    self.last_folder = Some(folder.path.clone());
+                }
+                self.finish_editing();
+                let old = self.folder.take();
+                let old_photos = old.as_ref().map_or(&[][..], |f| &f.photos);
+                self.thumbs.set_photos(&folder.photos, old_photos);
+                // Reading a folder again keeps selection and photo.
+                let path = |i: usize| old_photos.get(i).map(|p| &p.path);
+                let current = path(self.selected).cloned();
+                let marked: HashSet<&PathBuf> = self.marked.iter().filter_map(|i| path(*i)).collect();
+                let kept = folder.photos.iter().position(|p| Some(&p.path) == current.as_ref());
+                self.marked = match marked.len() {
+                    0 | 1 => BTreeSet::new(),
+                    _ => (0..folder.photos.len())
+                        .filter(|i| marked.contains(&folder.photos[*i].path))
+                        .collect(),
+                };
+                let open = folder.open;
+                self.selected = open.or(kept).unwrap_or(0);
+                self.set_title(ctx, &folder.title);
+                let same = old.as_ref().is_some_and(|f| f.origin == folder.origin);
+                let catalog = records.is_some();
+                self.records = match records {
+                    None => folder.photos.iter().map(|_| Saved::Pending).collect(),
+                    Some(records) => folder
+                        .photos
+                        .iter()
+                        .zip(records)
+                        .map(|(p, r)| Saved::Known(Box::new(self.newest(&p.path, r))))
+                        .collect(),
+                };
+                self.folder = Some(folder);
+                self.place = None;
+                if !same {
+                    self.filter.clear();
+                }
+                self.refresh_shown();
+                if same && catalog && kept.is_some() && open.is_none() {
+                    // Only refreshed, the open photo stays as it is.
+                    self.start_view = None;
+                    return;
+                }
+                // Another folder may contain other edits.
+                self.photo = None;
+                self.histories.clear();
+                self.reveal_in_filmstrip = true;
+                if open.is_some() || (self.view == View::Photo && kept.is_some()) {
+                    self.show_photo();
+                } else {
+                    self.show_grid();
+                }
+                match self.start_view.take() {
+                    Some(StartView::Grid) => self.show_grid(),
+                    Some(
+                        StartView::Photo
+                        | StartView::Edit
+                        | StartView::SideBySide
+                        | StartView::Stacked
+                        | StartView::Slider,
+                    ) => self.show_photo(),
+                    Some(StartView::PhotoInfo) => {
+                        self.show_photo();
+                        self.tab = Tab::Info;
+                    }
+                    Some(StartView::Heal) => {
+                        self.show_photo();
+                        self.tab = Tab::Heal;
+                    }
+                    Some(StartView::Masks) => {
+                        self.show_photo();
+                        self.tab = Tab::Masks;
+                        self.edit.masks = selftest::masks();
+                        self.tools.mask = Some(0);
+                        self.render(false);
+                    }
+                    Some(StartView::Info) => {
+                        self.marked = self.shown.iter().copied().skip(3).take(3).collect();
+                        self.set_selected(self.shown[3.min(self.shown.len() - 1)]);
+                    }
+                    Some(StartView::Settings) => self.settings_open = true,
+                    Some(StartView::Menu) => egui::Popup::open_id(ctx, menu_id()),
+                    Some(StartView::About) => self.about.open = true,
+                    Some(StartView::Help) => self.help_open = true,
+                    Some(StartView::Export) => self.export.open = true,
+                    Some(StartView::CopySettings) => self.choose_copy(),
+                    Some(StartView::NewAlbum) => self.act(browser::Action::NewAlbum),
+                    Some(StartView::RemoveDialog) => self.act(browser::Action::RemoveFromCatalog),
+                    Some(StartView::Import) => self.act(browser::Action::AddToCatalog),
+                    Some(StartView::Zoom) => {
+                        self.show_photo();
+                        self.zoom.set_scale(
+                            Rect::from_min_size(egui::Pos2::ZERO, vec2(1000.0, 700.0)),
+                            vec2(6000.0, 4000.0),
+                            1.0,
+                            1.0 / ctx.pixels_per_point(),
+                            egui::pos2(500.0, 350.0),
+                        );
+                    }
+                    Some(view @ (StartView::Crop | StartView::CropGrid)) => {
+                        if view == StartView::CropGrid {
+                            self.turning = crop::Turning::Grid;
+                        }
+                        self.show_photo();
+                        self.start_crop();
+                    }
+                    None => {}
+                }
+            }
+            // The previous folder stays open.
+            Err(e) => self.folder_error = Some(e),
+        }
+    }
+
+    pub fn show_grid(&mut self) {
+        self.finish_editing();
+        self.view = View::Grid;
+        self.grid.reveal = true;
+    }
+
+    pub fn show_photo(&mut self) {
+        let Some(entry) = self.photos().get(self.selected) else { return };
+        let path = entry.path.clone();
+        self.view = View::Photo;
+        if self.photo.as_ref().is_some_and(|p| p.path == path && p.error.is_none()) {
+            return;
+        }
+        self.ensure_known(self.selected);
+        self.edit = self.record().edit;
+        self.histories.entry(path.clone()).or_insert_with(|| History::new(self.edit.clone()));
+        self.photo_id += 1;
+        self.fit.shown = None;
+        self.detail.shown = None;
+        self.before_fit.shown = None;
+        self.before_detail.shown = None;
+        self.leave_before();
+        self.looks.preview = None;
+        self.picking = false;
+        if self.tab == Tab::Crop {
+            self.tab = self.sliders;
+        }
+        let overlay = Overlay { mask: None, monitor: self.screen.table.clone(), clipping: self.clipping };
+        let request = RenderRequest {
+            edit: self.settings.resolve(self.edit.clone()),
+            overlay,
+            compare: self.compare.is_double().then(|| self.settings.resolve(self.edit.before())),
+            ..Default::default()
+        };
+        self.worker.send(Command::Open { id: self.photo_id, path: path.clone(), request });
+        self.photo = Some(Photo {
+            path,
+            opened: None,
+            size: None,
+            error: None,
+            region: None,
+            status: None,
+            histogram: None,
+            geometry: None,
+        });
+        self.tools.forget_photo();
+    }
+
+    /// Stored data of the selected photo.
+    fn record(&self) -> Record {
+        match self.records.get(self.selected) {
+            Some(Saved::Known(record)) => (**record).clone(),
+            _ => Record::default(),
+        }
+    }
+
+    /// Reason why the selected photo must not be edited.
+    pub fn locked(&self) -> Option<&str> {
+        match self.records.get(self.selected) {
+            Some(Saved::Broken(e)) => Some(e),
+            _ => None,
+        }
+    }
+
+    /// Reads the sidecar of a photo if that has not happened yet.
+    pub fn ensure_known(&mut self, index: usize) {
+        if matches!(self.records.get(index), Some(Saved::Pending)) {
+            // A single small file, waiting for it goes unnoticed.
+            let record = read_record(&self.store, &self.photos()[index]);
+            self.set_record(index, record);
+        }
+    }
+
+    /// Changes the selected photo. It is saved shortly afterwards.
+    pub fn change_record(&mut self, change: impl FnOnce(&mut Record)) {
+        self.ensure_known(self.selected);
+        if let Some(error) = self.locked() {
+            self.notice = Some((error.to_owned(), true));
+            return;
+        }
+        let Some(Saved::Known(record)) = self.records.get_mut(self.selected) else { return };
+        let before = record.clone();
+        change(record);
+        if *record != before {
+            self.unsaved = Some(Instant::now());
+        }
+    }
+
+    /// Changes any photo and saves immediately.
+    pub fn change_and_save(&mut self, index: usize, change: &impl Fn(&mut Record)) {
+        self.ensure_known(index);
+        match self.records.get_mut(index) {
+            Some(Saved::Known(record)) => {
+                let before = record.clone();
+                change(record);
+                if *record != before {
+                    self.save_photo(index);
+                }
+            }
+            Some(Saved::Broken(e)) => self.notice = Some((e.clone(), true)),
+            _ => {}
+        }
+    }
+
+    /// Takes over the slider values. `finished` completes a step for undo.
+    pub fn edited(&mut self, finished: bool) {
+        self.edited_as(finished, None);
+    }
+
+    /// `name` is for the list of steps.
+    pub fn edited_as(&mut self, finished: bool, name: Option<String>) {
+        self.leave_before();
+        self.looks.preview = None;
+        let edit = self.edit.clone();
+        if finished && let Some(history) = self.photo.as_ref().and_then(|p| self.histories.get_mut(&p.path)) {
+            history.push(&edit, name);
+        }
+        self.change_record(|record| record.edit = edit);
+        if self.edit == EditState::default() {
+            // Show the camera's JPEG again.
+            self.thumbs.invalidate(self.selected);
+        }
+        self.render(!finished);
+    }
+
+    pub fn history(&self) -> Option<&History> {
+        self.histories.get(&self.photo.as_ref()?.path)
+    }
+
+    pub fn step_history(&mut self, back: bool) {
+        self.travel(|history| if back { history.undo() } else { history.redo() }.cloned());
+    }
+
+    /// Takes over another step of the history.
+    pub fn travel(&mut self, to: impl FnOnce(&mut History) -> Option<EditState>) {
+        let Some(path) = self.photo.as_ref().map(|p| &p.path) else { return };
+        let Some(edit) = self.histories.get_mut(path).and_then(to) else { return };
+        self.edit = edit.clone();
+        self.leave_before();
+        self.looks.preview = None;
+        self.change_record(|record| record.edit = edit);
+        if self.edit == EditState::default() {
+            // Show the camera's JPEG again.
+            self.thumbs.invalidate(self.selected);
+        }
+        self.render(false);
+    }
+
+    /// Saves whatever is still waiting right now.
+    pub fn save(&mut self) {
+        if self.unsaved.take().is_some() {
+            self.save_photo(self.selected);
+        }
+    }
+
+    fn save_photo(&mut self, index: usize) {
+        if let (Some(entry), Some(Saved::Known(record))) = (self.photos().get(index), self.records.get(index))
+        {
+            let (photo, record) = (entry.path.clone(), record.clone());
+            self.recent.insert(photo.clone(), record.clone());
+            self.saver.send(Task::Save { photo, record });
+        }
+    }
+
+    /// Before every change of the photo.
+    pub fn finish_editing(&mut self) {
+        self.end_crop(true);
+        self.save();
+    }
+
+    fn receive_saved(&mut self) {
+        while let Some(done) = self.saver.poll() {
+            match done {
+                Done::Saved { photo, record, result } => {
+                    let beside = matches!(result, Ok(Place::Beside | Place::Nowhere));
+                    match &result {
+                        Ok(Place::Fallback) => {
+                            let text = tr(
+                                "Saving next to the photo is not possible, the change is stored in the application folder",
+                            );
+                            self.notice = Some((text.into(), false));
+                        }
+                        Err(e) => {
+                            self.notice = Some((tr!("{} not saved: {e}", folder_name(&photo), e), true));
+                        }
+                        // An earlier error has been resolved.
+                        _ if self.notice.as_ref().is_some_and(|n| n.1) => self.notice = None,
+                        _ => {}
+                    }
+                    // It is in the catalog even while the drive is missing.
+                    if self.library.is_ok() {
+                        self.ask(Ask::Saved { photo, record, beside });
+                    } else {
+                        self.recent.remove(&photo);
+                    }
+                }
+                Done::Exported(result) => {
+                    if let Some(notice) = self.export.finished(result) {
+                        self.notice = Some(notice);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Changes the selected photo without touching the multiple selection.
+    pub fn set_selected(&mut self, index: usize) {
+        if index != self.selected {
+            self.finish_editing();
+        }
+        self.selected = index;
+        self.place = self.shown.iter().position(|i| *i == index);
+        self.reveal_in_filmstrip = true;
+    }
+
+    pub fn select(&mut self, index: usize) {
+        self.mark(index, Pick::Single);
+        self.grid.reveal = true;
+        if self.view == View::Photo {
+            self.show_photo();
+        }
+    }
+
+    fn receive_pictures(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
+        while let Some((id, event)) = self.worker.poll() {
+            // Answers about photos that have already been left.
+            let Some(photo) = self.photo.as_mut().filter(|_| id == self.photo_id) else { continue };
+            match event {
+                Event::Opened(opened) => photo.opened = Some(*opened),
+                Event::Rendered { picture, region, size, geometry, took, engine } => {
+                    photo.geometry = Some(geometry);
+                    if photo.size.replace(size).is_some_and(|old| old != size) {
+                        // The old region no longer fits the new picture.
+                        photo.region = None;
+                        self.detail.shown = None;
+                    }
+                    let layer = if region.is_some() { &mut self.detail } else { &mut self.fit };
+                    layer.set(ctx, frame, picture);
+                    if region.is_some() {
+                        self.detail_region = region;
+                    }
+                    if region.is_some() || photo.region.is_none() {
+                        photo.status = Some((engine, took));
+                    }
+                }
+                Event::Compared { picture, region } => {
+                    let layer = if region.is_some() { &mut self.before_detail } else { &mut self.before_fit };
+                    layer.set(ctx, frame, picture);
+                    if region.is_some() {
+                        self.before_region = region;
+                    }
+                }
+                Event::Summary { thumbnail, histogram, masks } => {
+                    photo.histogram = Some(histogram);
+                    if let Some(masks) = masks {
+                        self.tools.set_previews(ctx, &masks);
+                    }
+                    // Unedited photos keep showing the camera's JPEG.
+                    if let Some(image) = thumbnail.filter(|_| self.edit != EditState::default()) {
+                        self.thumbs.set(ctx, self.selected, &image);
+                    }
+                }
+                Event::PickedNeutral(white_balance) => {
+                    self.edit.white_balance = Some(white_balance);
+                    self.edited(true);
+                }
+                Event::Automatic(found) => self.automatic_found(found),
+                Event::PickedColor(sample) => self.picked_color(sample),
+                Event::Placed(spot) => self.placed_spot(spot),
+                Event::Aligned(found) => {
+                    let Some(crop) = self.crop.as_mut() else { continue };
+                    crop.aligning = false;
+                    match (found, photo.size) {
+                        (Some(found), Some([w, h])) => {
+                            crop.apply(found, vec2(w as f32, h as f32));
+                            self.notice = None;
+                            self.render(false);
+                        }
+                        (None, _) => {
+                            let text = tr("No clear lines found, please align by hand");
+                            self.notice = Some((text.into(), false));
+                        }
+                        _ => {}
+                    }
+                }
+                Event::Failed(e) => photo.error = Some(e),
+            }
+        }
+    }
+
+    pub fn render(&self, draft: bool) {
+        let (edit, region) = match (&self.crop, &self.photo) {
+            (Some(crop), _) => (EditState { crop: crop.crop, ..self.edit.clone() }, None),
+            (None, photo) => {
+                let edit = match &self.looks.preview {
+                    Some(preview) => preview.clone(),
+                    None if self.compare == Compare::Before => self.edit.before(),
+                    None => self.edit.clone(),
+                };
+                (edit, photo.as_ref().and_then(|p| p.region))
+            }
+        };
+        let backdrop = self.crop.is_some();
+        let plain = !backdrop && self.compare == Compare::Off && self.looks.preview.is_none();
+        let mask = self.shown_mask().filter(|_| plain);
+        let overlay = Overlay { mask, monitor: self.screen.table.clone(), clipping: self.clipping };
+        let temporary = self.compare == Compare::Before || backdrop || self.looks.preview.is_some();
+        self.worker.send(Command::Render(RenderRequest {
+            edit: self.settings.resolve(edit),
+            draft,
+            temporary,
+            backdrop,
+            region,
+            overlay,
+            compare: (self.compare.is_double() && !backdrop)
+                .then(|| self.settings.resolve(self.edit.before())),
+        }));
+    }
+
+    fn keyboard(&mut self, ui: &mut Ui) {
+        let ctx = ui.ctx().clone();
+        let pressed = |modifiers, key| ctx.input_mut(|i| i.consume_key(modifiers, key));
+        if ctx.input(|i| i.key_pressed(Key::Escape)) {
+            if egui::DragAndDrop::has_any_payload(&ctx) {
+                egui::DragAndDrop::clear_payload(&ctx);
+                pressed(Modifiers::NONE, Key::Escape);
+                return;
+            }
+            if egui::Popup::is_any_open(&ctx) || self.manage.is_asking() || self.looks.is_asking() {
+                // Closes the open menu or window, nothing else.
+                return;
+            }
+            if self.help_open || self.about.open || self.settings_open {
+                (self.help_open, self.about.open, self.settings_open) = (false, false, false);
+                pressed(Modifiers::NONE, Key::Escape);
+            }
+        }
+        if pressed(Modifiers::COMMAND, Key::O) {
+            self.pick(&ctx, Purpose::Open, true);
+        }
+        if pressed(Modifiers::NONE, Key::F1) {
+            self.help_open = !self.help_open;
+        }
+        if pressed(Modifiers::COMMAND, Key::Comma) {
+            self.settings_open = !self.settings_open;
+        }
+        if pressed(Modifiers::NONE, Key::F5) {
+            match self.folder.as_ref().map(|f| (f.origin, f.path.clone())) {
+                Some((Origin::Folder, path)) => self.open_path(&ctx, path),
+                Some((Origin::Catalog(_), _)) => {
+                    self.save();
+                    self.ask(Ask::Sync);
+                    self.ask(Ask::Overview);
+                }
+                None => {}
+            }
+        }
+        if pressed(Modifiers::COMMAND, Key::F) && self.folder.is_some() {
+            self.show_grid();
+            self.manage.focus_search = true;
+        }
+        // In a text field, letters and arrows are not commands.
+        if std::mem::take(&mut self.manage.typing) {
+            return;
+        }
+        if pressed(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z) | pressed(Modifiers::COMMAND, Key::Y) {
+            self.step_history(false);
+        } else if pressed(Modifiers::COMMAND, Key::Z) && !(self.view == View::Grid && self.undo_change()) {
+            self.step_history(true);
+        }
+        if pressed(Modifiers::NONE, Key::J) {
+            let on = self.clipping == Clipping::default();
+            self.set_clipping(Clipping { shadows: on, highlights: on });
+        }
+        if pressed(Modifiers::COMMAND, Key::E) && !self.photos().is_empty() {
+            self.export.open = true;
+        }
+        // The export window has number fields.
+        if pressed(Modifiers::COMMAND, Key::A) && self.view == View::Grid {
+            self.marked = self.shown.iter().copied().collect();
+        }
+        if self.shown.is_empty() || self.export.open {
+            return;
+        }
+
+        for (key, stars) in
+            [Key::Num0, Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5].into_iter().zip(0..)
+        {
+            if pressed(Modifiers::NONE, key) {
+                self.change_targets(|r| r.rating = stars);
+            }
+        }
+        if self.crop.is_none() && pressed(Modifiers::SHIFT, Key::P) {
+            self.presets_open = !(self.view == View::Photo && self.presets_open);
+            self.show_photo();
+        }
+        for (key, flag) in [(Key::P, Flag::Pick), (Key::X, Flag::Reject), (Key::U, Flag::None)] {
+            if pressed(Modifiers::NONE, key) {
+                self.change_targets(|r| r.flag = flag);
+            }
+        }
+        if self.crop.is_some() {
+            // Arrows and letters would otherwise end cropping by accident.
+            if pressed(Modifiers::NONE, Key::Enter) || pressed(Modifiers::NONE, Key::C) {
+                self.end_crop(true);
+            } else if pressed(Modifiers::NONE, Key::Escape) {
+                self.end_crop(false);
+            }
+            return;
+        }
+        if pressed(Modifiers::COMMAND | Modifiers::SHIFT, Key::C) {
+            self.choose_copy();
+        }
+        if pressed(Modifiers::COMMAND | Modifiers::SHIFT, Key::V) {
+            self.paste_edit();
+        }
+        for (modifiers, clockwise) in [(Modifiers::SHIFT, false), (Modifiers::NONE, true)] {
+            if pressed(modifiers, Key::R) && !self.photos().is_empty() {
+                self.act(browser::Action::Rotate(clockwise));
+            }
+        }
+        for (key, tab) in [(Key::M, Tab::Masks), (Key::H, Tab::Heal)] {
+            if pressed(Modifiers::NONE, key) {
+                self.toggle_tool(tab);
+            }
+        }
+        if self.view == View::Photo && self.panel_open {
+            if self.tab == Tab::Masks && pressed(Modifiers::NONE, Key::O) {
+                self.tools.overlay = !self.tools.overlay;
+            }
+            if pressed(Modifiers::NONE, Key::Delete) || pressed(Modifiers::NONE, Key::Backspace) {
+                self.delete_selected();
+            }
+            if ctx.input(|i| i.key_pressed(Key::Escape)) && self.cancel_tool() {
+                pressed(Modifiers::NONE, Key::Escape);
+            }
+        }
+        if self.picking && pressed(Modifiers::NONE, Key::Escape) {
+            self.picking = false;
+        }
+        if pressed(Modifiers::NONE, Key::C) {
+            self.show_photo();
+            self.start_crop();
+        }
+        if pressed(Modifiers::NONE, Key::V) && self.view == View::Photo {
+            self.toggle_compare();
+        }
+
+        if pressed(Modifiers::NONE, Key::G) {
+            self.show_grid();
+        }
+        if pressed(Modifiers::NONE, Key::D) {
+            self.show_photo();
+        }
+        if pressed(Modifiers::COMMAND, Key::U) && self.view == View::Photo {
+            self.automatic(Automatic::Light);
+        }
+        for (key, tab) in [(Key::E, Tab::Edit), (Key::K, Tab::Colors)] {
+            if pressed(Modifiers::NONE, key) {
+                // Pressed again, the key hides the right side.
+                let open = self.view == View::Photo && self.panel_open && self.tab == tab;
+                self.toggle_tool(tab);
+                self.panel_open = !open;
+            }
+        }
+        // The library always shows the information.
+        if pressed(Modifiers::NONE, Key::I) && self.view == View::Photo {
+            self.toggle_tool(Tab::Info);
+        }
+        if pressed(Modifiers::NONE, Key::F) {
+            self.filmstrip_open = !self.filmstrip_open;
+        }
+
+        // A focused slider or button keeps arrows, space and enter.
+        if let Some(focus) = ctx.memory(|m| m.focused()) {
+            if pressed(Modifiers::NONE, Key::Escape) {
+                ctx.memory_mut(|m| m.surrender_focus(focus));
+            }
+            return;
+        }
+
+        let count = self.shown.len();
+        let place = self.place.unwrap_or(0);
+        let target = match self.view {
+            View::Grid => {
+                if pressed(Modifiers::NONE, Key::Enter) {
+                    self.show_photo();
+                }
+                if pressed(Modifiers::NONE, Key::Escape) {
+                    self.marked = BTreeSet::from([self.selected]);
+                }
+                self.grid.navigate(ui, place, count)
+            }
+            View::Photo => {
+                if pressed(Modifiers::NONE, Key::Escape) {
+                    self.show_grid();
+                }
+                navigate_filmstrip(ui, place, count)
+            }
+        };
+        if let Some(target) = target {
+            self.select(self.shown[target]);
+        }
+    }
+
+    fn top_bar(&mut self, ui: &mut Ui) {
+        let center = ui.max_rect().center().x;
+        ui.horizontal_centered(|ui| {
+            if let Some(chrome) = self.chrome.as_ref().filter(|c| c.has_left()) {
+                chrome.left_buttons(ui);
+                ui.add_space(6.0);
+            }
+            let icon = self.program_icon(ui.ctx());
+            ui.add_space(2.0);
+            ui.image((icon, vec2(28.0, 28.0)));
+            ui.add(egui::Label::new(RichText::new(TITLE).size(theme::TITLE_SIZE).strong()).selectable(false));
+            ui.add_space(14.0);
+            let has_photos = !self.shown.is_empty();
+            let module = |text: &str| RichText::new(text).size(theme::TITLE_SIZE);
+            let library = self.view == View::Grid;
+            if ui.selectable_label(library, module(tr("Library"))).on_hover_text("G").clicked() {
+                self.show_grid();
+            }
+            ui.add_enabled_ui(has_photos, |ui| {
+                if ui.selectable_label(!library, module(tr("Develop"))).on_hover_text("D").clicked() {
+                    self.show_photo();
+                }
+            });
+            if self.loading {
+                ui.spinner();
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if let Some(chrome) = &self.chrome {
+                    chrome.right_buttons(ui);
+                    ui.add_space(6.0);
+                }
+                self.menu_button(ui);
+                ui.add_space(8.0);
+                if let Some((done, total)) = self.export.progress() {
+                    if ui.button(tr("Cancel")).on_hover_text(tr("Cancel the running export")).clicked() {
+                        self.export.cancel();
+                    }
+                    ui.weak(tr!("Export {done} of {total}", done, total));
+                    ui.spinner();
+                }
+                if let Some(progress) = &self.manage.import.progress {
+                    let text = tr!("Import {} of {}", progress.done, progress.total);
+                    if ui.button(text).clicked() {
+                        self.manage.import.open = true;
+                    }
+                }
+                self.title(ui, center);
+            });
+        });
+    }
+
+    /// What is open, in the middle of the window, as far as the buttons leave room for it.
+    fn title(&self, ui: &mut Ui, center: f32) {
+        let place = self.folder.as_ref().map(|folder| match folder.photos.get(self.selected) {
+            Some(photo) if self.view == View::Photo => format!("{} › {}", folder.title, photo.name),
+            _ => folder.title.clone(),
+        });
+        let text = match (&self.folder_error, place) {
+            (Some(error), _) => RichText::new(error).color(theme::ERROR),
+            (None, Some(place)) => RichText::new(place),
+            (None, None) => return,
+        };
+        let space = ui.available_rect_before_wrap().shrink2(vec2(12.0, 0.0));
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        let wanted = ui.painter().layout_no_wrap(text.text().to_owned(), font, theme::TEXT).size().x + 1.0;
+        let width = wanted.min(space.width()).max(0.0);
+        let left = (center - width / 2.0).min(space.right() - width).max(space.left());
+        let rect = Rect::from_min_size(egui::pos2(left, space.top()), vec2(width, space.height()));
+        ui.put(rect, egui::Label::new(text).truncate().selectable(false));
+    }
+
+    /// Switches between graphics card and processor, also for future starts.
+    pub fn use_gpu(&mut self, on: bool) {
+        self.use_gpu = on;
+        self.settings.use_gpu = on;
+        let engine = self.gpu.clone().filter(|_| on).unwrap_or_else(Engine::cpu);
+        self.worker.send(Command::UseEngine(engine));
+        self.save_settings();
+    }
+
+    pub fn message(&self, ui: &mut Ui, title: &str, text: &str, error: bool) {
+        ui.vertical_centered(|ui| {
+            ui.add_space(ui.available_height() * 0.4);
+            ui.heading(title);
+            ui.colored_label(if error { theme::ERROR } else { theme::TEXT_DIM }, text);
+        });
+    }
+
+    fn grid_view(&mut self, ui: &mut Ui) {
+        let Some(folder) = &self.folder else {
+            return match (&self.folder_error, self.loading) {
+                (Some(error), _) => self.message(ui, tr("This could not be opened"), error, true),
+                (_, true) => self.message(ui, tr("Reading folder …"), "", false),
+                _ => self.message(
+                    ui,
+                    tr("Drop a folder or photo here"),
+                    tr("or choose “Open folder” above"),
+                    false,
+                ),
+            };
+        };
+        if folder.photos.is_empty() {
+            let (title, text) = match folder.origin {
+                Origin::Folder => {
+                    (tr("No photos in this folder"), tr("You can choose another folder on the left."))
+                }
+                Origin::Catalog(_) => {
+                    (tr("There are no photos here yet"), tr("Use “Import photos” on the left to add some."))
+                }
+            };
+            return self.message(ui, title, text, false);
+        }
+        if self.shown.is_empty() {
+            return self.message(
+                ui,
+                tr("No photo matches the filter"),
+                tr("“Clear filter” above shows all of them again."),
+                false,
+            );
+        }
+        let factor = ui.input(|i| {
+            let keys = i.num_presses(Key::Plus) as i32 + i.num_presses(Key::Equals) as i32
+                - i.num_presses(Key::Minus) as i32;
+            i.zoom_delta() * 1.15f32.powi(keys)
+        });
+        if factor != 1.0 {
+            self.grid.cell =
+                (self.grid.cell * factor).clamp(*browser::CELL_SIZES.start(), *browser::CELL_SIZES.end());
+            self.grid.reveal = true;
+        }
+        let badges = |i: usize| badge(folder, &self.records, i);
+        let in_catalog = matches!(folder.origin, Origin::Catalog(_));
+        let presets = self.looks.names();
+        let items = Items {
+            presets: &presets,
+            can_paste: self.looks.copied.is_some(),
+            photos: &folder.photos,
+            shown: &self.shown,
+            badges: &badges,
+            marked: &self.marked,
+            selected: self.selected,
+            place: self.place,
+            albums: in_catalog.then_some(&self.manage.overview.albums[..]),
+            album: match folder.origin {
+                Origin::Catalog(Scope::Album(album)) => Some(album),
+                _ => None,
+            },
+        };
+        let output = self.grid.show(ui, &items, &mut self.thumbs);
+        let order = browser::priority(output.visible, self.shown.len()).map(|p| self.shown[p]);
+        self.thumbs.request(&folder.photos, order, |i| {
+            self.settings.resolve_thumbnail(saved_edit(&self.records[i]))
+        });
+        if let Some((index, pick)) = output.select {
+            self.mark(index, pick);
+            if output.open {
+                self.show_photo();
+            }
+        }
+        if let Some(action) = output.action {
+            self.act(action);
+        }
+        if output.drag {
+            self.start_drag(ui.ctx());
+        }
+    }
+
+    pub fn request_thumbs(&mut self, order: impl Iterator<Item = usize>) {
+        if let Some(folder) = &self.folder {
+            self.thumbs.request(&folder.photos, order, |i| {
+                self.settings.resolve_thumbnail(saved_edit(&self.records[i]))
+            });
+        }
+    }
+
+    fn filmstrip(&mut self, ui: &mut Ui) {
+        let Some(folder) = &self.folder else { return };
+        let reveal = std::mem::take(&mut self.reveal_in_filmstrip);
+        let badges = |i: usize| badge(folder, &self.records, i);
+        let items = Items {
+            presets: &[],
+            can_paste: false,
+            photos: &folder.photos,
+            shown: &self.shown,
+            badges: &badges,
+            marked: &BTreeSet::new(),
+            selected: self.selected,
+            place: self.place,
+            albums: None,
+            album: None,
+        };
+        let output = filmstrip(ui, &items, reveal, &mut self.thumbs);
+        // The selected photo first, its preview bridges the loading time.
+        let near = browser::priority(output.visible, self.shown.len()).map(|p| self.shown[p]);
+        let order = std::iter::once(self.selected).chain(near);
+        self.thumbs.request(&folder.photos, order, |i| {
+            self.settings.resolve_thumbnail(saved_edit(&self.records[i]))
+        });
+        if let Some((index, _)) = output.select {
+            self.select(index);
+        }
+    }
+
+    /// Stars and flags for the selected photos. Changes only what was clicked.
+    pub fn rating_section(&mut self, ui: &mut Ui) {
+        if self.shown.is_empty() {
+            return;
+        }
+        section(ui, tr("Rating"), |ui| self.rating_bar(ui));
+    }
+
+    fn rating_bar(&mut self, ui: &mut Ui) {
+        let record = self.record();
+        ui.horizontal(|ui| {
+            if let Some(stars) = ui.scope(|ui| rating(ui, record.rating)).inner {
+                self.change_targets(|r| r.rating = stars);
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                for (flag, hint) in [(Flag::Reject, tr("Reject (X)")), (Flag::Pick, tr("Pick (P)"))] {
+                    if flag_button(ui, flag, record.flag, hint) {
+                        let flag = if record.flag == flag { Flag::None } else { flag };
+                        self.change_targets(|r| r.flag = flag);
+                    }
+                }
+            });
+        });
+    }
+
+    fn status_bar(&mut self, ui: &mut Ui) {
+        ui.horizontal_centered(|ui| {
+            ui.style_mut().override_text_style = Some(egui::TextStyle::Small);
+            let count = self.shown.len();
+            if let Some(place) = self.place {
+                ui.weak(tr!("{} of {count}", place + 1, count));
+                if count < self.photos().len() {
+                    ui.weak(tr!("(filtered from {})", self.photos().len()));
+                }
+                if self.view == View::Grid && self.marked.len() > 1 {
+                    ui.colored_label(theme::ACCENT, tr!("{} selected", self.marked.len()));
+                }
+            }
+            let photo = self.photo.as_ref().filter(|_| self.view == View::Photo);
+            if let Some([w, h]) = photo.and_then(|p| p.size) {
+                ui.weak(format!("{w} × {h}"));
+            }
+            if let Some(opened) = photo.and_then(|p| p.opened.as_ref()) {
+                ui.weak(exposure_line(&opened.info));
+            }
+            let photo = self.photo.as_ref().filter(|_| self.view == View::Photo);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                match (self.view, photo.and_then(|p| p.status.as_ref())) {
+                    (View::Photo, Some((engine, took))) => {
+                        ui.weak(format!("{engine} · {:.1} ms", took.as_secs_f64() * 1e3));
+                    }
+                    (View::Grid, _) if count > 0 => {
+                        let size = Slider {
+                            range: browser::CELL_SIZES,
+                            default: 220.0,
+                            ..Slider::new(tr("Size of the thumbnails"), 1.0, 1.0)
+                        };
+                        let response = size.show_bare(ui, 120.0, &mut self.grid.cell);
+                        if response.on_hover_text(tr("Size of the thumbnails")).changed() {
+                            self.grid.reveal = true;
+                        }
+                    }
+                    _ => {}
+                }
+                if let Some((text, error)) = &self.notice {
+                    ui.add_space(10.0);
+                    let color = if *error { theme::ERROR } else { theme::TEXT };
+                    ui.add(egui::Label::new(RichText::new(text).color(color)).truncate());
+                }
+            });
+        });
+    }
+
+    fn export_window(&mut self, ctx: &egui::Context) {
+        let targets = if self.export.open { self.targets() } else { return };
+        let Some(first) = targets.first().map(|i| self.photos()[*i].path.clone()) else {
+            self.export.open = false;
+            return;
+        };
+        if let Some((options, folder)) = self.export.show(ctx, &first, targets.len()) {
+            self.start_export(&targets, options, folder);
+        }
+    }
+
+    pub fn start_export(&mut self, targets: &[usize], options: lrc_export::Options, folder: PathBuf) {
+        let engine = self.gpu.clone().filter(|_| self.use_gpu).unwrap_or_else(Engine::cpu);
+        let cancel = self.export.begin(targets.len());
+        for &index in targets {
+            self.ensure_known(index);
+            let record = match &self.records[index] {
+                Saved::Known(record) => record.clone(),
+                // Unreadable edit: otherwise the photo would be exported unedited without notice.
+                Saved::Broken(e) => {
+                    if let Some(notice) = self.export.finished(Err(e.clone())) {
+                        self.notice = Some(notice);
+                    }
+                    continue;
+                }
+                Saved::Pending => Box::default(),
+            };
+            let mut record = record;
+            // A DNG gets the edit as it is stored.
+            if options.format != lrc_export::Format::Dng {
+                record.edit = self.settings.resolve(record.edit);
+            }
+            let photo = self.photos()[index].path.clone();
+            let (options, folder, engine) = (options, folder.clone(), engine.clone());
+            self.saver.send(Task::Export { photo, record, options, folder, engine, cancel: cancel.clone() });
+        }
+    }
+
+    fn help(&mut self, ctx: &egui::Context) {
+        dialog::show(ctx, tr("Help"), &mut self.help_open, 620.0, |ui| {
+            dialog::scrolling(ui, |ui| {
+                egui::Grid::new("keys").num_columns(2).spacing([32.0, 10.0]).show(ui, |ui| {
+                    for (keys, action) in SHORTCUTS {
+                        // Single letters are on the keyboard as they are, "E" is not the east.
+                        let keys = if keys.len() > 1 { tr(keys) } else { keys };
+                        ui.label(RichText::new(keys).strong());
+                        ui.weak(tr(action));
+                        ui.end_row();
+                    }
+                });
+            });
+        });
+    }
+
+    /// Shows the open photo and all edited thumbnails with the new setting.
+    pub fn lens_correction_changed(&mut self) {
+        for index in 0..self.photos().len() {
+            if self.is_edited(index) {
+                self.thumbs.invalidate(index);
+            }
+        }
+        if self.crop.is_none() {
+            self.render(false);
+        }
+    }
+
+    pub fn is_edited(&self, index: usize) -> bool {
+        matches!(self.records.get(index), Some(Saved::Known(r)) if r.edit != EditState::default())
+    }
+
+    /// Whether everything visible has been loaded.
+    fn settled(&mut self) -> bool {
+        if self.loading {
+            return false;
+        }
+        match (self.view, &self.photo) {
+            (View::Photo, Some(photo)) => {
+                photo.error.is_some()
+                    || (self.fit.shown.is_some()
+                        && (!self.compare.is_double() || self.before_fit.shown.is_some())
+                        && (photo.region.is_none() || self.detail.shown.is_some()))
+            }
+            _ => self.thumbs.idle() && self.details.idle(),
+        }
+    }
+}
+
+impl eframe::App for App {
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        self.save_session(storage);
+    }
+
+    /// Only what [`crate::session`] lists is remembered, not every position of every window.
+    fn persist_egui_memory(&self) -> bool {
+        false
+    }
+
+    /// The rounded corners of our own frame are transparent.
+    fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] {
+        if self.chrome.is_some() { [0.0; 4] } else { theme::PANEL.to_normalized_gamma_f32() }
+    }
+
+    fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.watch_start(&ctx);
+        self.update_session(&ctx, frame);
+        self.update_screen(&ctx, frame);
+        self.receive_last_folder(&ctx);
+        self.receive_folder(&ctx);
+        self.thumbs.receive(&ctx);
+        self.receive_pictures(&ctx, frame);
+        self.receive_saved();
+        self.receive_library(&ctx);
+        let dropped = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_owned()).next());
+        if let Some(path) = dropped {
+            self.open_path(&ctx, path);
+        }
+        if let Ok((purpose, path)) = self.picked.1.try_recv() {
+            self.picked_path(&ctx, purpose, path);
+        }
+        self.keyboard(ui);
+        if self.filter_changed {
+            self.refresh_shown();
+        }
+        if let Some(test) = self.scroll_test.as_mut().filter(|_| self.folder.is_some()) {
+            self.grid.forced_offset = test.update(&ctx, frame.info().cpu_usage);
+        }
+
+        if let Some(since) = self.unsaved {
+            // During a movement, saving keeps being postponed.
+            match SAVE_DELAY.checked_sub(since.elapsed()) {
+                Some(rest) if !rest.is_zero() => ctx.request_repaint_after(rest),
+                _ => self.save(),
+            }
+        }
+
+        let bar = |x, y| Frame::new().fill(theme::PANEL).inner_margin(Margin::symmetric(x, y));
+        let (top, bottom) = match &self.chrome {
+            Some(_) => (Chrome::top(&ctx), Chrome::bottom(&ctx)),
+            None => Default::default(),
+        };
+        Panel::top("top").exact_size(48.0).frame(bar(10, 0).corner_radius(top)).show(ui, |ui| {
+            if self.chrome.is_some() {
+                Chrome::handle_bar(ui);
+            }
+            self.top_bar(ui);
+        });
+        Panel::bottom("status")
+            .exact_size(28.0)
+            .frame(bar(14, 0).corner_radius(bottom))
+            .show(ui, |ui| self.status_bar(ui));
+
+        let in_photo = self.view == View::Photo;
+        let mut left = if in_photo { self.presets_open } else { self.folders_open };
+        Panel::left("folders")
+            .default_size(self.side_width)
+            .size_range(150.0..=420.0)
+            .frame(bar(0, 0).inner_margin(Margin { left: 14, right: 0, top: 0, bottom: 0 }))
+            .show_collapsible(ui, &mut left, |ui| {
+                if in_photo { self.develop_side(ui) } else { self.library_panel(ui) }
+            })
+            .inspect(|r| self.side_width = r.response.rect.width());
+        if in_photo && self.filmstrip_open {
+            Panel::bottom("filmstrip")
+                .exact_size(browser::FILMSTRIP_HEIGHT)
+                .resizable(false)
+                .frame(bar(8, 4))
+                .show(ui, |ui| self.filmstrip(ui));
+        }
+        let mut panel =
+            // The library always shows it.
+            !in_photo || self.panel_open;
+        Panel::right("panel")
+            .exact_size(292.0)
+            .resizable(false)
+            .frame(bar(0, 0).inner_margin(Margin { left: 14, right: 0, top: 0, bottom: 0 }))
+            .show_collapsible(ui, &mut panel, |ui| {
+                if in_photo {
+                    return self.develop_panel(ui);
+                }
+                ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+                    theme::leave_room_for_scroll_bar(ui, theme::SIDE_MARGIN);
+                    self.library_info(ui);
+                });
+            });
+        if !in_photo {
+            Panel::top("actions").exact_size(ACTION_ROW).frame(bar(12, 0)).show(ui, |ui| self.action_bar(ui));
+        }
+        if in_photo {
+            Panel::top("edit bar").exact_size(ACTION_ROW).frame(bar(12, 0)).show(ui, |ui| self.edit_bar(ui));
+        }
+        self.update_preview();
+        self.update_overlay();
+        egui::CentralPanel::default()
+            .frame(Frame::new().fill(theme::CANVAS).corner_radius(CornerRadius::ZERO))
+            .show(ui, |ui| if in_photo { self.photo_view(ui) } else { self.grid_view(ui) });
+        self.help(&ctx);
+        self.dialogs(&ctx);
+        self.export_window(&ctx);
+        self.settings_window(&ctx);
+        self.about_window(&ctx);
+        manage::paint_drag(&ctx);
+        if self.chrome.is_some() {
+            Chrome::frame(&ctx);
+        }
+
+        if self.screenshot.is_some() {
+            let ready = self.settled();
+            if let Some(screenshot) = &mut self.screenshot {
+                screenshot.update(&ctx, ready);
+            }
+        }
+    }
+}
+
+impl Drop for App {
+    /// When the window closes. Afterwards `Saver` waits until everything is written.
+    fn drop(&mut self) {
+        self.finish_editing();
+        // While unwinding after a panic the marker has to stay.
+        if !std::thread::panicking()
+            && let Some(guard) = self.guard.take().or(self.started_guard.take())
+        {
+            guard.ended();
+        }
+    }
+}
+
+fn badge(folder: &Folder, records: &[Saved], index: usize) -> Badge {
+    let missing = folder.missing.get(index).copied().unwrap_or(false);
+    match &records[index] {
+        Saved::Known(r) => {
+            Badge { rating: r.rating, flag: r.flag, edited: r.edit != EditState::default(), missing }
+        }
+        _ => Badge { missing, ..Default::default() },
+    }
+}
+
+fn saved_edit(saved: &Saved) -> EditState {
+    match saved {
+        Saved::Known(r) => r.edit.clone(),
+        _ => EditState::default(),
+    }
+}
+
+/// `None` for software drivers: the CPU backend is faster then.
+fn gpu_engine(state: &RenderState) -> Option<Engine> {
+    if state.adapter.get_info().device_type == wgpu::DeviceType::Cpu {
+        return None;
+    }
+    GpuContext::from_device(&state.adapter, state.device.clone(), state.queue.clone())
+        .ok()
+        .map(Engine::from_gpu)
+}
+
+pub fn exposure_line(info: &PhotoInfo) -> String {
+    let number = |v: f32| decimal(((v * 10.0).round() / 10.0).to_string());
+    let shutter = info
+        .shutter_seconds
+        .map(|s| if s < 0.3 { format!("1/{} s", (1.0 / s).round()) } else { format!("{} s", number(s)) });
+    [
+        info.focal_length.map(|v| format!("{} mm", number(v))),
+        info.aperture.map(|v| format!("f/{}", number(v))),
+        shutter,
+        info.iso.map(|v| format!("ISO {v}")),
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join("  ")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Instant;
+
+    use egui_kittest::Harness;
+
+    use super::*;
+
+    fn wait(harness: &mut Harness<'_, App>, what: &str, done: impl Fn(&App) -> bool) {
+        let start = Instant::now();
+        while !done(harness.state()) {
+            assert!(start.elapsed() < Duration::from_secs(30), "timeout: {what}");
+            std::thread::sleep(Duration::from_millis(5));
+            harness.step();
+        }
+        harness.step();
+    }
+
+    fn press(harness: &mut Harness<'_, App>, key: Key) {
+        harness.key_press(key);
+        harness.step();
+        harness.step();
+    }
+
+    fn mouse(harness: &mut Harness<'_, App>, pos: egui::Pos2, pressed: Option<bool>) {
+        harness.event(egui::Event::PointerMoved(pos));
+        if let Some(pressed) = pressed {
+            let button = egui::PointerButton::Primary;
+            harness.event(egui::Event::PointerButton { pos, button, pressed, modifiers: Modifiers::NONE });
+        }
+        harness.step();
+    }
+
+    fn click(harness: &mut Harness<'_, App>, pos: egui::Pos2) {
+        mouse(harness, pos, Some(true));
+        mouse(harness, pos, Some(false));
+    }
+
+    fn start(path: &std::path::Path) -> Harness<'static, App> {
+        let args = Args {
+            path: Some(path.to_owned()),
+            backend: Backend::Cpu,
+            view: Some(StartView::Photo),
+            window: None,
+            catalog: None,
+            screenshot: None,
+            scroll_test: false,
+        };
+        let mut harness = Harness::builder()
+            .with_step_dt(1.0 / 60.0)
+            .with_size(vec2(1200.0, 800.0))
+            .build_eframe(|cc| App::new(cc, args, None));
+        harness.input_mut().max_texture_side = Some(8192);
+        wait(&mut harness, "Photo", |a| a.photo.as_ref().is_some_and(|p| p.size.is_some()));
+        harness
+    }
+
+    fn steps(harness: &mut Harness<'_, App>, count: usize) {
+        (0..count).for_each(|_| harness.step());
+    }
+
+    fn command(harness: &mut Harness<'_, App>, modifiers: Modifiers, key: Key) {
+        harness.key_press_modifiers(modifiers, key);
+        harness.step();
+        harness.step();
+    }
+
+    /// Edit, close, reopen, export.
+    #[test]
+    fn edits_survive_a_restart() {
+        let dir = std::env::temp_dir().join(format!("lrc-restart-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["a.jpg", "b.jpg"] {
+            image::RgbImage::from_pixel(600, 400, image::Rgb([120, 90, 60])).save(dir.join(name)).unwrap();
+        }
+        let original = std::fs::read(dir.join("a.jpg")).unwrap();
+
+        let mut harness = start(&dir);
+        for exposure in [0.5, 1.0, 1.5] {
+            harness.state_mut().edit.exposure = exposure;
+            harness.state_mut().edited(true);
+            harness.step();
+        }
+        command(&mut harness, Modifiers::COMMAND, Key::Z);
+        assert_eq!(harness.state().edit.exposure, 1.0);
+        command(&mut harness, Modifiers::COMMAND | Modifiers::SHIFT, Key::Z);
+        assert_eq!(harness.state().edit.exposure, 1.5);
+        command(&mut harness, Modifiers::COMMAND, Key::Z);
+        press(&mut harness, Key::Num4);
+        press(&mut harness, Key::P);
+
+        // Cropping: cancel first, then apply.
+        for (key, kept) in [(Key::Escape, false), (Key::Enter, true)] {
+            press(&mut harness, Key::C);
+            assert!(harness.state().crop.is_some());
+            wait(&mut harness, "picture for cropping", |a| a.photo.as_ref().unwrap().size.is_some());
+            harness.state_mut().crop.as_mut().unwrap().set_aspect(2, vec2(600.0, 400.0));
+            press(&mut harness, key);
+            assert!(harness.state().crop.is_none());
+            assert_eq!(harness.state().edit.crop.rect.is_some(), kept);
+            let size = if kept { [400, 400] } else { [600, 400] };
+            wait(&mut harness, "new size", |a| a.photo.as_ref().unwrap().size == Some(size));
+        }
+        // Close immediately without waiting for the save delay.
+        let edit = harness.state().edit.clone();
+        drop(harness);
+        assert!(dir.join("a.jpg.xmp").exists());
+        assert!(!dir.join("b.jpg.xmp").exists(), "only viewed, not edited");
+
+        let mut harness = start(&dir);
+        assert_eq!(harness.state().edit, edit);
+        let record = harness.state().record();
+        assert_eq!((record.rating, record.flag), (4, Flag::Pick));
+        assert_eq!(harness.state().photo.as_ref().unwrap().size, Some([400, 400]));
+
+        // One photo further everything is unedited, going back restores it.
+        press(&mut harness, Key::ArrowRight);
+        assert_eq!(harness.state().edit, EditState::default());
+        press(&mut harness, Key::ArrowLeft);
+        assert_eq!(harness.state().edit, edit);
+
+        let format = lrc_export::Format::Jpeg { quality: 90 };
+        let app = harness.state_mut();
+        let cancel = app.export.begin(1);
+        app.saver.send(Task::Export {
+            photo: dir.join("a.jpg"),
+            record: Box::new(Record { edit, ..Default::default() }),
+            options: lrc_export::Options { format, max_edge: Some(200) },
+            folder: dir.join("Export"),
+            engine: Engine::cpu(),
+            cancel,
+        });
+        wait(&mut harness, "Export", |a| a.export.progress().is_none());
+        assert!(!harness.state().notice.as_ref().unwrap().1, "{:?}", harness.state().notice);
+        assert_eq!(image::image_dimensions(dir.join("Export/a.jpg")).unwrap(), (200, 200));
+        drop(harness);
+
+        // A broken file locks editing instead of being overwritten.
+        std::fs::write(dir.join("a.jpg.xmp"), "<broken").unwrap();
+        let mut harness = start(&dir);
+        assert!(harness.state().locked().is_some());
+        press(&mut harness, Key::Num1);
+        drop(harness);
+        assert_eq!(std::fs::read_to_string(dir.join("a.jpg.xmp")).unwrap(), "<broken");
+        assert_eq!(std::fs::read(dir.join("a.jpg")).unwrap(), original);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn side_panel_keeps_its_width() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["a.jpg", "b.jpg"] {
+            image::RgbImage::new(60, 40).save(dir.path().join(name)).unwrap();
+        }
+        let mut harness = start(dir.path());
+        press(&mut harness, Key::G);
+        steps(&mut harness, 30);
+        let edge = harness.state().side_width;
+        let at = |x: f32| egui::pos2(edge + x, 500.0);
+        mouse(&mut harness, at(-0.5), None);
+        mouse(&mut harness, at(-0.5), Some(true));
+        for x in [20.0, 60.0, 90.0] {
+            mouse(&mut harness, at(x), None);
+        }
+        mouse(&mut harness, at(90.0), Some(false));
+        steps(&mut harness, 10);
+        let wide = harness.state().side_width;
+        assert!(wide > edge + 80.0, "{edge} {wide}");
+        for open in [false, true] {
+            harness.state_mut().folders_open = open;
+            steps(&mut harness, 60);
+        }
+        assert_eq!(harness.state().side_width, wide);
+        assert_eq!(harness.state().session().side_width, wide);
+    }
+
+    /// Undo, comparing and automatic values are in the bar above the photo and in the panel.
+    #[test]
+    fn comparing_and_automatic_values() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::from_fn(600, 400, |x, _| image::Rgb([(x / 12) as u8 + 5; 3]))
+            .save(dir.path().join("a.jpg"))
+            .unwrap();
+        let mut harness = start(dir.path());
+        wait(&mut harness, "photo", |a| a.fit.shown.is_some());
+        steps(&mut harness, 10);
+
+        // Dark photo: brighter, and one step back undoes everything.
+        harness.get_by_label("Automatic").click();
+        wait(&mut harness, "automatic light", |a| a.edit.exposure > 0.3);
+        steps(&mut harness, 5);
+        let found = harness.state().edit.clone();
+        harness.get_by_label("Undo (Ctrl + Z)").click();
+        steps(&mut harness, 5);
+        assert_eq!(harness.state().edit, EditState::default());
+        harness.get_by_label("Redo (Ctrl + Shift + Z)").click();
+        steps(&mut harness, 5);
+        assert_eq!(harness.state().edit, found);
+
+        // A long name in the list of white balances must not make the panel wider.
+        let right = |harness: &Harness<'_, App>, label: &str| harness.get_by_label(label).rect().right();
+        harness.state_mut().edit.white_balance = Some(lrc_core::WhiteBalance { kelvin: 3160.0, tint: -2.0 });
+        steps(&mut harness, 5);
+        assert_eq!(right(&harness, "Temperature"), right(&harness, "Exposure"));
+        assert!(right(&harness, "White balance") < right(&harness, "Exposure"));
+
+        for (button, mode) in [
+            ("Before and after side by side", Compare::SideBySide),
+            ("Before above after", Compare::Stacked),
+            ("Before and after with a slider", Compare::Slider),
+        ] {
+            harness.get_by_label(button).click();
+            wait(&mut harness, "second picture", |a| a.before_fit.shown.is_some());
+            assert_eq!(harness.state().compare, mode);
+        }
+        // Drag the divider, the photo itself does not move or zoom.
+        steps(&mut harness, 5);
+        let middle = egui::pos2(harness.ctx.content_rect().center().x, 400.0);
+        let edge = harness.get_by_label("Automatic").rect().left() - 16.0;
+        let center = egui::pos2((harness.state().side_width + edge) / 2.0, middle.y);
+        mouse(&mut harness, center, None);
+        mouse(&mut harness, center, Some(true));
+        mouse(&mut harness, center + vec2(-60.0, 0.0), None);
+        mouse(&mut harness, center + vec2(-120.0, 0.0), None);
+        mouse(&mut harness, center + vec2(-120.0, 0.0), Some(false));
+        let state = harness.state();
+        assert!(state.divider < 0.4 && state.zoom.is_fit(), "{}", state.divider);
+
+        // V switches the last comparison off and on again.
+        press(&mut harness, Key::V);
+        assert_eq!(harness.state().compare, Compare::Off);
+        press(&mut harness, Key::V);
+        assert_eq!(harness.state().compare, Compare::Slider);
+    }
+
+    /// The first title stays in place when switching between the tools.
+    #[test]
+    fn titles_have_the_same_height() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::new(600, 400).save(dir.path().join("a.jpg")).unwrap();
+        let mut harness = start(dir.path());
+        wait(&mut harness, "photo", |a| a.fit.shown.is_some());
+        let mut tops = Vec::new();
+        for (tab, title) in [(Tab::Masks, "New mask"), (Tab::Heal, "Heal")] {
+            harness.state_mut().tab = tab;
+            steps(&mut harness, 5);
+            // "Heal" is also the name of a button further down.
+            let all = harness.get_all_by_label(title).map(|n| n.rect().top());
+            tops.push(all.fold(f32::MAX, f32::min));
+        }
+        press(&mut harness, Key::C);
+        wait(&mut harness, "crop", |a| a.photo.as_ref().is_some_and(|p| p.size.is_some()));
+        steps(&mut harness, 5);
+        tops.push(harness.get_all_by_label("Crop").map(|n| n.rect().top()).fold(f32::MAX, f32::min));
+        assert!(tops.iter().all(|t| (t - tops[0]).abs() < 0.5), "{tops:?}");
+    }
+
+    /// Panels, sorting and expanded sections are the same after the next start.
+    #[test]
+    fn interface_state_is_remembered() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::new(60, 40).save(dir.path().join("a.jpg")).unwrap();
+        let mut harness = start(dir.path());
+        let app = harness.state_mut();
+        (app.folders_open, app.tab, app.grid.cell) = (false, Tab::Edit, 300.0);
+        (app.filter.sort, app.filter.descending, app.histogram_channel) =
+            (crate::filter::Sort::Name, true, 4);
+        press(&mut harness, Key::D);
+        steps(&mut harness, 5);
+        assert!(harness.query_by_label("Exposure").is_some());
+        harness.get_by_label("Light").click_accesskit();
+        steps(&mut harness, 60);
+        assert!(harness.query_by_label("Exposure").is_none());
+        // The second button has its own sections, and a closed tool leads back there.
+        assert!(harness.query_by_label("Tone curve").is_none());
+        harness.get_by_label("Curves and colors (K)").click_accesskit();
+        steps(&mut harness, 5);
+        for section in ["Tone curve", "Color mixer", "Color grading", "History"] {
+            assert!(harness.query_by_label(section).is_some(), "{section}");
+        }
+        assert!(harness.query_by_label("Light").is_none());
+        for open in [true, false] {
+            harness.get_by_label("Healing (H)").click_accesskit();
+            steps(&mut harness, 5);
+            assert_eq!(harness.state().tab == Tab::Heal, open);
+            assert_eq!(harness.query_by_label("Color mixer").is_none(), open);
+        }
+        assert!(harness.state().tab == Tab::Colors);
+        let mut session = harness.state().session();
+        session.side_width = 317.0;
+        drop(harness);
+
+        let mut harness = start(dir.path());
+        assert_ne!(harness.state().session(), session);
+        let ctx = harness.ctx.clone();
+        // As in a new program, where nothing has been drawn yet.
+        ctx.memory_mut(|m| *m = egui::Memory::default());
+        harness.state_mut().apply_session(session.clone(), &ctx);
+        press(&mut harness, Key::D);
+        steps(&mut harness, 60);
+        assert_eq!(harness.state().session(), session);
+        press(&mut harness, Key::E);
+        steps(&mut harness, 60);
+        assert!(harness.query_by_label("Light").is_some() && harness.query_by_label("Exposure").is_none());
+    }
+
+    #[test]
+    fn menu_leads_to_help_and_about() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::new(60, 40).save(dir.path().join("a.jpg")).unwrap();
+        let mut harness = start(dir.path());
+        assert!(SHORTCUTS.iter().any(|(keys, _)| *keys == "E"));
+        for (entry, content) in [("Help", "Back to the library"), ("About the program", lrc_core::COPYRIGHT)]
+        {
+            harness.get_by_label("Menu").click();
+            steps(&mut harness, 5);
+            harness.get_by_label_contains(entry).click();
+            steps(&mut harness, 5);
+            assert!(harness.query_by_label(content).is_some(), "{entry}");
+            harness.state_mut().help_open = false;
+            steps(&mut harness, 20);
+        }
+        press(&mut harness, Key::Escape);
+        assert!(!harness.state().about.open);
+        command(&mut harness, Modifiers::COMMAND, Key::Comma);
+        assert!(harness.state().settings_open);
+    }
+
+    #[test]
+    fn last_folder_opens_again_if_it_exists() {
+        let dir = tempfile::tempdir().unwrap();
+        let (first, second) = (dir.path().join("first"), dir.path().join("second"));
+        for folder in [&first, &second] {
+            std::fs::create_dir(folder).unwrap();
+            image::RgbImage::new(60, 40).save(folder.join("a.jpg")).unwrap();
+        }
+        let mut harness = start(&first);
+        assert_eq!(harness.state().last_folder.as_ref(), Some(&first));
+        let ctx = harness.ctx.clone();
+        let opened = |app: &App| app.folder.as_ref().map(|f| f.path.clone());
+
+        harness.state_mut().last_folder = Some(second.clone());
+        harness.state_mut().reopen_last_folder(&ctx);
+        wait(&mut harness, "last folder", |a| opened(a).as_ref() == Some(&second));
+
+        // The drive is not there: no error, and it is tried again next time.
+        let gone = dir.path().join("gone");
+        harness.state_mut().last_folder = Some(gone.clone());
+        harness.state_mut().reopen_last_folder(&ctx);
+        wait(&mut harness, "answer", |a| a.reopening.is_none());
+        assert!(!harness.state().loading && harness.state().folder_error.is_none());
+        assert_eq!(harness.state().last_folder, Some(gone));
+        assert_eq!(opened(harness.state()), Some(second));
+
+        // Whoever opens something else in the meantime gets that.
+        harness.state_mut().reopen_last_folder(&ctx);
+        harness.state_mut().open_path(&ctx, first.clone());
+        wait(&mut harness, "chosen folder", |a| opened(a).as_ref() == Some(&first));
+    }
+
+    /// One look for many photos, with presets, transferring and snapshots.
+    /// A click on a flag must not touch the stars of the selected photos, and the other way round.
+    #[test]
+    fn stars_and_flags_are_independent() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["a.jpg", "b.jpg"] {
+            image::RgbImage::new(60, 40).save(dir.path().join(name)).unwrap();
+        }
+        let mut harness = start(dir.path());
+        let known = |app: &App| -> Vec<(u8, Flag)> {
+            let known = |r: &Saved| match r {
+                Saved::Known(r) => (r.rating, r.flag),
+                _ => (0, Flag::None),
+            };
+            app.records.iter().map(known).collect()
+        };
+        press(&mut harness, Key::Num4);
+        // While developing the buttons are with the information, the keys work everywhere.
+        assert!(harness.state().view == View::Photo && harness.query_by_label("Pick (P)").is_none());
+        press(&mut harness, Key::I);
+        steps(&mut harness, 5);
+        assert!(harness.query_by_label("Pick (P)").is_some());
+        assert_eq!(known(harness.state())[0].0, 4);
+        press(&mut harness, Key::G);
+        harness.state_mut().marked = [0, 1].into();
+        (0..20).for_each(|_| harness.step());
+        let place = harness.get_by_label("Pick (P)").rect().center();
+        click(&mut harness, place);
+        harness.step();
+        assert_eq!(known(harness.state()), [(4, Flag::Pick), (0, Flag::Pick)]);
+    }
+
+    #[test]
+    fn looks_are_shared_between_photos() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["a.jpg", "b.jpg", "c.jpg", "d.jpg"] {
+            let path = dir.path().join(name);
+            image::RgbImage::from_pixel(600, 400, image::Rgb([120, 90, 60])).save(path).unwrap();
+        }
+        let edits = |harness: &Harness<'_, App>| -> Vec<EditState> {
+            harness.state().records.iter().map(saved_edit).collect()
+        };
+        let choose = Modifiers::COMMAND | Modifiers::SHIFT;
+        let mut harness = start(dir.path());
+        let collection = Collection::new(Some(dir.path().join("presets")));
+        harness.state_mut().looks = Looks::new(collection.clone());
+
+        // Hovering only previews, clicking applies.
+        for open in [false, true] {
+            command(&mut harness, Modifiers::SHIFT, Key::P);
+            assert_eq!(harness.state().presets_open, open);
+        }
+        for _ in 0..30 {
+            harness.step();
+        }
+        let place = harness.get_by_label("Vivid").rect().center();
+        mouse(&mut harness, place, None);
+        harness.step();
+        assert_eq!(harness.state().looks.preview.as_ref().map(|e| e.contrast), Some(20.0));
+        assert_eq!(harness.state().edit, EditState::default());
+        mouse(&mut harness, egui::pos2(300.0, 300.0), None);
+        harness.step();
+        assert_eq!(harness.state().looks.preview, None);
+        click(&mut harness, place);
+        assert_eq!(harness.state().edit.contrast, 20.0);
+        command(&mut harness, Modifiers::COMMAND, Key::Z);
+        assert_eq!(harness.state().edit, EditState::default());
+        command(&mut harness, choose, Key::Z);
+
+        // Take a snapshot, keep editing, return.
+        harness.get_by_label("Take snapshot").click_accesskit();
+        harness.step();
+        harness.step();
+        let kept = harness.state().edit.clone();
+        harness.state_mut().edit.exposure = 1.0;
+        harness.state_mut().edit.crop.angle = 3.0;
+        harness.state_mut().edited(true);
+        harness.step();
+        harness.get_by_label("Snapshot 1").click_accesskit();
+        harness.step();
+        harness.step();
+        assert_eq!(harness.state().edit, kept);
+        command(&mut harness, Modifiers::COMMAND, Key::Z);
+        assert_eq!(harness.state().edit.exposure, 1.0);
+
+        // The history leads to any step and back again.
+        let before = harness.state().edit.clone();
+        harness.get_by_label("Photo opened").click_accesskit();
+        steps(&mut harness, 2);
+        assert_eq!(harness.state().edit, EditState::default());
+        harness.get_by_label("Several settings").click_accesskit();
+        steps(&mut harness, 2);
+        assert_eq!(harness.state().edit, before);
+        assert!(harness.query_by_label("Preset “Vivid”").is_some());
+
+        // Save an own preset.
+        harness.get_by_label("Save as preset …").click_accesskit();
+        harness.step();
+        harness.step();
+        harness.event(egui::Event::Text("My look".into()));
+        harness.step();
+        harness.get_by_label("Save").click();
+        harness.step();
+        harness.step();
+        assert_eq!(collection.load().len(), 1);
+        assert_eq!(collection.load()[0].edit.exposure, 1.0);
+
+        // Transfer everything except the crop to two other photos.
+        command(&mut harness, choose, Key::C);
+        harness.get_by_label("Copy").click();
+        harness.step();
+        harness.step();
+        press(&mut harness, Key::G);
+        harness.state_mut().mark(1, Pick::Single);
+        harness.state_mut().mark(2, Pick::Toggle);
+        harness.step();
+        command(&mut harness, choose, Key::V);
+        let all = edits(&harness);
+        for i in [1, 2] {
+            assert_eq!((all[i].exposure, all[i].contrast, all[i].crop.angle), (1.0, 20.0, 0.0));
+        }
+        assert_eq!(all[3], EditState::default());
+
+        // The bar above the grid resets both, undoing brings back only what was not edited since.
+        harness.get_by_label("Reset edits").click();
+        steps(&mut harness, 2);
+        assert!(edits(&harness)[1..].iter().all(|e| *e == EditState::default()));
+        command(&mut harness, Modifiers::COMMAND, Key::Z);
+        assert_eq!(edits(&harness)[1..3], all[1..3]);
+        harness.get_by_label("Reset edits").click();
+        steps(&mut harness, 2);
+        harness.state_mut().change_and_save(1, &|r| r.edit.contrast = -5.0);
+        command(&mut harness, Modifiers::COMMAND, Key::Z);
+        assert_eq!((edits(&harness)[1].contrast, &edits(&harness)[2]), (-5.0, &all[2]));
+
+        // Rotating works for all selected photos and can be undone. Four turns are none.
+        press(&mut harness, Key::R);
+        assert!(edits(&harness)[1..3].iter().all(|e| e.crop.turns == 1));
+        harness.get_by_label("Rotate left (Shift + R)").click();
+        steps(&mut harness, 2);
+        harness.get_by_label("Rotate left (Shift + R)").click();
+        steps(&mut harness, 2);
+        assert!(edits(&harness)[1..3].iter().all(|e| e.crop.turns == 3));
+        command(&mut harness, Modifiers::COMMAND, Key::Z);
+        assert!(edits(&harness)[1..3].iter().all(|e| e.crop.turns == 0));
+
+        // Histogram, warning and capture data of the selected photo.
+        steps(&mut harness, 3);
+        wait(&mut harness, "histogram", |a| a.thumbs.histogram(a.selected).is_some());
+        assert!(harness.query_by_label("Image and file").is_some());
+        press(&mut harness, Key::J);
+        assert!(harness.state().clipping.shadows && harness.state().clipping.highlights);
+        press(&mut harness, Key::J);
+        assert_eq!(harness.state().clipping, Clipping::default());
+
+        // The photo open in the background must not bring back its old state.
+        harness.state_mut().mark(0, Pick::Single);
+        harness.state_mut().act(browser::Action::ResetEdit);
+        press(&mut harness, Key::D);
+        assert_eq!(harness.state().edit, EditState::default());
+        press(&mut harness, Key::Num2);
+        drop(harness);
+
+        let stored =
+            |name: &str| lrc_sidecar::Store::new(None).load(&dir.path().join(name)).unwrap().unwrap();
+        let first = stored("a.jpg");
+        assert_eq!((first.edit, first.rating), (EditState::default(), 2));
+        assert_eq!((first.snapshots.len(), &first.snapshots[0].edit), (1, &kept));
+        assert_eq!(stored("c.jpg").edit.exposure, 1.0);
+        assert!(!dir.path().join("d.jpg.xmp").exists());
+    }
+
+    /// Paint and drag masks, remove spots, and everything is kept.
+    #[test]
+    fn masks_and_repairs_work_with_the_mouse() {
+        use egui_kittest::kittest::Queryable;
+        use lrc_core::Shape;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::from_fn(900, 600, |x, y| {
+            let far = (x as f32 - 450.0).hypot(y as f32 - 300.0);
+            image::Rgb(if far < 8.0 { [10, 10, 10] } else { [120, 100, 80] })
+        })
+        .save(dir.path().join("a.jpg"))
+        .unwrap();
+        let mut harness = start(dir.path());
+        let drag = |harness: &mut Harness<'_, App>, points: &[[f32; 2]]| {
+            let at = |p: &[f32; 2]| egui::pos2(p[0], p[1]);
+            mouse(harness, at(&points[0]), None);
+            mouse(harness, at(&points[0]), Some(true));
+            points[1..].iter().for_each(|p| mouse(harness, at(p), None));
+            mouse(harness, at(&points[points.len() - 1]), Some(false));
+        };
+
+        // Brush: two strokes, one of them undone.
+        press(&mut harness, Key::M);
+        assert!(harness.state().tab == Tab::Masks);
+        steps(&mut harness, 30);
+        harness.get_by_label("Brush").click();
+        steps(&mut harness, 2);
+        assert_eq!(harness.state().shown_mask(), Some(0));
+        drag(&mut harness, &[[250.0, 250.0], [300.0, 260.0], [380.0, 300.0]]);
+        drag(&mut harness, &[[300.0, 400.0], [360.0, 400.0]]);
+        let strokes = |a: &App| match &a.edit.masks[0].parts[0].shape {
+            Shape::Brush { strokes } => strokes.clone(),
+            _ => panic!("brush expected"),
+        };
+        assert_eq!(strokes(harness.state()).len(), 2);
+        assert!(strokes(harness.state())[0].points.len() >= 3);
+        assert!(harness.state().zoom.is_fit(), "painting must not zoom");
+        command(&mut harness, Modifiers::COMMAND, Key::Z);
+        assert_eq!(strokes(harness.state()).len(), 1);
+
+        // Like layers: hide with the eye, delete with the trash can.
+        wait(&mut harness, "mask preview", |a| a.tools.previews.len() == 1);
+        harness.get_by_label("Hide Brush 1").click();
+        steps(&mut harness, 2);
+        assert!(!harness.state().edit.masks[0].enabled);
+        harness.get_by_label("Show Brush 1").click();
+        steps(&mut harness, 2);
+        assert!(harness.state().edit.masks[0].enabled);
+        harness.get_by_label("Delete Brush 1").click();
+        steps(&mut harness, 2);
+        assert!(harness.state().edit.masks.is_empty() && harness.state().tools.mask.is_none());
+        command(&mut harness, Modifiers::COMMAND, Key::Z);
+        assert_eq!(strokes(harness.state()).len(), 1);
+        harness.get_by_label("Brush 1").click();
+        steps(&mut harness, 2);
+        assert_eq!(harness.state().tools.mask, Some(0));
+
+        // Moving a slider of the mask hides the red area.
+        harness.state_mut().edit.masks[0].adjust.exposure = 1.0;
+        harness.state_mut().edited(true);
+        press(&mut harness, Key::O);
+        assert_eq!(harness.state().shown_mask(), None);
+
+        // Second mask: drag out a gradient, then move its end.
+        harness.get_by_label("Linear gradient").click();
+        steps(&mut harness, 2);
+        assert!(harness.state().tools.placing.is_some());
+        drag(&mut harness, &[[300.0, 200.0], [300.0, 260.0], [300.0, 350.0]]);
+        let line = |a: &App| match a.edit.masks[1].parts[0].shape {
+            Shape::Linear { from, to } => [from, to],
+            _ => panic!("gradient expected"),
+        };
+        let [from, to] = line(harness.state());
+        assert!(to[1] > from[1] + 0.1 && (to[0] - from[0]).abs() < 0.01, "{from:?} {to:?}");
+        drag(&mut harness, &[[300.0, 350.0], [330.0, 380.0], [400.0, 400.0]]);
+        let [same, moved] = line(harness.state());
+        assert!(same == from && moved[0] > to[0] + 0.05, "{moved:?}");
+
+        // Esc clears the selection first, then a click zooms again.
+        press(&mut harness, Key::Escape);
+        assert!(harness.state().view == View::Photo && harness.state().tools.mask.is_none());
+
+        // Click the spot in the middle of the picture, the program finds the source.
+        press(&mut harness, Key::H);
+        steps(&mut harness, 30);
+        let size = harness.state().photo.as_ref().unwrap().size;
+        assert_eq!(size, Some([900, 600]));
+        let geometry = harness.state().photo.as_ref().unwrap().geometry.clone().unwrap();
+        let spot = lrc_core::Spot {
+            points: vec![geometry.to_sensor([0.5, 0.5])],
+            radius: 0.02,
+            ..harness.state().tools.heal.clone()
+        };
+        harness.state().worker.send(Command::PlaceSpot(spot));
+        wait(&mut harness, "source", |a| a.edit.spots.len() == 1);
+        assert_ne!(harness.state().edit.spots[0].offset, [0.0; 2]);
+        click(&mut harness, egui::pos2(250.0, 250.0));
+        wait(&mut harness, "second repair", |a| a.edit.spots.len() == 2);
+        assert_eq!(harness.state().tools.spot, Some(1));
+        press(&mut harness, Key::Delete);
+        assert_eq!(harness.state().edit.spots.len(), 1);
+
+        let edit = harness.state().edit.clone();
+        drop(harness);
+        let mut harness = start(dir.path());
+        assert_eq!(harness.state().edit, edit);
+        assert_eq!(harness.state().tools.mask, None);
+        // Not transferred to another photo unless chosen explicitly.
+        let copied = EditState::default().with(&edit, lrc_core::Parts::default());
+        assert!(copied.masks.is_empty() && copied.spots.is_empty());
+        press(&mut harness, Key::G);
+    }
+
+    /// Import, organize, find, export together.
+    #[test]
+    fn catalog_from_import_to_batch_export() {
+        use egui_kittest::kittest::Queryable;
+        use lrc_catalog::import::Job;
+
+        let dir = tempfile::tempdir().unwrap();
+        let photos = dir.path().join("shoot");
+        std::fs::create_dir_all(photos.join("tag 2")).unwrap();
+        for (i, name) in ["a.jpg", "b.jpg", "c.jpg", "tag 2/d.jpg"].iter().enumerate() {
+            let color = image::Rgb([40 * i as u8 + 50, 90, 60]);
+            image::RgbImage::from_pixel(300, 200, color).save(photos.join(name)).unwrap();
+        }
+        let open = || {
+            let args = Args {
+                path: None,
+                backend: Backend::Cpu,
+                view: None,
+                window: None,
+                catalog: Some(dir.path().join("catalog.sqlite")),
+                screenshot: None,
+                scroll_test: false,
+            };
+            let mut harness = Harness::builder()
+                .with_step_dt(1.0 / 60.0)
+                .with_size(vec2(1300.0, 800.0))
+                .build_eframe(|cc| App::new(cc, args, None));
+            harness.input_mut().max_texture_side = Some(8192);
+            harness
+        };
+        let mut harness = open();
+        harness.state_mut().manage.import_shows_catalog = true;
+        harness.state_mut().ask(Ask::Import(Job { source: photos.clone(), recursive: true, copy: None }));
+        wait(&mut harness, "Import", |a| a.photos().len() == 4 && a.scope() == Some(Scope::All));
+        let name = |a: &App, i: usize| a.photos()[i].name.clone();
+
+        // Select two photos, rate them and add keywords together.
+        let find = |a: &App, wanted: &str| a.photos().iter().position(|p| p.name == wanted).unwrap();
+        let (a, c) = (find(harness.state(), "a.jpg"), find(harness.state(), "c.jpg"));
+        harness.state_mut().mark(a, Pick::Single);
+        harness.state_mut().mark(c, Pick::Toggle);
+        press(&mut harness, Key::Num5);
+        harness.state_mut().change_targets(|r| r.add_keyword("Tournament"));
+        harness.state_mut().act(browser::Action::Export);
+        harness.state_mut().export.open = false;
+        let ids = harness.state().target_ids();
+        assert_eq!(ids.len(), 2);
+        harness.state_mut().ask(Ask::CreateAlbum { name: "Best".into(), photos: ids });
+        wait(&mut harness, "album", |a| a.manage.overview.albums.iter().any(|b| b.photos == 2));
+        wait(&mut harness, "keyword", |a| a.manage.overview.keywords == ["Tournament"]);
+        assert!(photos.join("a.jpg.xmp").exists() && !photos.join("b.jpg.xmp").exists());
+
+        // Search and filter hide photos, navigation stays within the rest.
+        harness.state_mut().filter.text = "tourn".into();
+        harness.state_mut().filter_changed = true;
+        harness.step();
+        assert_eq!(harness.state().shown.len(), 2);
+        press(&mut harness, Key::End);
+        press(&mut harness, Key::ArrowRight);
+        let state = harness.state();
+        assert!(["a.jpg", "c.jpg"].contains(&name(state, state.selected).as_str()));
+        drop(harness);
+
+        // Restart: the catalog opens by itself. A photo was edited directly in its folder in the
+        // meantime, which must show up.
+        let store = Store::new(None);
+        let mut record = store.load(&photos.join("b.jpg")).unwrap().unwrap_or_default();
+        record.edit.exposure = 1.0;
+        record.rating = 2;
+        store.save(&photos.join("b.jpg"), &record).unwrap();
+        let mut harness = open();
+        wait(&mut harness, "catalog after restart", |a| a.photos().len() == 4);
+        wait(&mut harness, "sync", |a| {
+            let b = find(a, "b.jpg");
+            matches!(&a.records[b], Saved::Known(r) if r.edit.exposure == 1.0 && r.rating == 2)
+        });
+        let album = harness.state().manage.overview.albums[0].id;
+
+        // Esc leads back to the library, also after the older versions of a photo were read.
+        harness.state_mut().tab = Tab::Info;
+        press(&mut harness, Key::D);
+        steps(&mut harness, 30);
+        assert!(harness.state().view == View::Photo);
+        press(&mut harness, Key::Escape);
+        assert!(harness.state().view == View::Grid);
+
+        // Drag a photo onto the album. Esc in between cancels, an unselected photo goes alone.
+        let drag = |harness: &mut Harness<'_, App>, cancel: bool| {
+            let photo = egui::accesskit::Role::Button;
+            let from = harness.get_by_role_and_label(photo, "b.jpg").rect().center();
+            let to = harness.get_by_label_contains("Best").rect().center();
+            mouse(harness, from, None);
+            mouse(harness, from, Some(true));
+            for step in [0.1, 0.5, 1.0, 1.0] {
+                mouse(harness, from + (to - from) * step, None);
+            }
+            assert!(egui::DragAndDrop::has_any_payload(&harness.ctx));
+            if cancel {
+                press(harness, Key::Escape);
+            }
+            mouse(harness, to, Some(false));
+            steps(harness, 5);
+        };
+        steps(&mut harness, 10);
+        harness.state_mut().notice = None;
+        drag(&mut harness, true);
+        assert_eq!(harness.state().notice, None);
+        drag(&mut harness, false);
+        assert_eq!(harness.state().notice.as_ref().unwrap().0, "1 photo added to “Best”");
+        wait(&mut harness, "dropped photo", |a| a.manage.overview.albums[0].photos == 3);
+        let photos_back = harness.state().target_ids();
+        assert_eq!(harness.state().targets(), [find(harness.state(), "b.jpg")]);
+        harness.state_mut().ask(Ask::RemoveFromAlbum { album, photos: photos_back });
+        wait(&mut harness, "photo removed from album", |a| a.manage.overview.albums[0].photos == 2);
+
+        harness.state_mut().load_scope(Scope::Album(album));
+        wait(&mut harness, "album", |a| a.scope() == Some(Scope::Album(album)));
+        assert_eq!(harness.state().photos().len(), 2);
+
+        // Select all and export.
+        command(&mut harness, Modifiers::COMMAND, Key::A);
+        assert_eq!(harness.state().targets().len(), 2);
+        let target = dir.path().join("Export");
+        let app = harness.state_mut();
+        let cancel = app.export.begin(2);
+        for index in app.targets() {
+            app.saver.send(Task::Export {
+                photo: app.photos()[index].path.clone(),
+                record: Box::default(),
+                options: lrc_export::Options {
+                    format: lrc_export::Format::Jpeg { quality: 80 },
+                    max_edge: None,
+                },
+                folder: target.clone(),
+                engine: Engine::cpu(),
+                cancel: cancel.clone(),
+            });
+        }
+        wait(&mut harness, "batch export", |a| a.export.progress().is_none());
+        assert_eq!(std::fs::read_dir(&target).unwrap().count(), 2);
+        assert!(harness.state().notice.as_ref().unwrap().0.starts_with("2 photos exported"));
+
+        // Removing from the catalog leaves the files alone.
+        let ids = harness.state().target_ids();
+        harness.state_mut().ask(Ask::Remove(ids));
+        wait(&mut harness, "Remove", |a| a.manage.overview.total == 2 && a.photos().is_empty());
+        assert!(photos.join("a.jpg").exists() && photos.join("a.jpg.xmp").exists());
+
+        // Whole folders with a right click, Esc keeps them.
+        let folder =
+            |a: &App, name: &str| a.manage.overview.folders.iter().any(|(f, _)| f.path.ends_with(name));
+        let choose = |harness: &mut Harness<'_, App>, name: &str, entry: &str| {
+            harness.get_by_label_contains(name).click_secondary();
+            steps(harness, 5);
+            harness.get_by_label(entry).click();
+            steps(harness, 5);
+        };
+        choose(&mut harness, "tag 2", "Remove from catalog …");
+        assert!(harness.state().manage.is_asking());
+        press(&mut harness, Key::Escape);
+        assert!(!harness.state().manage.is_asking() && folder(harness.state(), "tag 2"));
+        choose(&mut harness, "tag 2", "Remove from catalog …");
+        harness.get_by_label("Remove").click();
+        wait(&mut harness, "folder removed", |a| !folder(a, "tag 2"));
+        assert!(photos.join("tag 2/d.jpg").exists());
+
+        std::fs::remove_file(photos.join("b.jpg")).unwrap();
+        harness.state_mut().ask(Ask::Sync);
+        wait(&mut harness, "missing photo", |a| a.manage.overview.folders[0].0.missing == 1);
+        choose(&mut harness, "shoot", "Remove missing photos …");
+        harness.get_by_label("Remove").click();
+        wait(&mut harness, "empty catalog", |a| a.manage.overview.folders.is_empty());
+    }
+
+    #[test]
+    fn keyboard_controls_the_viewer() {
+        let dir = std::env::temp_dir().join(format!("lrc-app-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for i in 0..40u8 {
+            let image = image::RgbImage::from_pixel(3000, 2000, image::Rgb([i * 6, 90, 120]));
+            image.save(dir.join(format!("bild{i}.jpg"))).unwrap();
+        }
+        let args = Args {
+            path: Some(dir.clone()),
+            backend: Backend::Cpu,
+            view: None,
+            window: None,
+            catalog: None,
+            screenshot: None,
+            scroll_test: false,
+        };
+        let mut harness = Harness::builder()
+            .with_step_dt(1.0 / 60.0)
+            .with_size(vec2(1200.0, 800.0))
+            .build_eframe(|cc| App::new(cc, args, None));
+        // Like real graphics cards. The test environment assumes 2048 otherwise.
+        harness.input_mut().max_texture_side = Some(8192);
+        wait(&mut harness, "Folders", |a| a.folder.is_some());
+        assert_eq!(harness.state().photos().len(), 40);
+        assert_eq!(harness.state().photos()[10].name, "bild10.jpg");
+
+        // Grid: sideways, one row down, to the end and back.
+        press(&mut harness, Key::ArrowRight);
+        assert_eq!(harness.state().selected, 1);
+        let columns = harness.state().grid.columns;
+        assert!(columns > 1);
+        press(&mut harness, Key::ArrowDown);
+        assert_eq!(harness.state().selected, 1 + columns);
+        press(&mut harness, Key::End);
+        assert_eq!(harness.state().selected, 39);
+        wait(&mut harness, "thumbnails at the end", |a| a.thumbs.idle());
+        press(&mut harness, Key::Home);
+        assert_eq!(harness.state().selected, 0);
+
+        // Single view, zoom to 100 % and browse with the same region.
+        press(&mut harness, Key::Enter);
+        assert!(harness.state().view == View::Photo);
+        wait(&mut harness, "Photo", |a| a.fit.shown.is_some() && a.photo.as_ref().unwrap().size.is_some());
+        press(&mut harness, Key::Space);
+        wait(&mut harness, "region", |a| a.detail.shown.is_some());
+        press(&mut harness, Key::ArrowRight);
+        assert_eq!(harness.state().selected, 1);
+        assert!(!harness.state().zoom.is_fit());
+        wait(&mut harness, "region of the next photo", |a| a.detail.shown.is_some());
+        press(&mut harness, Key::Z);
+        assert!(harness.state().zoom.is_fit());
+
+        // Mouse: click zooms, dragging moves, click fits again.
+        let middle = egui::pos2(400.0, 350.0);
+        click(&mut harness, middle);
+        assert!(!harness.state().zoom.is_fit());
+        let before = harness.state().zoom;
+        mouse(&mut harness, middle, Some(true));
+        mouse(&mut harness, middle + vec2(-60.0, -40.0), None);
+        mouse(&mut harness, middle + vec2(-120.0, -80.0), None);
+        mouse(&mut harness, middle + vec2(-120.0, -80.0), Some(false));
+        assert!(!harness.state().zoom.is_fit() && harness.state().zoom != before);
+        click(&mut harness, middle);
+        assert!(harness.state().zoom.is_fit());
+
+        // Edits are kept while browsing.
+        harness.state_mut().edit.exposure = 1.0;
+        harness.state_mut().edited(true);
+        let edit = harness.state().edit.clone();
+        press(&mut harness, Key::ArrowRight);
+        assert_eq!(harness.state().edit, EditState::default());
+        press(&mut harness, Key::ArrowLeft);
+        assert_eq!(harness.state().edit, edit);
+
+        // Panel, filmstrip, back to the grid.
+        press(&mut harness, Key::I);
+        assert!(harness.state().tab == Tab::Info && harness.state().panel_open);
+        press(&mut harness, Key::I);
+        assert!(harness.state().tab == Tab::Edit && harness.state().panel_open);
+        press(&mut harness, Key::E);
+        assert!(!harness.state().panel_open);
+        press(&mut harness, Key::F);
+        assert!(!harness.state().filmstrip_open);
+        press(&mut harness, Key::Escape);
+        assert!(harness.state().view == View::Grid);
+        assert_eq!(harness.state().selected, 1);
+
+        // A double click on the first photo opens it.
+        press(&mut harness, Key::Home);
+        for _ in 0..40 {
+            harness.step();
+        }
+        let first = egui::pos2(330.0, 140.0);
+        click(&mut harness, first);
+        click(&mut harness, first);
+        assert!(harness.state().view == View::Photo);
+        assert_eq!(harness.state().selected, 0);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

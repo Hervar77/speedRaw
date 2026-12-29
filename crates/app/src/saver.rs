@@ -1,0 +1,169 @@
+//! Writes sidecars and exports in the background. When quitting, everything started is completed.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::thread::JoinHandle;
+
+use lrc_export::{Format, Options, export, export_dng, free_path};
+use lrc_pipeline::Engine;
+use lrc_sidecar::{Place, Record, Store};
+
+pub enum Task {
+    Save {
+        photo: PathBuf,
+        record: Box<Record>,
+    },
+    /// Answers once everything before it has been saved.
+    Report(Sender<()>),
+    Export {
+        photo: PathBuf,
+        record: Box<Record>,
+        options: Options,
+        folder: PathBuf,
+        engine: Engine,
+        /// Exports that have not started are dropped once this is set.
+        cancel: Arc<AtomicBool>,
+    },
+}
+
+pub enum Done {
+    Saved {
+        photo: PathBuf,
+        record: Box<Record>,
+        result: Result<Place, String>,
+    },
+    /// `Ok(None)`: canceled.
+    Exported(Result<Option<PathBuf>, String>),
+}
+
+pub struct Saver {
+    /// `None` only during `drop`. Sidecars and exports run separately, so that a long export does
+    /// not hold up saving.
+    lanes: Option<[Sender<Task>; 2]>,
+    done: Receiver<Done>,
+    threads: Vec<JoinHandle<()>>,
+}
+
+impl Saver {
+    pub fn start(store: Store, wake: impl Fn() + Send + Clone + 'static) -> Self {
+        let (done_tx, done) = channel();
+        let mut threads = Vec::new();
+        let lanes = ["save", "export"].map(|name| {
+            let (sender, tasks) = channel::<Task>();
+            let (store, done, wake) = (store.clone(), done_tx.clone(), wake.clone());
+            let work = move || {
+                for task in tasks {
+                    if let Some(result) = run(&store, task) {
+                        let _ = done.send(result);
+                        wake();
+                    }
+                }
+            };
+            threads.push(std::thread::Builder::new().name(name.into()).spawn(work).expect("start thread"));
+            sender
+        });
+        Self { lanes: Some(lanes), done, threads }
+    }
+
+    pub fn send(&self, task: Task) {
+        if let Some([save, export]) = &self.lanes {
+            let lane = if matches!(task, Task::Export { .. }) { export } else { save };
+            let _ = lane.send(task);
+        }
+    }
+
+    /// Reports once all sidecars so far have been written.
+    pub fn finished(&self) -> Receiver<()> {
+        let (sender, receiver) = channel();
+        self.send(Task::Report(sender));
+        receiver
+    }
+
+    pub fn poll(&self) -> Option<Done> {
+        self.done.try_recv().ok()
+    }
+}
+
+impl Drop for Saver {
+    fn drop(&mut self) {
+        self.lanes = None;
+        for thread in self.threads.drain(..) {
+            let _ = thread.join();
+        }
+    }
+}
+
+fn run(store: &Store, task: Task) -> Option<Done> {
+    Some(match task {
+        Task::Report(sender) => {
+            let _ = sender.send(());
+            return None;
+        }
+        Task::Save { photo, record } => {
+            let result = store.save(&photo, &record).map_err(|e| e.to_string());
+            Done::Saved { photo, record, result }
+        }
+        Task::Export { photo, record, options, folder, engine, cancel } => {
+            let work = || {
+                if cancel.load(Ordering::Relaxed) {
+                    return Ok(None);
+                }
+                std::fs::create_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
+                let target = free_path(&folder, &photo, options.format);
+                if options.format == Format::Dng {
+                    export_dng(&photo, &target).map_err(|e| e.to_string())?;
+                    store.save(&target, &record).map_err(|e| e.to_string())?;
+                    return Ok(Some(target));
+                }
+                let image = lrc_raw::load(&photo).map_err(|e| e.to_string())?;
+                export(&engine, &image, &record.edit, &options, &target, false).map_err(|e| e.to_string())?;
+                Ok(Some(target))
+            };
+            // One broken photo must not end the export of all others.
+            let work = || {
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
+                    .unwrap_or_else(|_| Err(lrc_i18n::tr("Internal error, a report has been saved").into()))
+            };
+            let name = photo.display();
+            Done::Exported(work().map_err(|e: String| format!("{name}: {e}")))
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::worker::support;
+
+    #[test]
+    fn dng_export_keeps_the_edit_and_other_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let photo = dir.path().join("a.dng");
+        std::fs::write(&photo, support::dng(64, 48, 1, |_, _| [0.2; 3])).unwrap();
+        let picture = dir.path().join("b.jpg");
+        image::RgbImage::new(8, 8).save(&picture).unwrap();
+        let mut record = Record { rating: 4, ..Default::default() };
+        record.edit.exposure = 1.5;
+        let store = Store::new(None);
+        let export = |photo: &PathBuf| {
+            let task = Task::Export {
+                photo: photo.clone(),
+                record: Box::new(record.clone()),
+                options: Options { format: Format::Dng, max_edge: None },
+                folder: dir.path().join("out"),
+                engine: Engine::cpu(),
+                cancel: Arc::default(),
+            };
+            let Some(Done::Exported(result)) = run(&store, task) else { panic!("no answer") };
+            result
+        };
+        assert_eq!(export(&photo).unwrap(), Some(dir.path().join("out/a.dng")));
+        let second = export(&photo).unwrap().unwrap();
+        assert_eq!(second, dir.path().join("out/a-2.dng"));
+        assert_eq!(store.load(&second).unwrap(), Some(record.clone()));
+        assert!(export(&picture).is_err());
+        assert_eq!(std::fs::read_dir(dir.path().join("out")).unwrap().count(), 4, "no leftovers");
+    }
+}

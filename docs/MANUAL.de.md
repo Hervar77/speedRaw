@@ -1,0 +1,119 @@
+# Handbuch
+
+Oben links wechselst du zwischen *Bibliothek* und *Entwickeln*. Im Menü oben rechts findest du die Befehle zum Öffnen und Importieren, Einstellungen, Hilfe und Angaben über das Programm. F1 zeigt alle Tasten. Auf dem Mac gilt Cmd statt Strg. Das Programm startet auf Englisch, Deutsch wählst du dort in den Einstellungen.
+
+## Erste Schritte
+
+- **Ordner öffnen:** links *Ordner öffnen …* anklicken oder einen Ordner ins Fenster ziehen. Du kannst sofort bearbeiten, importiert wird nichts.
+- **Katalog nutzen:** links *Fotos importieren …* anklicken. Fotos bleiben, wo sie sind, oder werden kopiert, zum Beispiel von einer Karte. Jede Kopie wird geprüft, auf der Karte wird nichts gelöscht. Beim Kopieren lassen sich RAW-Fotos in DNG umwandeln. Das ist verlustfrei, und jedes DNG wird mit seinem Original verglichen.
+
+Beides lässt sich mischen. Bearbeitest du ein Foto direkt im Ordner, übernimmt der Katalog die Änderung beim nächsten Start oder mit F5.
+
+## Alben
+
+Ziehe die gewählten Fotos aus der Bibliothek links auf ein Album, oder auf *Neues Album …*, um daraus ein Album zu machen. Die Dateien bleiben, wo sie sind, und ein Foto kann in mehreren Alben sein. Esc bricht das Ziehen ab. Alben gibt es nur im Katalog, Fotos aus einem Ordner musst du also erst importieren.
+
+## Aus dem Katalog entfernen
+
+Rechtsklick auf einen Ordner links:
+
+- **Aus dem Katalog entfernen:** nimmt den Ordner mit allen Fotos aus dem Katalog. Dateien und Bearbeitungen bleiben auf der Platte, nur die Zuordnung zu Alben geht verloren.
+- **Fehlende Fotos entfernen:** für Dateien, die du außerhalb des Programms gelöscht hast. Geht nur, solange der Ordner erreichbar ist.
+- **Ordner wurde verschoben:** nennt dem Katalog den neuen Ort, damit nichts verloren geht.
+
+Ein Ordner verschwindet von selbst, sobald keines seiner Fotos mehr im Katalog ist.
+
+## Finden und bewerten
+
+| Taste | Wirkung |
+|---|---|
+| G, D | Bibliothek, Foto entwickeln |
+| R, Umschalt + R | Nach rechts, links drehen |
+| 0 bis 5 | Sterne |
+| P, X, U | Auswählen, ablehnen, Markierung entfernen |
+| Strg + F | Suche in Name, Ordner, Kamera, Objektiv, Datum und Stichwörtern |
+
+Mehrere Fotos wählst du mit Strg oder Umschalt und Klick. Bewertungen, Stichwörter, Presets und kopierte Einstellungen gelten dann für alle. Ein Rechtsklick zeigt weitere Befehle.
+
+Links findest du auch den **Filter**: Suchfeld, ausgewählte, abgelehnte, bearbeitete oder bewertete Fotos, eine Mindestzahl an Sternen und die Sortierung. Darunter stehen alle **Stichwörter** der geöffneten Fotos. Ein Klick zeigt nur die Fotos mit diesem Stichwort. Die Zahlen sagen, wie viele Fotos es jeweils sind.
+
+Die Leiste über den Fotos in der Bibliothek gilt für alle gewählten Fotos: nach links und rechts drehen, *Preset anwenden*, *Einstellungen kopieren*, *Einstellungen einfügen* und *Bearbeitung zurücksetzen*. Auch das Drehen verändert die Dateien nicht. Der erste Knopf blendet die linke Seite aus. Strg + Z in der Bibliothek nimmt die letzte dieser Änderungen zurück. Fotos, die du inzwischen weiter bearbeitet hast, bleiben dabei unberührt.
+
+## Rechte Seite der Bibliothek
+
+Sie ist immer sichtbar. Beim Entwickeln stehen dieselben Angaben hinter dem Symbol (i).
+
+- **Histogramm:** alle Farben zusammen, eine einzelne oder die Helligkeit (L).
+- **Über- und Unterbelichtung:** Am Mond oder an der Sonne erscheint ein Punkt, wenn Teile des Fotos ganz schwarz oder weiß sind. Ein Klick auf das Symbol markiert diese Stellen blau oder rot, J schaltet beides um.
+- **Aufnahme:** Empfindlichkeit, Blende, Zeit, Belichtungskorrektur, Brennweite, Belichtungsprogramm, Messung, Blitz, Format und Position. Fahre über ein Symbol, um seine Bedeutung zu sehen. Ist der Sensor kleiner als Kleinbild, steht darunter auch der Kleinbildwert, zum Beispiel *9 mm (24 mm Kleinbild)*.
+- **Alles Weitere aus der Datei** folgt in Gruppen: Kamera und Objektiv, Bild und Datei, Beschreibung und Rechte, Aufnahmeort. Angaben, die im Foto fehlen, werden weggelassen.
+- **Stichwörter** änderst du direkt dort.
+- **Bewertung:** Sterne und Fähnchen für alle gewählten Fotos, direkt unter dem Histogramm. Beim Entwickeln steht die Gruppe bei den Informationen (I). Die Tasten 0 bis 5, P, X und U funktionieren überall.
+- **Exportieren** ist in der Bibliothek der letzte Abschnitt und gilt für alle gewählten Fotos.
+
+## Entwickeln
+
+Rechts steht das Histogramm, darunter eine Reihe von Knöpfen, mit denen du umschaltest: *Grundlegendes* (E) mit Licht, Farbe, Effekten, Details und Optik, *Kurven und Farbe* (K) mit Gradationskurve, Farbmischer und Color Grading, dann Zuschneiden, Reparieren, Masken und Informationen. Ein zweiter Klick auf ein Werkzeug führt zurück zu den Reglern. Ein Klick auf einen Titel klappt eine Gruppe zu. Links findest du Presets, Versionen und den Verlauf. Die Knöpfe ganz links und rechts über dem Foto blenden die beiden Seiten aus und ein, ebenso Umschalt + P für die linke und ein zweites E oder K für die rechte.
+
+Ein Doppelklick setzt einen Regler zurück. Die Leiste über dem Foto enthält Rückgängig, Wiederholen, den Vergleich von Vorher und Nachher und den Export.
+
+- **Vorher und Nachher:** nur das Foto vorher, beide nebeneinander, beide übereinander oder beide an derselben Stelle mit einem Schieber. V schaltet den zuletzt benutzten Vergleich aus und ein. Zoomen und Verschieben wirken immer auf beide Bilder.
+- **Automatisch (Strg + U):** stellt alle Regler unter *Licht* passend zum Foto ein. *Nur Belichtung* lässt die übrigen in Ruhe. *Auto* unter *Farbe* ermittelt den Weißabgleich aus den annähernd grauen Stellen im Foto. Alle Werte kannst du danach ändern.
+
+- **Zoom:** ins Foto klicken oder Leertaste drücken. Schärfe und Rauschen beurteilst du am besten bei 100 %.
+- **Zuschneiden (C):** Rahmen ziehen, an den Griffen der Ecken drehen. *Gerade*, *Vertikal* und *Voll* richten das Foto automatisch aus.
+- **Details:** RAW-Dateien werden automatisch leicht geschärft und von Farbrauschen befreit. Beides lässt sich ändern.
+- **Optik:** Das Objektiv wird automatisch erkannt. *Violette Säume* hilft bei farbigen Rändern vor und hinter der Schärfe.
+
+## Masken (M)
+
+Eine Maske begrenzt Regler auf einen Teil des Fotos. Form wählen und im Foto ziehen, oder mit dem Pinsel malen.
+
+- Die Masken bilden eine Liste wie Ebenen: Das Auge blendet eine Maske aus, der Papierkorb löscht sie.
+- *Hinzufügen*, *Abziehen* und *Schneiden* verbinden mehrere Formen. Ein linearer Verlauf, geschnitten mit einem Helligkeitsbereich, dunkelt zum Beispiel nur den hellen Himmel ab.
+- O zeigt die Maske rot. Umschalt und Mausrad ändern die Pinselgröße, Alt radiert.
+
+## Reparieren (H)
+
+Auf einen Fleck klicken oder darübermalen. Eine passende Quelle wird automatisch gesucht. Weiß ist die Stelle, orange die Quelle. Passt es nicht, ziehst du eine von beiden. *Reparieren* gleicht Helligkeit und Farbe an, *Klonen* kopiert unverändert.
+
+## Presets, Versionen und Verlauf (Umschalt + P)
+
+Fahre über ein Preset, um es im Foto zu sehen. *Als Preset speichern* sichert die aktuellen Regler. *Version festhalten* merkt sich den Stand eines Fotos, zu dem du später zurückkehren kannst.
+
+Der *Verlauf* zeigt jeden Schritt seit dem Öffnen des Fotos, den neuesten oben. Ein Klick springt dorthin. Die späteren Schritte bleiben, bis du etwas änderst. Beim Beenden wird der Verlauf vergessen, die Bearbeitung natürlich nicht. Soll ein Stand bleiben, halte ihn als Version fest.
+
+Strg + Umschalt + C kopiert Einstellungen, Strg + Umschalt + V fügt sie ein, in der Bibliothek bei allen gewählten Fotos.
+
+## Export (Strg + E)
+
+JPEG oder TIFF mit 16 Bit, in voller Größe oder mit begrenzter langer Kante. Vorhandene Dateien werden nie überschrieben. JPEG und TIFF sind immer in sRGB.
+
+DNG behält die RAW-Daten verlustfrei und ist deshalb nur für RAW-Fotos möglich. Deine Bearbeitung verändert die Bilddaten nicht. Sie liegt als `.xmp`-Datei daneben, die nur dieses Programm versteht.
+
+## Einstellungen (Menü oben rechts)
+
+- **Sprache:** voreingestellt ist Englisch.
+- **Farbprofil des Monitors:** Meist passt *Vom System*. Wirken die Farben falsch, wähle das Profil deines Monitors als Datei.
+- **Objektivkorrektur:** korrigiert normalerweise alle RAW-Fotos automatisch. Schaltest du das aus, werden nur Fotos korrigiert, bei denen du die *Objektivkorrektur* unter *Optik* einschaltest. Das gilt auch für schon bearbeitete Fotos und beim Export.
+- **Rechnen auf:** Die Grafikkarte ist deutlich schneller. Wähle den Prozessor, falls die Grafikkarte Probleme macht.
+
+Das Programm merkt sich außerdem sein Fenster (Größe, Position, maximiert oder nicht, Monitor) und die Oberfläche: sichtbare Leisten und die Breite der linken, aufgeklappte Bereiche, Größe der Vorschaubilder, Sortierung und Histogramm-Kanal. Ein Ordner, der ohne Katalog geöffnet war, öffnet sich beim nächsten Start wieder, sofern er erreichbar ist, sonst erscheint der Katalog. Ist der Monitor nicht mehr angeschlossen, öffnet sich das Fenster auf einem anderen und wird bei Bedarf kleiner.
+
+## Wo deine Daten liegen
+
+| Was | Wo |
+|---|---|
+| Bearbeitungen, Bewertungen, Stichwörter | `.xmp`-Datei neben jedem Foto |
+| Katalog, Absturzberichte | Linux `~/.local/share/raw-developer`, macOS `~/Library/Application Support/raw-developer`, Windows `%APPDATA%\raw-developer` |
+| Einstellungen, Presets | Linux `~/.config/raw-developer`, macOS und Windows wie oben |
+| Vorschaubilder | Cache-Ordner des Systems, jederzeit löschbar |
+
+Ist ein Ordner schreibgeschützt, bleiben Bearbeitungen im Datenordner des Programms und wandern neben das Foto, sobald das geht. Sichere die `.xmp`-Dateien zusammen mit deinen Fotos.
+
+## Wenn etwas nicht klappt
+
+- **Das Programm startet nicht:** noch einmal starten. Nach einem gescheiterten Start läuft es auf der CPU und mit OpenGL, das umgeht die meisten Treiberprobleme.
+- **Es ist abgestürzt:** Die Statuszeile zeigt, wo der Bericht liegt. Berichte bleiben auf deinem Rechner. Prüfe sie vor dem Weitergeben auf Dateinamen.
+- **Ein Foto lässt sich nicht öffnen:** Betroffen ist nur dieses Foto. Ganz neue Kameras fehlen eventuell noch.
+- **Bearbeiten ist gesperrt:** Die `.xmp`-Datei ist beschädigt oder stammt aus einer neueren Version. Sie bleibt absichtlich unverändert.

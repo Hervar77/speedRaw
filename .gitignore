@@ -1,0 +1,5 @@
+/target
+/dist
+/raw-developer-source.zip*
+/.claude/
+__pycache__/

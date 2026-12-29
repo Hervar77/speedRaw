@@ -1,0 +1,17 @@
+[package]
+name = "lrc-pipeline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+lrc-i18n.workspace = true
+lrc-core.workspace = true
+bytemuck.workspace = true
+half.workspace = true
+pollster.workspace = true
+rayon.workspace = true
+thiserror.workspace = true
+wgpu.workspace = true

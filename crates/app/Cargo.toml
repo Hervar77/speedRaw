@@ -1,0 +1,35 @@
+[package]
+name = "lrc-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+lrc-i18n.workspace = true
+dirs.workspace = true
+lrc-catalog.workspace = true
+lrc-core.workspace = true
+lrc-display.workspace = true
+lrc-export.workspace = true
+lrc-lens.workspace = true
+lrc-library.workspace = true
+lrc-presets.workspace = true
+lrc-previews.workspace = true
+lrc-raw.workspace = true
+lrc-sidecar.workspace = true
+lrc-upright.workspace = true
+lrc-pipeline.workspace = true
+eframe.workspace = true
+clap.workspace = true
+image.workspace = true
+pollster.workspace = true
+rfd.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+winit.workspace = true
+
+[dev-dependencies]
+egui_kittest = { version = "0.38", features = ["eframe"] }
+tempfile.workspace = true

@@ -1,0 +1,81 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["vendor"]
+
+# See vendor/README.md.
+[patch.crates-io]
+winit = { path = "vendor/winit" }
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+lrc-catalog = { path = "crates/catalog" }
+lrc-core = { path = "crates/core" }
+lrc-raw = { path = "crates/raw" }
+lrc-sidecar = { path = "crates/sidecar" }
+lrc-upright = { path = "crates/upright" }
+lrc-i18n = { path = "crates/i18n" }
+lrc-display = { path = "crates/display" }
+lrc-export = { path = "crates/export" }
+lrc-lens = { path = "crates/lens" }
+lrc-library = { path = "crates/library" }
+lrc-pipeline = { path = "crates/pipeline" }
+lrc-presets = { path = "crates/presets" }
+lrc-previews = { path = "crates/previews" }
+
+anyhow = "1"
+blake3 = "1"
+bytemuck = { version = "1", features = ["derive"] }
+clap = { version = "4", features = ["derive"] }
+dirs = "6"
+# Has to match the wgpu version of eframe.
+wgpu = "30"
+eframe = { version = "0.38", default-features = false, features = ["wgpu", "glow", "wayland", "x11", "default_fonts", "accesskit", "persistence"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff"] }
+half = { version = "2", features = ["bytemuck"] }
+kamadak-exif = "0.6"
+lensfun = "0.7"
+moxcms = "0.8"
+natord = "1"
+pollster = "0.4"
+rawler = "0.8"
+# Only decoders under permissive licenses. Others (heic, zenavif, rav1d-safe) are AGPL.
+avif-parse = "2"
+heic-decoder = "0.1"
+jxl-oxide = { version = "0.12", features = ["moxcms"] }
+# Without "asm", which would need nasm for building.
+re_rav1d = { version = "0.1", default-features = false, features = ["bitdepth_8", "bitdepth_16"] }
+raw-window-handle = "0.6"
+# Has to match the version of eframe.
+winit = { version = "0.30", default-features = false }
+rayon = "1"
+rfd = "0.15"
+roxmltree = "0.21"
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+thiserror = "2"
+
+# Image processing is unusably slow without optimization.
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 3
+# With debug assertions it aborts the whole process on damaged files instead of returning an error.
+[profile.dev.package.re_rav1d]
+opt-level = 3
+debug-assertions = false
+
+# For installers: smaller and a little faster, but slow to build.
+[profile.dist]
+inherits = "release"
+lto = "thin"
+codegen-units = 4
+strip = "symbols"

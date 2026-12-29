@@ -1,0 +1,15 @@
+[package]
+name = "mask-models"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# A separate project, so that the program itself does not need ONNX Runtime.
+[workspace]
+
+[dependencies]
+ort = { version = "=2.0.0-rc.15", features = ["webgpu"] }
+
+# For Macs the prebuilt library is only available with both backends together.
+[target.'cfg(target_os = "macos")'.dependencies]
+ort = { version = "=2.0.0-rc.15", features = ["webgpu", "coreml"] }

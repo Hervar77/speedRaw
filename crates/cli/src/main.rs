@@ -1,0 +1,127 @@
+//! Develops a file without an interface: `lrc-cli photo.cr3 photo.jpg --exposure 0.5`
+
+use std::path::PathBuf;
+use std::time::Instant;
+
+use anyhow::{Context, Result, bail};
+use clap::{Parser, ValueEnum};
+use lrc_export::{Format, Options, export};
+use lrc_pipeline::{BackendChoice, Engine};
+use lrc_sidecar::Store;
+
+#[derive(Clone, Copy, ValueEnum)]
+enum Backend {
+    Auto,
+    Gpu,
+    Cpu,
+}
+
+#[derive(Parser)]
+#[command(about = "Develops raw files and pictures to JPEG or TIFF, or converts raw files to DNG")]
+struct Args {
+    /// Raw file, JPEG, PNG, TIFF, HEIC, AVIF or JPEG XL
+    input: PathBuf,
+    /// Target, the extension selects the format: .jpg, .tif (16 bit) or .dng (raw only, unedited)
+    output: PathBuf,
+    /// What to compute on. TIFF is always created on the CPU.
+    #[arg(long, value_enum, default_value = "auto")]
+    backend: Backend,
+    /// Overwrite an existing target file
+    #[arg(long)]
+    overwrite: bool,
+    /// Ignore the edit stored next to the photo (.xmp)
+    #[arg(long)]
+    ignore_sidecar: bool,
+    /// Turn off lens correction
+    #[arg(long)]
+    no_lens: bool,
+    /// Longest edge in pixels
+    #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
+    max_edge: Option<u32>,
+    /// JPEG quality
+    #[arg(long, default_value_t = 90, value_parser = clap::value_parser!(u8).range(1..=100))]
+    quality: u8,
+    /// Exposure in stops, -5 to 5
+    #[arg(long, allow_negative_numbers = true)]
+    exposure: Option<f32>,
+    /// -100 to 100, like the following ones
+    #[arg(long, allow_negative_numbers = true)]
+    contrast: Option<f32>,
+    #[arg(long, allow_negative_numbers = true)]
+    highlights: Option<f32>,
+    #[arg(long, allow_negative_numbers = true)]
+    shadows: Option<f32>,
+    #[arg(long, allow_negative_numbers = true)]
+    vibrance: Option<f32>,
+    #[arg(long, allow_negative_numbers = true)]
+    saturation: Option<f32>,
+}
+
+fn main() -> Result<()> {
+    let args = Args::parse();
+    let extension = args.output.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let format = match extension.as_str() {
+        "jpg" | "jpeg" => Format::Jpeg { quality: args.quality },
+        "tif" | "tiff" => Format::Tiff,
+        "dng" => Format::Dng,
+        _ => bail!("The target has to end in .jpg, .tif or .dng: {}", args.output.display()),
+    };
+    if let (Ok(a), Ok(b)) = (args.input.canonicalize(), args.output.canonicalize())
+        && a == b
+    {
+        bail!("Target and original are the same file. Originals are never overwritten.");
+    }
+
+    if format == Format::Dng {
+        if args.overwrite {
+            bail!("--overwrite is not available for DNG");
+        }
+        return Ok(lrc_export::export_dng(&args.input, &args.output)?);
+    }
+
+    let engine = Engine::new(match args.backend {
+        Backend::Auto => BackendChoice::Auto,
+        Backend::Gpu => BackendChoice::Gpu,
+        Backend::Cpu => BackendChoice::Cpu,
+    })?;
+
+    let start = Instant::now();
+    let source = lrc_raw::load(&args.input).with_context(|| args.input.display().to_string())?;
+    let loaded = start.elapsed();
+
+    let mut edit = match args.ignore_sidecar {
+        true => Default::default(),
+        false => Store::for_user().load(&args.input)?.unwrap_or_default().edit,
+    };
+    for (value, target) in [
+        (args.exposure, &mut edit.exposure),
+        (args.contrast, &mut edit.contrast),
+        (args.highlights, &mut edit.highlights),
+        (args.shadows, &mut edit.shadows),
+        (args.vibrance, &mut edit.vibrance),
+        (args.saturation, &mut edit.saturation),
+    ] {
+        *target = value.unwrap_or(*target);
+    }
+    if args.no_lens {
+        edit.lens.enabled = Some(false);
+    }
+
+    let start = Instant::now();
+    let options = Options { format, max_edge: args.max_edge };
+    let written = export(&engine, &source, &edit, &options, &args.output, args.overwrite)?;
+    if engine.is_gpu() && !written.on_gpu && format != Format::Tiff {
+        eprintln!("Note: the GPU could not process the picture, the CPU took over.");
+    }
+    println!(
+        "{} {} -> {} x {}, loaded in {} ms, developed and saved in {} ms on {}",
+        source.info.make,
+        source.info.model,
+        written.size[0],
+        written.size[1],
+        loaded.as_millis(),
+        start.elapsed().as_millis(),
+        if written.on_gpu { engine.name() } else { Engine::cpu().name() },
+    );
+    Ok(())
+}

@@ -1,0 +1,119 @@
+# Manual
+
+At the top left you switch between the *Library* and *Develop*. The menu at the top right contains commands for opening and importing, the settings, the help and information about the program. Press F1 for a list of all keys. On a Mac, use Cmd instead of Ctrl.
+
+## Getting started
+
+- **Open a folder:** click *Open folder …* on the left or drop a folder onto the window. You can edit right away, nothing is imported.
+- **Use the catalog:** click *Import photos …* on the left. Photos either stay where they are, or are copied, for example from a card. Every copy is verified, and nothing is deleted from the card. While copying, raw photos can be converted to DNG. The conversion is lossless, and every DNG is compared with its original.
+
+Both ways can be mixed. If you edit a photo directly in its folder, the catalog picks up the change at the next start or when you press F5.
+
+## Albums
+
+Drag the selected photos from the library onto an album on the left, or onto *New album …* to create an album from them. The files stay where they are, and a photo can be in several albums. Esc cancels dragging. Albums exist only in the catalog, so photos from a folder have to be imported first.
+
+## Removing from the catalog
+
+Right click a folder on the left:
+
+- **Remove from catalog:** takes the folder with all its photos out of the catalog. The files and their edits stay on disk, only the albums are forgotten.
+- **Remove missing photos:** for files you have deleted outside the program. Only possible while the folder is reachable.
+- **Folder was moved:** tells the catalog the new place, so that nothing is lost.
+
+A folder disappears by itself as soon as it has no photos left in the catalog.
+
+## Finding and rating
+
+| Key | Effect |
+|---|---|
+| G, D | Library, develop photo |
+| R, Shift + R | Rotate right, left |
+| 0 to 5 | Stars |
+| P, X, U | Pick, reject, remove flag |
+| Ctrl + F | Search in name, folder, camera, lens, date and keywords |
+
+Select several photos with Ctrl or Shift and a click. Ratings, keywords, presets and copied settings then apply to all of them. A right click opens more commands.
+
+The left side also contains the **filter**: a search field, photos that are picked, rejected, edited or rated, a minimum number of stars, and the order. Below it are all **keywords** of the photos that are open. A click shows only the photos with this keyword. The numbers say how many photos there are.
+
+The bar above the photos in the library applies to all selected photos: rotating left and right, *Apply preset*, *Copy settings*, *Paste settings* and *Reset edits*. Rotating leaves the files alone, like all edits. The first button hides the left side. Ctrl + Z in the library takes back the last of these changes. Photos you have edited further in the meantime are left alone.
+
+## Right side of the library
+
+It is always visible. While developing, the same information is behind the symbol (i).
+
+- **Histogram:** all colors together, one of them, or the luminance (L).
+- **Clipping warning:** a dot appears at the moon or the sun if parts of the photo are completely black or white. Click the symbol to mark these areas in blue or red, or press J for both.
+- **Shot:** sensitivity, aperture, time, exposure compensation, focal length, exposure program, metering, flash, format and position. Hover over a symbol to see its meaning. If the sensor is smaller than full frame, the focal length below also shows the full-frame value, for example *9 mm (24 mm full frame)*.
+- **Everything else in the file** follows in groups: camera and lens, image and file, description and rights, location. Entries that are missing in the photo are left out.
+- **Keywords** can be changed right there.
+- **Rating:** stars and flags for all selected photos, right below the histogram. While developing, the group is with the information (I). The keys 0 to 5, P, X and U work everywhere.
+- **Export** is the last section of the library, for all selected photos.
+
+## Developing
+
+The right side contains the histogram, and below it a row of buttons to switch between: *Basic adjustments* (E) with light, color, effects, detail and optics, *Curves and colors* (K) with tone curve, color mixer and color grading, then crop, healing, masks and information. A second click on a tool leads back to the sliders. Click a title to collapse a group. The left side contains presets, snapshots and the history. The buttons at both ends of the bar above the photo hide and show the two sides, so do Shift + P for the left one and a second E or K for the right one.
+
+Double-click a slider to reset it. The bar above the photo contains undo, redo, the comparison of before and after, and the export.
+
+- **Before and after:** only the photo before, both side by side, both on top of each other, or both in the same place with a slider to drag. V switches the comparison used last on and off. Zooming and moving always affect both pictures.
+- **Automatic (Ctrl + U):** sets all sliders under *Light* to match the photo. *Only exposure* leaves the others alone. *Auto* under *Color* finds the white balance from the nearly gray parts of the photo. All values can be changed afterwards.
+
+- **Zoom:** click into the photo, or press the space bar. Judge sharpness and noise at 100 %.
+- **Crop (C):** drag the frame, or the grips at the corners to rotate. *Level*, *Vertical* and *Full* align the photo automatically.
+- **Detail:** raw files are sharpened slightly and freed from color noise automatically. Both can be changed.
+- **Optics:** the lens is detected automatically. *Purple fringes* helps with colored edges in front of and behind the focus.
+
+## Masks (M)
+
+A mask limits sliders to a part of the photo. Choose a shape and drag in the photo, or paint with the brush.
+
+- The masks form a list like layers: the eye hides a mask, the trash can deletes it.
+- *Add*, *Subtract* and *Intersect* combine several shapes. A linear gradient intersected with a luminance range darkens only the bright sky, for example.
+- O shows the mask in red. Shift and the mouse wheel change the brush size, Alt erases.
+
+## Healing (H)
+
+Click on a spot or paint over it. A suitable source is found automatically. White marks the spot, orange its source. Drag either of them if the result does not fit. *Heal* adapts brightness and color, *Clone* copies without changes.
+
+## Presets, snapshots and history (Shift + P)
+
+Hover over a preset to preview it. *Save as preset* stores the current sliders. *Take snapshot* keeps the current state of a photo so that you can return to it.
+
+The *history* lists every step since the photo was opened, the latest at the top. Click a step to go there. The later ones stay until you change something. The history is forgotten when you quit, your edits are not. Take a snapshot of a state you want to keep.
+
+Ctrl + Shift + C copies settings, Ctrl + Shift + V pastes them, in the library to all selected photos.
+
+## Export (Ctrl + E)
+
+JPEG or TIFF with 16 bits, at full size or limited to a long edge. Existing files are never overwritten. JPEG and TIFF always use sRGB.
+
+DNG keeps the original raw data without loss, so it is only available for raw photos. Your edits do not change the picture data. They are stored next to it as an `.xmp` file, which only this program understands.
+
+## Settings (menu at the top right)
+
+- **Language:** English is the default.
+- **Color profile of the monitor:** usually *From the system* is right. If the colors look wrong, choose the profile of your monitor as a file.
+- **Lens correction:** normally corrects all raw photos automatically. If you turn it off, only photos with *Lens correction* switched on under *Optics* are corrected. This also applies to photos you have already edited and to exports.
+- **Compute on:** the graphics card is much faster. Choose the processor if the graphics card causes trouble.
+
+The program also remembers its window (size, position, maximized or not, monitor) and the interface: visible panels and the width of the left one, expanded sections, size of the thumbnails, sorting and histogram channel. A folder that was open without the catalog opens again at the next start if it can still be reached, otherwise the catalog appears. If the monitor is no longer connected, the window opens on another one and shrinks if necessary.
+
+## Where your data is stored
+
+| What | Where |
+|---|---|
+| Edits, ratings, keywords | `.xmp` file next to each photo |
+| Catalog, crash reports | Linux `~/.local/share/raw-developer`, macOS `~/Library/Application Support/raw-developer`, Windows `%APPDATA%\raw-developer` |
+| Settings, presets | Linux `~/.config/raw-developer`, macOS and Windows as above |
+| Thumbnails | cache folder of the system, can be deleted at any time |
+
+If a folder is read-only, edits are kept in the program's data folder and move next to the photo once that is possible. Back up the `.xmp` files together with your photos.
+
+## If something goes wrong
+
+- **The program does not start:** start it again. After a failed start it runs on the CPU and uses OpenGL, which avoids most driver problems.
+- **It crashed:** the status bar shows where the report is. Reports stay on your computer. Check them for file names before you pass them on.
+- **A photo cannot be opened:** only that photo is affected. Very new cameras may not be supported yet.
+- **Editing is locked:** the `.xmp` file is damaged or comes from a newer version. It is left unchanged on purpose.
