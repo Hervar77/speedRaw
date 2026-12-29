@@ -62,7 +62,7 @@ cargo run --release -p rd-app                      # catalog
 cargo run --release -p rd-app -- /path/to/folder   # folder without the catalog
 cargo run --release -p rd-cli -- photo.cr3 photo.jpg --exposure 0.5
 cargo build --release -p rd-mcp                    # server for AI assistants, see the manual
-cargo build --release -p rd-ai-helper              # keywords and search by content, lies next to the program
+cargo build --release -p rd-ai-helper              # AI features, has to lie next to the program
 cargo test --workspace
 ```
 

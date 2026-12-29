@@ -1,10 +1,16 @@
-# Builds installers for all systems. Runs for tags such as v1.0.0, or by hand.
+# Builds installers for all systems. Runs for tags such as v1.0.0, or by hand, then also for a single
+# system, because Windows and above all macOS use up many of the free minutes.
 name: Release
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      system:
+        type: choice
+        options: [all, linux, macos, windows]
+        default: all
 
 permissions:
   contents: read
@@ -14,11 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-22.04, script: packaging/linux/build.sh }
-          - { os: macos-latest, script: packaging/macos/build.sh }
-          - { os: windows-2022, script: packaging/windows/build.ps1 }
-    runs-on: ${{ matrix.os }}
+        system: ${{ fromJSON((inputs.system || 'all') == 'all' && '["linux", "macos", "windows"]' || format('["{0}"]', inputs.system)) }}
+    runs-on: ${{ fromJSON('{"linux":"ubuntu-22.04","macos":"macos-latest","windows":"windows-2022"}')[matrix.system] }}
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install stable --profile minimal && rustup default stable
@@ -31,7 +34,15 @@ jobs:
           chmod +x "$RUNNER_TEMP/appimagetool"
           echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
       # Signing: see docs/RELEASING.md for the variables the scripts understand.
-      - run: ${{ matrix.script }}
+      - run: packaging/${{ matrix.system }}/build.${{ matrix.system == 'windows' && 'ps1' || 'sh' }}
+      - name: Install and start the program for AI features
+        if: runner.os == 'Windows'
+        run: |
+          $msi = (Get-ChildItem dist\*.msi).FullName
+          $setup = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v install.log" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { Get-Content install.log -Tail 60; throw "Installer failed" }
+          "" | & "$env:ProgramFiles\RawDeveloper\raw-developer-ai.exe" --models $env:RUNNER_TEMP --cpu
+          if ($LASTEXITCODE -ne 0) { throw "raw-developer-ai.exe does not start" }
       - uses: actions/upload-artifact@v4
         with:
           name: installer-${{ runner.os }}

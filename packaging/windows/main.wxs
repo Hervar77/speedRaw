@@ -41,6 +41,8 @@
       <ComponentRef Id="App" />
       <ComponentRef Id="Cli" />
       <ComponentRef Id="Mcp" />
+      <!-- Written by build.ps1 -->
+      <ComponentGroupRef Id="Ai" />
       <ComponentRef Id="License" />
       <ComponentRef Id="ThirdParty" />
       <ComponentRef Id="Shortcut" />

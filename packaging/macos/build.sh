@@ -16,12 +16,26 @@ name="raw-developer-$version-macos-$arch"
 separator=$(printf '\037')
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/home${separator}--remap-path-prefix=$PWD=/src"
 cargo build --profile dist --locked -p rd-app -p rd-mcp
+# ONNX Runtime is only available ready-made for Macs with Apple chips. Without its program the app
+# says that this version has no AI features.
+ai=""
+if [ "$arch" = arm64 ]; then
+    cargo build --profile dist --locked -p rd-ai-helper
+    ai="libwebgpu_dawn.dylib raw-developer-ai"
+else
+    echo "No AI features for Macs with Intel processors" >&2
+fi
 
 stage="target/package/macos"
 app="$stage/RawDeveloper.app"
 rm -rf "$stage"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp target/dist/raw-developer target/dist/raw-developer-mcp "$app/Contents/MacOS/"
+for part in $ai; do
+    # The library is a link into the cache of the build.
+    cp -L "target/dist/$part" "$app/Contents/MacOS/"
+    chmod 755 "$app/Contents/MacOS/$part"
+done
 sed "s/@VERSION@/$version/" packaging/macos/Info.plist > "$app/Contents/Info.plist"
 cp LICENSE THIRD-PARTY.md "$app/Contents/Resources/"
 
@@ -36,11 +50,34 @@ done
 iconutil -c icns "$iconset" -o "$app/Contents/Resources/icon.icns"
 
 if [ -n "${SIGN_IDENTITY:-}" ]; then
-    for part in "$app/Contents/MacOS/raw-developer-mcp" "$app"; do
-        codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$part"
+    # Libraries first, the app as a whole last.
+    for part in $ai raw-developer-mcp; do
+        codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$app/Contents/MacOS/$part"
     done
+    codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$app"
 else
-    codesign --force --sign - "$app/Contents/MacOS/raw-developer-mcp" "$app"
+    for part in $ai raw-developer-mcp; do
+        codesign --force --sign - "$app/Contents/MacOS/$part"
+    done
+    codesign --force --sign - "$app"
+fi
+codesign --verify --deep --strict "$app"
+
+for part in $ai; do
+    file="$app/Contents/MacOS/$part"
+    # Everything has to be part of the system or of the app.
+    otool -L "$file" | tail -n +2 | awk '{print $1}' | while read -r library; do
+        case $library in
+            /usr/lib/* | /System/Library/*) ;;
+            @rpath/*) [ -f "$app/Contents/MacOS/${library#@rpath/}" ] || { echo "$part needs $library" >&2; exit 1; } ;;
+            *) echo "$part needs $library" >&2; exit 1 ;;
+        esac
+    done
+    echo "$part: oldest macOS$(otool -l "$file" | awk '$1 == "minos" {print " " $2; exit}')"
+done
+if [ -n "$ai" ]; then
+    # Ends by itself without any requests.
+    echo | "$app/Contents/MacOS/raw-developer-ai" --models target/package --cpu
 fi
 
 ln -s /Applications "$stage/Applications"

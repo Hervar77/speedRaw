@@ -9,7 +9,7 @@ The font Adwaita Sans is based on Inter and comes from the [GNOME project](https
 under the SIL Open Font License 1.1, see `crates/app/fonts/LICENSE-AdwaitaSans.txt`.
 
 The program for AI features contains [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT)
-and [Dawn](https://dawn.googlesource.com/dawn) (BSD-3-Clause). The models it downloads are
+and [Dawn](https://dawn.googlesource.com/dawn) (BSD-3-Clause). On Windows Microsoft's Visual C++ runtime lies next to it. The models it downloads are
 [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-384) by Google (Apache-2.0),
 [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT),
 [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) (Apache-2.0),
