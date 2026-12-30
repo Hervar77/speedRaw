@@ -1,6 +1,6 @@
-//! Keywords and search by content.
+//! Keywords for what is in a photo, people and masks.
 //!
-//! A model turns photos and texts into fingerprints that are similar if both mean the same. It runs
+//! A model turns photos and keywords into fingerprints that are similar if both mean the same. It runs
 //! in a program of its own, `raw-developer-ai`: the only part of the project that uses the network,
 //! and only to download the model once. A faulty graphics driver cannot take the editor down either.
 
@@ -16,7 +16,7 @@ pub use files::Package;
 pub use people::{People, groups};
 pub use protocol::{Event, Face, Request, Wanted, from_text, to_text};
 pub use store::Store;
-pub use words::{Words, probability};
+pub use words::Words;
 
 use half::f16;
 

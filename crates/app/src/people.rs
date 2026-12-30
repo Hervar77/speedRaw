@@ -191,8 +191,6 @@ impl App {
     }
 
     fn choose_people(&mut self, chosen: Option<Chosen>) {
-        self.ai.query.clear();
-        self.end_content_search();
         self.filter.found = match &chosen {
             Some(Chosen::Person(name)) => self.ai.crowd.photos.get(name).cloned(),
             Some(Chosen::Faces(faces, false)) => Some(photos_of(faces)),

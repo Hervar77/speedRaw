@@ -1,17 +1,16 @@
-//! Keywords that fit a photo, and search by what is in it. Everything is computed on this computer,
+//! Sets keywords for what is in the photos. Everything is computed on this computer,
 //! see [`rd_ai`]. Without the model the program works as if this did not exist.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, Key, ProgressBar, TextEdit, Ui};
+use eframe::egui::{self, ProgressBar, Ui};
 use rd_ai::{Event, Fingerprint, Helper, Package, Request, Words};
 use rd_i18n::tr;
 use rd_library::PhotoEntry;
 
 use crate::app::{App, Saved};
-use crate::filter::Found;
 use crate::people::Crowd;
 use crate::{dialog, settings};
 
@@ -19,16 +18,14 @@ use crate::{dialog, settings};
 const HANDED: usize = 32;
 /// The helper needs much memory and is quickly started again.
 const IDLE: Duration = Duration::from_secs(60);
-/// Least similarity for the search by content. Measured with 300 photos: things that are in a photo
-/// reach 0.11 to 0.16, things that are not stay below 0.09 almost always. See `examples/search.rs`.
-const LEAST: f32 = 0.088;
-/// Photos this much worse than the best one only have a little in common with the text.
-const SHARE: f32 = 0.75;
-const MAX_FOUND: usize = 300;
-/// Buttons for single keywords, more would not be read any more.
+/// Buttons for names, more would not be read any more.
 const MAX_SHOWN: usize = 12;
 /// Photos per frame whose keywords are looked up.
-const PER_FRAME: usize = 1500;
+const PER_FRAME: usize = 32;
+/// So many photos at once wait for being saved, so that changes by the user come soon after.
+const UNSAVED: usize = 16;
+/// Keywords arrive one photo at a time, lists are only updated this often.
+const REFRESH: Duration = Duration::from_secs(1);
 
 #[derive(Default, Clone, PartialEq)]
 pub enum Model {
@@ -40,9 +37,6 @@ pub enum Model {
     Loading(u64),
     Ready,
 }
-
-/// Keywords and how certain each one is.
-type Fitting = Box<[(usize, f32)]>;
 
 /// Photos that still have to be analyzed.
 #[derive(Default)]
@@ -96,19 +90,18 @@ pub struct Ai {
     gpu: bool,
     /// For each photo of the folder.
     prints: Vec<Option<Fingerprint>>,
-    /// Keywords that fit, computed when first needed.
-    fitting: Vec<Option<Fitting>>,
+    /// Photos with a fingerprint that may not have their keywords yet.
+    unset: Vec<usize>,
+    /// Lists do not show the newest keywords yet.
+    outdated: bool,
+    refreshed: Option<Instant>,
+    #[cfg(test)]
+    pretended: HashMap<usize, &'static [&'static str]>,
     content: Queue,
     faces: Queue,
     pub crowd: Crowd,
     /// What the helper computes on, known after its start.
     device: Option<bool>,
-    pub query: String,
-    /// Number of the last search, and whether its answer is still missing.
-    asked: u64,
-    searching: bool,
-    /// Fingerprint of the text that is shown.
-    wanted: Option<Fingerprint>,
     pub error: Option<String>,
 }
 
@@ -159,7 +152,7 @@ impl Ai {
     }
 
     pub fn is_busy(&self) -> bool {
-        self.progress().is_some() || self.searching || self.is_loading()
+        self.progress().is_some() || self.is_loading()
     }
 
     pub fn send(&mut self, request: &Request) {
@@ -183,7 +176,6 @@ impl Ai {
         self.helper = None;
         self.content.clear();
         self.faces.clear();
-        self.searching = false;
         for state in self.states.values_mut().filter(|s| matches!(s, Model::Loading(_))) {
             *state = Model::Missing;
         }
@@ -193,18 +185,19 @@ impl Ai {
         self.content.clear();
         self.faces.clear();
         self.prints = vec![None; photos.len()];
-        self.fitting = vec![None; photos.len()];
+        self.unset.clear();
         self.crowd.set_photos(photos.len());
         if self.helper.is_some() {
             self.send(&Request::Stop);
         }
         let missing =
             |known: &dyn Fn(usize) -> bool| (0..photos.len()).rev().filter(|i| !known(*i)).collect();
-        if content && self.is_ready(Package::Search) {
+        if content && self.is_ready(Package::Keywords) {
             if let Some(Ok(found)) = self.store.as_ref().map(|s| s.load(photos)) {
                 self.prints = found;
             }
             self.content.waiting = missing(&|i| self.prints[i].is_some());
+            self.unset = (0..photos.len()).filter(|i| self.prints[*i].is_some()).collect();
         }
         if faces && self.is_ready(Package::Faces) {
             if let Some(Ok(found)) = self.store.as_ref().map(|s| s.load_faces(photos)) {
@@ -226,55 +219,21 @@ impl Ai {
         }
     }
 
-    /// Keywords the selected photos could get, with the number of photos each one fits. `None` while
-    /// that is still being looked up.
-    fn suggestions(
-        &mut self,
-        targets: &[usize],
-        records: &[Saved],
-        language: &str,
-    ) -> Option<Vec<(&'static str, Vec<usize>)>> {
-        let words = self.words.as_ref()?;
-        let mut left = PER_FRAME;
-        let mut all: BTreeMap<usize, (f32, Vec<usize>)> = BTreeMap::new();
-        for &photo in targets {
-            let Some(print) = self.prints.get(photo)?.as_ref() else { continue };
-            if self.fitting[photo].is_none() {
-                left = left.checked_sub(1)?;
-                self.fitting[photo] = Some(words.suggest(print).into());
-            }
-            let Saved::Known(record) = &records[photo] else { continue };
-            for (word, certain) in self.fitting[photo].iter().flatten() {
-                let name = words.name(*word, language).to_lowercase();
-                if !record.keywords.iter().any(|k| k.to_lowercase() == name) {
-                    let entry = all.entry(*word).or_default();
-                    entry.0 += certain;
-                    entry.1.push(photo);
-                }
-            }
+    /// Keywords for a photo, none without a fingerprint.
+    fn fitting(&self, photo: usize, language: &str) -> Vec<&'static str> {
+        let Some(words) = &self.words else { return Vec::new() };
+        #[cfg(test)]
+        if let Some(names) = self.pretended.get(&photo) {
+            return names.iter().map(|n| words.name(words.place(n).unwrap(), language)).collect();
         }
-        let mut all: Vec<_> = all.into_iter().collect();
-        all.sort_by(|a, b| b.1.0.total_cmp(&a.1.0));
-        Some(all.into_iter().map(|(word, (_, photos))| (words.name(word, language), photos)).collect())
-    }
-
-    /// The photos that fit a text, the best first. Often there are none.
-    fn closest(&self, text: &Fingerprint) -> Found {
-        let mut scores: Vec<(usize, f32)> = self
-            .prints
-            .iter()
-            .enumerate()
-            .filter_map(|(i, p)| Some((i, p.as_ref()?.similarity(text))))
-            .collect();
-        scores.sort_by(|a, b| b.1.total_cmp(&a.1));
-        let least = scores.first().map_or(LEAST, |s| (s.1 * SHARE).max(LEAST));
-        scores.into_iter().take_while(|s| s.1 >= least).take(MAX_FOUND).map(|s| s.0).collect()
+        let Some(Some(print)) = self.prints.get(photo) else { return Vec::new() };
+        words.recognize(print).into_iter().map(|(word, _)| words.name(word, language)).collect()
     }
 }
 
 impl App {
     fn ai_on(&self) -> bool {
-        self.settings.ai && self.ai.is_ready(Package::Search)
+        self.settings.ai && self.ai.is_ready(Package::Keywords)
     }
 
     pub fn people_on(&self) -> bool {
@@ -307,15 +266,8 @@ impl App {
             }
         }
         self.ai.hand_over(photos);
+        self.set_found_keywords();
         self.ai.crowd.refresh(self.ai.faces.left() > 0);
-        // The last photos may fit the search as well.
-        if !new.is_empty()
-            && self.ai.progress().is_none()
-            && let (Some(text), true) = (&self.ai.wanted, self.filter.found.is_some())
-        {
-            self.filter.found = Some(self.ai.closest(text));
-            self.filter_changed = true;
-        }
         if !self.ai.is_busy() && !self.smart.is_busy() && self.ai.used.is_some_and(|t| t.elapsed() > IDLE) {
             self.ai.helper = None;
             self.ai.used = None;
@@ -337,7 +289,7 @@ impl App {
             Event::Photo { photo, fingerprint } => {
                 if let Some(i) = ai.content.answered(&photo, true) {
                     ai.prints[i] = rd_ai::from_text(&fingerprint);
-                    ai.fitting[i] = None;
+                    ai.unset.push(i);
                     new.push(i);
                 }
             }
@@ -352,16 +304,6 @@ impl App {
                 }
             }
             Event::FacesFailed { photo, .. } => _ = ai.faces.answered(&photo, false),
-            Event::Texts { id, fingerprints } => {
-                if id == ai.asked && ai.searching {
-                    ai.searching = false;
-                    if let Some(text) = fingerprints.first().and_then(|t| rd_ai::from_text(t)) {
-                        self.filter.found = Some(ai.closest(&text));
-                        ai.wanted = Some(text);
-                        self.filter_changed = true;
-                    }
-                }
-            }
             Event::Mask { id, mask } => self.mask_found(id, &mask),
             Event::MaskFailed { error, .. } => self.smart_failed(&error),
             Event::Failed { error } => {
@@ -377,74 +319,56 @@ impl App {
         }
     }
 
-    /// Field for searching by content, below the one for names.
-    pub fn content_search(&mut self, ui: &mut Ui) {
-        if !self.ai_on() {
+    /// Adds the keywords for what is in the photos, once per photo.
+    fn set_found_keywords(&mut self) {
+        if !self.ai_on() || (self.ai.unset.is_empty() && !self.ai.outdated) {
             return;
         }
-        let field = TextEdit::singleline(&mut self.ai.query)
-            .hint_text(tr("What is in the photo? Enter searches"))
-            .desired_width(f32::INFINITY);
-        let hint = tr("Describe it in your own words, for example “rider in a red jacket”");
-        let response = ui.add(field).on_hover_text(hint);
-        self.manage.typing |= response.has_focus();
-        if response.has_focus() && ui.input(|i| i.key_pressed(Key::Escape)) {
-            self.ai.query.clear();
-            response.surrender_focus();
-            self.end_content_search();
-        } else if response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
-            let text = self.ai.query.trim().to_owned();
-            if text.is_empty() {
-                self.end_content_search();
-            } else {
-                self.search_content(text);
+        let language = self.settings.language.clone();
+        let mut later = Vec::new();
+        let mut left = PER_FRAME;
+        while left > 0
+            && self.saver.waiting() < UNSAVED
+            && let Some(photo) = self.ai.unset.pop()
+        {
+            match self.records.get(photo) {
+                // Its sidecar is still being read.
+                Some(Saved::Pending) => later.push(photo),
+                Some(Saved::Known(record)) if !record.recognized => {
+                    left -= 1;
+                    let words = self.ai.fitting(photo, &language);
+                    // Nothing is written next to photos nothing is known about.
+                    if !words.is_empty() {
+                        self.change_and_save(photo, &|record| {
+                            words.iter().for_each(|w| record.add_keyword(w));
+                            record.recognized = true;
+                        });
+                        self.ai.outdated = true;
+                    }
+                }
+                _ => {}
             }
         }
-        if self.ai.searching {
-            ui.horizontal(|ui| {
-                ui.spinner();
-                ui.weak(tr("Searching …"));
-            });
-        } else if let Some(found) = &self.filter.found {
-            if self.ai.progress().is_some() {
-                ui.weak(tr("Not all photos have been analyzed yet"));
-            } else if found.is_empty() {
-                ui.weak(tr("Nothing like that is in these photos"));
-            }
+        if left == 0
+            && let Some(ctx) = &self.ai.wake
+        {
+            ctx.request_repaint();
         }
-    }
-
-    pub fn search_content(&mut self, text: String) {
-        self.ai.query.clone_from(&text);
-        self.ai.crowd.chosen = None;
-        self.ai.asked += 1;
-        self.ai.searching = true;
-        self.ai.send(&Request::Texts { id: self.ai.asked, texts: vec![text] });
-    }
-
-    pub fn end_content_search(&mut self) {
-        self.ai.searching = false;
-        self.ai.wanted = None;
-        self.ai.crowd.chosen = None;
-        if self.filter.found.take().is_some() {
+        self.ai.unset.append(&mut later);
+        let ended = self.ai.unset.is_empty() && self.ai.content.left() == 0;
+        if self.ai.outdated && (ended || self.ai.refreshed.is_none_or(|t| t.elapsed() > REFRESH)) {
+            self.ai.outdated = false;
+            self.ai.refreshed = Some(Instant::now());
             self.filter_changed = true;
         }
     }
 
-    /// Keywords that fit the selected photos, a click adds one of them.
+    /// Names of people in the selected photos, a click adds one of them as keyword.
     pub fn keyword_suggestions(&mut self, ui: &mut Ui, targets: &[usize]) {
-        let mut found: Vec<(String, Vec<usize>)> = Vec::new();
-        if self.people_on() {
-            found = self.ai.crowd.names(targets, &self.records);
+        if !self.people_on() {
+            return;
         }
-        if self.ai_on() {
-            let language = self.settings.language.clone();
-            let Some(words) = self.ai.suggestions(targets, &self.records, &language) else {
-                ui.ctx().request_repaint();
-                return;
-            };
-            found.extend(words.into_iter().map(|(word, photos)| (word.to_owned(), photos)));
-        }
+        let found = self.ai.crowd.names(targets, &self.records);
         if found.is_empty() {
             return;
         }
@@ -506,10 +430,15 @@ impl App {
             }
         });
         let before = (self.settings.ai, self.settings.people);
-        dialog::group(ui, tr("Keywords and search by content"), |ui| {
-            dialog::hint(ui, tr("Suggests keywords and finds photos by what is in them."));
-            if self.package_settings(ui, Package::Search) {
-                ui.checkbox(&mut self.settings.ai, tr("Analyze photos in the background"));
+        dialog::group(ui, tr("Keywords"), |ui| {
+            dialog::hint(
+                ui,
+                tr(
+                    "Recognizes what is in the photos and adds keywords, so that you can search for it. They are stored with the photos like your own. Keywords you remove do not come back.",
+                ),
+            );
+            if self.package_settings(ui, Package::Keywords) {
+                ui.checkbox(&mut self.settings.ai, tr("Add keywords automatically"));
                 if self.settings.ai {
                     self.analyzed(ui);
                 }
@@ -612,18 +541,14 @@ impl App {
 impl Ai {
     /// As if the model was there, without the helper.
     ///
-    /// For each photo its fingerprint and the keywords that fit.
-    pub fn pretend(&mut self, photos: Vec<Option<(Fingerprint, &[&str])>>) {
+    /// For each photo the keywords that fit.
+    pub fn pretend(&mut self, photos: Vec<Option<&'static [&'static str]>>) {
         self.states = Package::ALL.map(|p| (p, Model::Ready)).into();
         self.crowd.set_photos(photos.len());
         let words = Words::load().unwrap();
-        let fitting = |names: &[&str]| names.iter().map(|n| (words.place(n).unwrap(), 0.5)).collect();
-        self.fitting = photos.iter().map(|p| p.as_ref().map(|p| fitting(p.1))).collect();
-        self.prints = photos.into_iter().map(|p| p.map(|p| p.0)).collect();
+        self.pretended = photos.iter().enumerate().filter_map(|(i, p)| Some((i, (*p)?))).collect();
+        self.unset = self.pretended.keys().copied().collect();
+        self.prints = vec![None; photos.len()];
         self.words = Some(words);
-    }
-
-    pub fn pretend_search(&mut self, number: u64) {
-        (self.asked, self.searching) = (number, true);
     }
 }

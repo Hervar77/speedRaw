@@ -19,8 +19,6 @@ pub enum Request {
     Faces { photos: Vec<PathBuf> },
     /// Forgets photos that have not been started yet.
     Stop,
-    /// Goes before waiting photos.
-    Texts { id: u64, texts: Vec<String> },
     /// Goes before everything else. `picture` is an upright JPEG in Base64, `key` is the same for the
     /// same picture. Answered with [`Event::Mask`] or [`Event::MaskFailed`].
     Mask { id: u64, key: u64, picture: String, wanted: Wanted },
@@ -67,10 +65,6 @@ pub enum Event {
     FacesFailed {
         photo: PathBuf,
         error: String,
-    },
-    Texts {
-        id: u64,
-        fingerprints: Vec<String>,
     },
     /// Gray PNG in Base64 with the size of the picture.
     Mask {

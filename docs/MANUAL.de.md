@@ -100,15 +100,14 @@ Bei PNG gibt es *Motiv freistellen*: Nur was die erste Maske mit einem Motiv ode
 
 DNG behält die RAW-Daten verlustfrei und ist deshalb nur für RAW-Fotos möglich. Deine Bearbeitung verändert die Bilddaten nicht. Sie liegt als `.xmp`-Datei daneben, die nur dieses Programm versteht.
 
-## Stichwortvorschläge und Suche nach Bildinhalt
+## Automatische Stichwörter
 
-Beides arbeitet mit einem Modell, das auf deinem Rechner läuft. Klicke in den Einstellungen unter *Stichwörter und Suche nach Bildinhalt* auf *Modell herunterladen*. Es wird einmalig von huggingface.co geladen (972 MB) und funktioniert danach ohne Internet. Ohne das Modell ändert sich nichts, und *Modell entfernen* löscht es wieder.
+Das Programm kann erkennen, was auf deinen Fotos ist, und dafür Stichwörter vergeben, zum Beispiel *Pferd*, *Strand* oder *Hochzeit*. Du findest die Fotos dann mit der normalen Suche und in der Liste der Stichwörter. Klicke in den Einstellungen unter *Stichwörter* auf *Modell herunterladen*. Es wird einmalig von huggingface.co geladen (373 MB), läuft auf deinem Rechner und funktioniert danach ohne Internet. Ohne das Modell ändert sich nichts.
 
-Das Programm wertet dann die geöffneten Fotos im Hintergrund aus, wenn möglich auf der Grafikkarte. Den Fortschritt siehst du oben rechts. Die Ergebnisse werden aufbewahrt, jedes Foto wird also nur einmal ausgewertet.
-
-- **Vorschläge** stehen unter den Stichwörtern der gewählten Fotos, die sichersten zuerst. Die Zahl sagt, zu wie vielen der gewählten Fotos ein Stichwort passt. Ein Klick vergibt es an genau diese, *Alle Vorschläge übernehmen* vergibt alles. Für einen ganzen Ordner drückst du vorher Strg + A.
-- **Suche nach Bildinhalt:** Beschreibe im zweiten Suchfeld, was auf dem Foto ist, zum Beispiel *Reiterin mit roter Jacke*, und drücke die Eingabetaste. Die besten Treffer stehen vorn, und passt nichts, wird auch nichts angezeigt. Durchsucht werden nur die geöffneten Fotos, für den ganzen Katalog wählst du also *Alle Fotos*. Andere Filter gelten zusätzlich.
-- Das Modell macht Fehler, und einzelne Tiere kann es nicht unterscheiden. Ohne deinen Klick wird nichts vergeben.
+- **Was passiert:** Die geöffneten Fotos werden im Hintergrund ausgewertet, wenn möglich auf der Grafikkarte. Den Fortschritt siehst du oben rechts. Für den ganzen Katalog wählst du *Alle Fotos*.
+- **Wo sie stehen:** Bei den Fotos in den `.xmp`-Dateien, genau wie deine eigenen Stichwörter, in der Sprache des Programms. Auch andere Programme können sie lesen.
+- **Korrigieren:** Das Modell macht Fehler, und einzelne Tiere kann es nicht unterscheiden. Klicke ein falsches Stichwort beim Foto an, um es zu entfernen, auch für mehrere gewählte Fotos auf einmal. Jedes Foto bekommt nur einmal Stichwörter, was du entfernst, kommt also nicht wieder.
+- **Abschalten:** Nimm in den Einstellungen den Haken bei *Stichwörter automatisch vergeben* heraus oder entferne das Modell. Vorhandene Stichwörter bleiben.
 
 ## Personen
 

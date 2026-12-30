@@ -20,6 +20,7 @@ pub const EMPTY: &str = r#"<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <?xpacket end="w"?>
 "#;
 
+#[derive(Default)]
 pub struct Content {
     pub rating: Option<i32>,
     pub flag: Option<String>,
@@ -27,6 +28,7 @@ pub struct Content {
     pub snapshots: Option<String>,
     /// `dc:subject`, which other programs read as well.
     pub keywords: Vec<String>,
+    pub recognized: bool,
 }
 
 fn descriptions<'a, 'i>(document: &'a Document<'i>) -> impl Iterator<Item = Node<'a, 'i>> {
@@ -52,6 +54,7 @@ pub fn read(text: &str) -> Option<Content> {
         flag: owned("Flag"),
         edit: owned("Edit"),
         snapshots: owned("Snapshots"),
+        recognized: owned("Recognized").is_some(),
         keywords: descriptions(&document)
             .flat_map(|d| d.children().filter(|c| c.has_tag_name((DC, "subject"))))
             .flat_map(|s| s.descendants().filter(|n| n.has_tag_name((RDF, "li"))))
@@ -67,7 +70,14 @@ pub fn update(text: &str, content: &Content) -> Option<String> {
     let target = descriptions(&document).next()?;
 
     let mut removed: Vec<Range<usize>> = Vec::new();
-    let known = [(XMP, "Rating"), (OWN, "Flag"), (OWN, "Edit"), (OWN, "Snapshots"), (DC, "subject")];
+    let known = [
+        (XMP, "Rating"),
+        (OWN, "Flag"),
+        (OWN, "Edit"),
+        (OWN, "Snapshots"),
+        (OWN, "Recognized"),
+        (DC, "subject"),
+    ];
     for description in descriptions(&document) {
         for (namespace, name) in known {
             if let Some(a) = description.attribute_node((namespace, name)) {
@@ -97,6 +107,7 @@ pub fn update(text: &str, content: &Content) -> Option<String> {
     attribute(&own, "Flag", content.flag.clone());
     attribute(&own, "Edit", content.edit.clone());
     attribute(&own, "Snapshots", content.snapshots.clone());
+    attribute(&own, "Recognized", content.recognized.then(|| "1".into()));
 
     let mut list = String::new();
     if !content.keywords.is_empty() {

@@ -19,8 +19,8 @@ pub const HOST: &str = "https://huggingface.co";
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Package {
-    /// Keywords and search by content: SigLIP 2, Apache-2.0.
-    Search,
+    /// Keywords for what is in a photo: SigLIP 2, Apache-2.0.
+    Keywords,
     /// Finding and recognizing faces: YuNet, MIT, and SFace, Apache-2.0.
     Faces,
     /// Masks: BiRefNet, MIT, sky segmentation, MIT, and SAM 2.1, Apache-2.0.
@@ -38,18 +38,20 @@ pub const SKY: &str = "skyseg.onnx";
 pub const OBJECT_READER: &str = "vision_encoder.onnx";
 pub const OBJECT_MASK: &str = "prompt_encoder_mask_decoder.onnx";
 
-const SEARCH_FILES: &[File] = &[
+const KEYWORD_FILES: &[File] = &[File {
+    name: PHOTOS,
+    source: "onnx-community/siglip2-base-patch16-384-ONNX/resolve/99f5d40afb5331b81eecee4bb02c360fbb9cdf8a/onnx/vision_model.onnx",
+    size: 372_975_112,
+    sha256: "49ae4958b1098ca995e929d646f7be05a69c65e6344beae07d58c6598ffc5210",
+}];
+
+/// Only for computing `keywords.bin` again, see `words.rs`. Not downloaded by the program.
+pub const TEXT_FILES: &[File] = &[
     File {
         name: TOKENS,
         source: "onnx-community/siglip2-base-patch16-384-ONNX/resolve/99f5d40afb5331b81eecee4bb02c360fbb9cdf8a/tokenizer.json",
         size: 34_363_039,
         sha256: "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322",
-    },
-    File {
-        name: PHOTOS,
-        source: "onnx-community/siglip2-base-patch16-384-ONNX/resolve/99f5d40afb5331b81eecee4bb02c360fbb9cdf8a/onnx/vision_model.onnx",
-        size: 372_975_112,
-        sha256: "49ae4958b1098ca995e929d646f7be05a69c65e6344beae07d58c6598ffc5210",
     },
     File {
         name: TEXTS,
@@ -114,11 +116,11 @@ const MASK_FILES: &[File] = &[
 ];
 
 impl Package {
-    pub const ALL: [Self; 3] = [Self::Search, Self::Faces, Self::Masks];
+    pub const ALL: [Self; 3] = [Self::Keywords, Self::Faces, Self::Masks];
 
     pub fn files(self) -> &'static [File] {
         match self {
-            Self::Search => SEARCH_FILES,
+            Self::Keywords => KEYWORD_FILES,
             Self::Faces => FACE_FILES,
             Self::Masks => MASK_FILES,
         }
@@ -127,7 +129,7 @@ impl Package {
     /// `models` is the folder all models are in.
     pub fn folder(self, models: &Path) -> PathBuf {
         models.join(match self {
-            Self::Search => crate::MODEL,
+            Self::Keywords => crate::MODEL,
             Self::Faces => "faces",
             Self::Masks => "masks",
         })

@@ -1,5 +1,6 @@
 //! Writes sidecars and exports in the background. When quitting, everything started is completed.
 
+use std::cell::Cell;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -43,6 +44,8 @@ pub struct Saver {
     /// not hold up saving.
     lanes: Option<[Sender<Task>; 2]>,
     done: Receiver<Done>,
+    /// Sidecars that have been handed over, but not reported yet.
+    waiting: Cell<usize>,
     threads: Vec<JoinHandle<()>>,
 }
 
@@ -64,12 +67,13 @@ impl Saver {
             threads.push(std::thread::Builder::new().name(name.into()).spawn(work).expect("start thread"));
             sender
         });
-        Self { lanes: Some(lanes), done, threads }
+        Self { lanes: Some(lanes), done, waiting: Cell::new(0), threads }
     }
 
     pub fn send(&self, task: Task) {
         if let Some([save, export]) = &self.lanes {
             let lane = if matches!(task, Task::Export { .. }) { export } else { save };
+            self.waiting.update(|n| n + usize::from(matches!(task, Task::Save { .. })));
             let _ = lane.send(task);
         }
     }
@@ -82,7 +86,14 @@ impl Saver {
     }
 
     pub fn poll(&self) -> Option<Done> {
-        self.done.try_recv().ok()
+        let done = self.done.try_recv().ok()?;
+        self.waiting.update(|n| n - usize::from(matches!(done, Done::Saved { .. })));
+        Some(done)
+    }
+
+    /// Sidecars that have not been written yet.
+    pub fn waiting(&self) -> usize {
+        self.waiting.get()
     }
 }
 

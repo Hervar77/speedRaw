@@ -364,10 +364,13 @@ impl App {
             _ => None,
         }));
         let old = self.place;
-        self.shown = self.filter.apply(folder, |i| match &self.records[i] {
+        let shown = self.filter.apply(folder, |i| match &self.records[i] {
             Saved::Known(record) => Some(record),
             _ => None,
         });
+        // New keywords arrive all the time, that must not scroll.
+        self.grid.reveal |= shown != self.shown;
+        self.shown = shown;
         let visible: BTreeSet<usize> = self.shown.iter().copied().collect();
         self.marked.retain(|i| visible.contains(i));
         self.place = self.shown.iter().position(|i| *i == self.selected);
@@ -383,7 +386,6 @@ impl App {
         if self.marked.is_empty() {
             self.marked.insert(self.selected);
         }
-        self.grid.reveal = true;
     }
 
     pub fn act(&mut self, action: Action) {

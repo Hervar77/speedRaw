@@ -243,8 +243,6 @@ impl App {
             filter.text.clear();
             response.surrender_focus();
         }
-        self.content_search(ui);
-        let filter = &mut self.filter;
 
         ui.add_space(4.0);
         list(ui, |ui| {
@@ -297,7 +295,6 @@ impl App {
         });
         if filter.is_active() && ui.button(tr("Clear filter")).clicked() {
             filter.clear();
-            self.ai.query.clear();
         }
         if self.filter != before {
             self.filter_changed = true;

@@ -18,7 +18,7 @@ pub enum Sort {
     Rating,
 }
 
-/// Photos found by content, the best first.
+/// Photos of a person, in the order they are shown.
 pub type Found = Vec<usize>;
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -31,7 +31,7 @@ pub struct Filter {
     pub flag: Option<Flag>,
     pub edited: bool,
     pub keyword: Option<String>,
-    /// Result of the search by content. It also decides the order.
+    /// Photos of a person. It also decides the order.
     pub found: Option<Found>,
     pub sort: Sort,
     pub descending: bool,
@@ -167,7 +167,7 @@ mod tests {
         assert_eq!(apply(Filter { stars: 3, ..Default::default() }), [1, 0]);
         assert_eq!(apply(Filter { flag: Some(Flag::Pick), ..Default::default() }), [1]);
         assert_eq!(apply(Filter { edited: true, ..Default::default() }), [2]);
-        // Search by content: its order counts, the other conditions apply as well.
+        // Photos of a person: their order counts, the other conditions apply as well.
         let found = Some(vec![2, 0, 1]);
         assert_eq!(apply(Filter { found: found.clone(), ..Default::default() }), [2, 0, 1]);
         assert_eq!(apply(Filter { found, stars: 3, ..Default::default() }), [0, 1]);
