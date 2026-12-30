@@ -111,6 +111,9 @@ struct Args {
     /// Window height
     #[arg(long, hide = true)]
     window: Option<f32>,
+    /// Fill the whole screen (for tests)
+    #[arg(long, hide = true)]
+    maximized: bool,
     /// Save a picture of the window as PNG and quit (for tests)
     #[arg(long, hide = true)]
     screenshot: Option<PathBuf>,
@@ -121,7 +124,11 @@ struct Args {
 
 impl Args {
     fn is_test_run(&self) -> bool {
-        self.view.is_some() || self.window.is_some() || self.screenshot.is_some() || self.scroll_test
+        self.view.is_some()
+            || self.window.is_some()
+            || self.maximized
+            || self.screenshot.is_some()
+            || self.scroll_test
     }
 }
 
@@ -172,6 +179,7 @@ fn run_with(args: Args, renderer: eframe::Renderer, guard: Rc<RefCell<Option<Gua
             .with_decorations(!chrome::is_needed())
             .with_transparent(chrome::is_needed())
             .with_inner_size(args.window.map_or([1360.0, 860.0], |h| [1360.0, h]))
+            .with_maximized(args.maximized)
             .with_min_inner_size([980.0, 560.0]),
         window_builder: Some(Box::new(|mut builder| {
             // An explicit "not full screen" makes GNOME put the window into the corner.
@@ -187,6 +195,11 @@ fn run_with(args: Args, renderer: eframe::Renderer, guard: Rc<RefCell<Option<Gua
         },
         ..Default::default()
     };
+    if cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some() {
+        // The desktop already sets the pace here and never shows half a picture. Waiting for the
+        // screen as well makes every sixth frame late while scrolling, measured with GNOME.
+        options.wgpu_options.surface.present_mode = wgpu::PresentMode::AutoNoVsync;
+    }
     if let WgpuSetup::CreateNew(setup) = &mut options.wgpu_options.wgpu_setup {
         // OpenGL through wgpu cannot guarantee compute shaders, that is what the Glow path is for.
         setup.instance_descriptor.backends = wgpu::Backends::from_env().unwrap_or(wgpu::Backends::PRIMARY);

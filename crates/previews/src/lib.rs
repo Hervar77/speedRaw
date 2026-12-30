@@ -26,9 +26,9 @@ pub struct Job {
     pub edit: EditState,
 }
 
-pub struct Finished {
+pub struct Finished<T> {
     pub id: u64,
-    pub result: Result<RgbImage, String>,
+    pub result: Result<T, String>,
 }
 
 #[derive(Default)]
@@ -37,6 +37,7 @@ struct Queue {
     wanted: VecDeque<Job>,
     /// Rest of the folder, only fills the cache.
     background: VecDeque<Job>,
+    /// In work or finished, but not picked up yet. They must not be started a second time.
     active: HashSet<u64>,
     stopped: bool,
 }
@@ -53,24 +54,30 @@ impl Shared {
     }
 }
 
-pub struct Previews {
+pub struct Previews<T> {
     shared: Arc<Shared>,
-    results: Receiver<Finished>,
+    results: Receiver<Finished<T>>,
 }
 
-impl Previews {
-    /// `wake` is called after every result.
-    pub fn start(cache: Option<Cache>, wake: impl Fn() + Send + Sync + 'static) -> Self {
+impl<T: Send + 'static> Previews<T> {
+    /// `prepare` runs in the background for every picture, `wake` is called after every result.
+    pub fn start(
+        cache: Option<Cache>,
+        prepare: impl Fn(RgbImage) -> T + Send + Sync + 'static,
+        wake: impl Fn() + Send + Sync + 'static,
+    ) -> Self {
         let shared = Arc::new(Shared { queue: Mutex::default(), changed: Condvar::new(), cache });
         let (sender, results) = channel();
         let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(wake);
+        let prepare: Arc<dyn Fn(RgbImage) -> T + Send + Sync> = Arc::new(prepare);
         // Enough to bridge the latency of network drives without slowing down development.
         let threads = std::thread::available_parallelism().map_or(4, |n| n.get() / 2).clamp(2, 8);
         for i in 0..threads {
             let (shared, sender, wake) = (shared.clone(), sender.clone(), wake.clone());
+            let prepare = prepare.clone();
             std::thread::Builder::new()
                 .name(format!("preview-{i}"))
-                .spawn(move || work(&shared, &sender, &*wake))
+                .spawn(move || work(&shared, &sender, &*prepare, &*wake))
                 .expect("start thread");
         }
         if let Some(cache) = shared.cache.clone() {
@@ -95,12 +102,14 @@ impl Previews {
         }
     }
 
-    pub fn poll(&self) -> Option<Finished> {
-        self.results.try_recv().ok()
+    pub fn poll(&self) -> Option<Finished<T>> {
+        let done = self.results.try_recv().ok()?;
+        self.shared.lock().active.remove(&done.id);
+        Some(done)
     }
 }
 
-impl Drop for Previews {
+impl<T> Drop for Previews<T> {
     /// Running jobs end by themselves. They hold nothing that would have to be waited for.
     fn drop(&mut self) {
         self.shared.lock().stopped = true;
@@ -108,7 +117,7 @@ impl Drop for Previews {
     }
 }
 
-fn work(shared: &Shared, results: &Sender<Finished>, wake: &dyn Fn()) {
+fn work<T>(shared: &Shared, results: &Sender<Finished<T>>, prepare: &dyn Fn(RgbImage) -> T, wake: &dyn Fn()) {
     loop {
         let mut queue = shared.lock();
         let (job, visible) = loop {
@@ -128,9 +137,8 @@ fn work(shared: &Shared, results: &Sender<Finished>, wake: &dyn Fn()) {
 
         if visible {
             // An unexpected error in a decoder must not end the thread.
-            let load = std::panic::AssertUnwindSafe(|| load(&job, shared.cache.as_ref()));
+            let load = std::panic::AssertUnwindSafe(|| load(&job, shared.cache.as_ref()).map(prepare));
             let result = std::panic::catch_unwind(load).unwrap_or_else(|_| Err(tr("Decoder crashed").into()));
-            shared.lock().active.remove(&job.id);
             if results.send(Finished { id: job.id, result }).is_err() {
                 return;
             }
@@ -217,14 +225,14 @@ mod tests {
         let photos = FolderSource::new(dir.path()).photos().unwrap();
 
         let cache = Cache::new(dir.path().join("cache")).unwrap();
-        let previews = Previews::start(Some(cache.clone()), || {});
+        let previews = Previews::start(Some(cache.clone()), |image| image, || {});
         let jobs = photos
             .iter()
             .enumerate()
             .map(|(i, p)| Job { id: i as u64, photo: p.clone(), edit: EditState::default() })
             .collect();
         previews.want(jobs);
-        let mut done: Vec<Finished> =
+        let mut done: Vec<Finished<RgbImage>> =
             (0..3).map(|_| previews.results.recv_timeout(Duration::from_secs(30)).unwrap()).collect();
         done.sort_by_key(|d| d.id);
         assert_eq!(done[0].result.as_ref().unwrap().dimensions(), (341, 512));
@@ -243,7 +251,7 @@ mod tests {
         RgbImage::new(20, 10).save(dir.path().join("a.png")).unwrap();
         let photo = FolderSource::new(dir.path()).photos().unwrap().remove(0);
         let cache = Cache::new(dir.path().join("cache")).unwrap();
-        let previews = Previews::start(Some(cache.clone()), || {});
+        let previews = Previews::start(Some(cache.clone()), |image| image, || {});
         previews.fill_cache(vec![Job { id: 1, photo: photo.clone(), edit: EditState::default() }]);
         let start = std::time::Instant::now();
         while !cache.contains(&photo, &EditState::default()) {
@@ -252,6 +260,26 @@ mod tests {
         }
         assert!(previews.poll().is_none());
     }
+
+    /// Asking again for a picture that is ready but not picked up yet must not start it again.
+    #[test]
+    fn nothing_is_loaded_twice() {
+        let dir = tempfile::tempdir().unwrap();
+        RgbImage::new(20, 10).save(dir.path().join("a.png")).unwrap();
+        let photo = FolderSource::new(dir.path()).photos().unwrap().remove(0);
+        let (sender, loaded) = channel();
+        let previews = Previews::start(None, move |_| _ = sender.send(()), || {});
+        let want = || previews.want(vec![Job { id: 1, photo: photo.clone(), edit: EditState::default() }]);
+        want();
+        assert!(loaded.recv_timeout(Duration::from_secs(30)).is_ok());
+        (0..3).for_each(|_| want());
+        assert!(loaded.recv_timeout(Duration::from_millis(300)).is_err());
+        // Whoever has picked it up may have it again.
+        while previews.poll().is_none() {}
+        want();
+        assert!(loaded.recv_timeout(Duration::from_secs(30)).is_ok());
+    }
+
     #[test]
     fn only_turned_photos_are_recognized() {
         let mut edit = EditState::default();

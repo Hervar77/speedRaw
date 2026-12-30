@@ -1,16 +1,19 @@
 //! Thumbnails as textures: only for what is visible and nearby, the rest is in the cache.
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use eframe::egui::{ColorImage, Context, TextureHandle, TextureOptions};
 use rd_core::{EditState, Lut};
 use rd_library::PhotoEntry;
 use rd_pipeline::{Clipping, Histogram, Rgba8Image, histogram};
+use rd_previews::image::RgbImage;
 use rd_previews::{Cache, Job, Previews};
 
-/// About 200 MB of graphics memory.
+/// About 200 MB of graphics memory. More are kept only if so many are visible and around that.
 const MAX_TEXTURES: usize = 300;
+/// Kept in addition to those, so that not every step throws something away.
+const SPARE: usize = 60;
 const MAX_WANTED: usize = 200;
 /// Up to this many photos the cache is filled in advance.
 const MAX_AHEAD: usize = 5000;
@@ -30,7 +33,7 @@ pub enum Thumb<'a> {
 }
 
 pub struct Thumbs {
-    previews: Previews,
+    previews: Previews<(ColorImage, Box<Histogram>)>,
     generation: u64,
     states: Vec<State>,
     /// Counts how often a thumbnail was invalidated. A result that was on its way at that time still
@@ -39,55 +42,25 @@ pub struct Thumbs {
     ready: usize,
     frame: u64,
     wanted: Vec<usize>,
+    /// Shared with the threads that prepare the pictures.
+    look: Arc<Mutex<Look>>,
+    /// Pictures sent to the graphics card so far, only for performance measurements.
+    pub uploads: usize,
+}
+
+fn locked(look: &Mutex<Look>) -> MutexGuard<'_, Look> {
+    look.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// How pictures are shown on the screen.
+#[derive(Default, Clone)]
+struct Look {
     /// Converts to the colors of the monitor.
     monitor: Option<Arc<Lut>>,
     clipping: Clipping,
 }
 
-impl Thumbs {
-    pub fn new(ctx: &Context) -> Self {
-        let ctx = ctx.clone();
-        // Tests must not touch the user's cache.
-        let cache = if cfg!(test) { None } else { Cache::in_user_dir() };
-        Self {
-            previews: Previews::start(cache, move || ctx.request_repaint()),
-            generation: 0,
-            states: Vec::new(),
-            revisions: Vec::new(),
-            ready: 0,
-            frame: 0,
-            wanted: Vec::new(),
-            monitor: None,
-            clipping: Clipping::default(),
-        }
-    }
-
-    fn job(&self, index: usize, photos: &[PhotoEntry], edit: EditState) -> Job {
-        Job { id: self.id(index), photo: photos[index].clone(), edit }
-    }
-
-    fn id(&self, index: usize) -> u64 {
-        (self.generation << 48) | (u64::from(self.revisions[index]) << 32) | index as u64
-    }
-
-    pub fn set_monitor(&mut self, monitor: Option<Arc<Lut>>) {
-        self.monitor = monitor;
-        (0..self.states.len()).for_each(|i| self.invalidate(i));
-    }
-
-    /// Marks areas without detail in all thumbnails.
-    pub fn set_clipping(&mut self, clipping: Clipping) {
-        self.clipping = clipping;
-        (0..self.states.len()).for_each(|i| self.invalidate(i));
-    }
-
-    pub fn histogram(&self, index: usize) -> Option<&Histogram> {
-        match self.states.get(index)? {
-            State::Ready { histogram, .. } => Some(histogram),
-            _ => None,
-        }
-    }
-
+impl Look {
     /// Picture for the screen from three or four bytes per pixel, and its histogram.
     fn image(&self, size: [usize; 2], data: &[u8]) -> (ColorImage, Box<Histogram>) {
         let channels = data.len() / (size[0] * size[1]).max(1);
@@ -103,6 +76,60 @@ impl Thumbs {
             }
         }
         (ColorImage::from_rgba_unmultiplied(size, &image.data), histogram)
+    }
+}
+
+impl Thumbs {
+    pub fn new(ctx: &Context) -> Self {
+        let ctx = ctx.clone();
+        // Tests must not touch the user's cache.
+        let cache = if cfg!(test) { None } else { Cache::in_user_dir() };
+        let look: Arc<Mutex<Look>> = Arc::default();
+        let prepare = {
+            let look = look.clone();
+            move |image: RgbImage| {
+                let size = [image.width() as usize, image.height() as usize];
+                let look = locked(&look).clone();
+                look.image(size, image.as_raw())
+            }
+        };
+        Self {
+            previews: Previews::start(cache, prepare, move || ctx.request_repaint()),
+            generation: 0,
+            states: Vec::new(),
+            revisions: Vec::new(),
+            ready: 0,
+            frame: 0,
+            wanted: Vec::new(),
+            look,
+            uploads: 0,
+        }
+    }
+
+    fn job(&self, index: usize, photos: &[PhotoEntry], edit: EditState) -> Job {
+        Job { id: self.id(index), photo: photos[index].clone(), edit }
+    }
+
+    fn id(&self, index: usize) -> u64 {
+        (self.generation << 48) | (u64::from(self.revisions[index]) << 32) | index as u64
+    }
+
+    pub fn set_monitor(&mut self, monitor: Option<Arc<Lut>>) {
+        locked(&self.look).monitor = monitor;
+        (0..self.states.len()).for_each(|i| self.invalidate(i));
+    }
+
+    /// Marks areas without detail in all thumbnails.
+    pub fn set_clipping(&mut self, clipping: Clipping) {
+        locked(&self.look).clipping = clipping;
+        (0..self.states.len()).for_each(|i| self.invalidate(i));
+    }
+
+    pub fn histogram(&self, index: usize) -> Option<&Histogram> {
+        match self.states.get(index)? {
+            State::Ready { histogram, .. } => Some(histogram),
+            _ => None,
+        }
     }
 
     /// `old` are the previous photos. Pictures that are still needed are kept.
@@ -125,7 +152,8 @@ impl Thumbs {
 
     pub fn receive(&mut self, ctx: &Context) {
         self.frame += 1;
-        for _ in 0..UPLOADS_PER_FRAME {
+        let mut left = UPLOADS_PER_FRAME;
+        while left > 0 {
             let Some(done) = self.previews.poll() else { return };
             let index = (done.id & u64::from(u32::MAX)) as usize;
             if index >= self.states.len() || done.id != self.id(index) {
@@ -134,12 +162,12 @@ impl Thumbs {
             if matches!(self.states[index], State::Ready { .. }) {
                 continue;
             }
+            left -= 1;
             self.states[index] = match done.result {
-                Ok(image) => {
-                    let size = [image.width() as usize, image.height() as usize];
-                    let (image, histogram) = self.image(size, image.as_raw());
+                Ok((image, histogram)) => {
                     let texture = ctx.load_texture("preview", image, TextureOptions::LINEAR);
                     self.ready += 1;
+                    self.uploads += 1;
                     State::Ready { texture, used: self.frame, histogram }
                 }
                 Err(e) => State::Failed(e),
@@ -173,7 +201,7 @@ impl Thumbs {
     /// Freshly developed picture from the single view.
     pub fn set(&mut self, ctx: &Context, index: usize, image: &Rgba8Image) {
         let size = [image.width as usize, image.height as usize];
-        let (image, new) = self.image(size, &image.data);
+        let (image, new) = locked(&self.look).image(size, &image.data);
         match &mut self.states[index] {
             State::Ready { texture, used, histogram } => {
                 texture.set(image, TextureOptions::LINEAR);
@@ -194,13 +222,22 @@ impl Thumbs {
         order: impl Iterator<Item = usize>,
         edit: impl Fn(usize) -> EditState,
     ) {
-        let wanted: Vec<usize> =
-            order.filter(|i| matches!(self.states.get(*i), Some(State::Missing))).take(MAX_WANTED).collect();
+        let mut near = 0;
+        let mut wanted = Vec::new();
+        for i in order {
+            near += 1;
+            match self.states.get_mut(i) {
+                // Whatever is about to become visible must not be thrown away.
+                Some(State::Ready { used, .. }) => *used = self.frame,
+                Some(State::Missing) if wanted.len() < MAX_WANTED => wanted.push(i),
+                _ => {}
+            }
+        }
         if wanted != self.wanted {
             self.previews.want(wanted.iter().map(|i| self.job(*i, photos, edit(*i))).collect());
             self.wanted = wanted;
         }
-        self.evict();
+        self.evict(MAX_TEXTURES.max(near + SPARE));
     }
 
     /// Nothing visible is missing any more.
@@ -208,8 +245,8 @@ impl Thumbs {
         !self.states.is_empty() && self.wanted.is_empty()
     }
 
-    fn evict(&mut self) {
-        if self.ready <= MAX_TEXTURES {
+    fn evict(&mut self, max: usize) {
+        if self.ready <= max {
             return;
         }
         let mut old: Vec<(u64, usize)> = self
@@ -223,7 +260,7 @@ impl Thumbs {
             .collect();
         old.sort_unstable();
         // With some reserve, so that cleaning up is not needed every frame.
-        for (_, index) in old.into_iter().take(self.ready - MAX_TEXTURES + 30) {
+        for (_, index) in old.into_iter().take(self.ready - max + SPARE / 2) {
             self.states[index] = State::Missing;
             self.ready -= 1;
         }

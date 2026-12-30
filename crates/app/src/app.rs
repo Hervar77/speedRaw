@@ -1598,7 +1598,7 @@ impl eframe::App for App {
             self.refresh_shown();
         }
         if let Some(test) = self.scroll_test.as_mut().filter(|_| self.folder.is_some()) {
-            self.grid.forced_offset = test.update(&ctx, frame.info().cpu_usage);
+            self.grid.forced_offset = test.update(&ctx, frame.info().cpu_usage, self.thumbs.uploads);
         }
 
         if let Some(since) = self.unsaved {
@@ -1785,6 +1785,7 @@ mod tests {
 
     fn start(path: &std::path::Path) -> Harness<'static, App> {
         let args = Args {
+            maximized: false,
             path: Some(path.to_owned()),
             backend: Backend::Cpu,
             view: Some(StartView::Photo),
@@ -2650,6 +2651,7 @@ mod tests {
         }
         let open = || {
             let args = Args {
+                maximized: false,
                 path: None,
                 backend: Backend::Cpu,
                 view: None,
@@ -2818,6 +2820,7 @@ mod tests {
             image.save(dir.join(format!("bild{i}.jpg"))).unwrap();
         }
         let args = Args {
+            maximized: false,
             path: Some(dir.clone()),
             backend: Backend::Cpu,
             view: None,

@@ -253,7 +253,8 @@ fn moved(from: usize, step: isize, count: usize) -> usize {
 
 /// Visible ones first, then alternating behind and in front.
 pub fn priority(visible: Range<usize>, count: usize) -> impl Iterator<Item = usize> {
-    let reach = visible.len().max(8) * 2;
+    // In a large window with small pictures so many are visible that fewer in reserve are enough.
+    let reach = (visible.len() * 2).clamp(16, 120);
     let around = (0..reach).flat_map({
         let visible = visible.clone();
         move |d| [Some(visible.end + d), visible.start.checked_sub(d + 1)]
