@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds dist/raw-developer-<version>-macos-<arch>.dmg on a Mac.
+# Builds dist/raw-developer-<version>-macos-arm64.dmg on a Mac with an Apple chip. Macs with Intel
+# processors are not supported.
 #
 # Signing is optional and controlled by environment variables:
 #   SIGN_IDENTITY     name of the "Developer ID Application" certificate in the keychain
@@ -8,23 +9,21 @@
 set -eu
 cd "$(dirname "$0")/../.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-arch=$(uname -m)
-name="raw-developer-$version-macos-$arch"
+name="raw-developer-$version-macos-arm64"
+target=aarch64-apple-darwin
+# Also stops in a terminal or with a Rust that only runs through Rosetta.
+if [ "$(uname -m)" != arm64 ] || ! rustc -vV | grep -q "^host: $target\$"; then
+    echo "This needs a Mac with an Apple chip and Rust for $target" >&2
+    exit 1
+fi
 
 # The program must not contain the folders of the computer it was built on. The separator allows
 # spaces in them.
 separator=$(printf '\037')
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/home${separator}--remap-path-prefix=$PWD=/src"
 cargo build --profile dist --locked -p rd-app -p rd-mcp
-# ONNX Runtime is only available ready-made for Macs with Apple chips. Without its program the app
-# says that this version has no AI features.
-ai=""
-if [ "$arch" = arm64 ]; then
-    cargo build --profile dist --locked -p rd-ai-helper
-    ai="libwebgpu_dawn.dylib raw-developer-ai"
-else
-    echo "No AI features for Macs with Intel processors" >&2
-fi
+cargo build --profile dist --locked -p rd-ai-helper
+ai="libwebgpu_dawn.dylib raw-developer-ai"
 
 stage="target/package/macos"
 app="$stage/RawDeveloper.app"
@@ -75,10 +74,8 @@ for part in $ai; do
     done
     echo "$part: oldest macOS$(otool -l "$file" | awk '$1 == "minos" {print " " $2; exit}')"
 done
-if [ -n "$ai" ]; then
-    # Ends by itself without any requests.
-    echo | "$app/Contents/MacOS/raw-developer-ai" --models target/package --cpu
-fi
+# Ends by itself without any requests.
+echo | "$app/Contents/MacOS/raw-developer-ai" --models target/package --cpu
 
 ln -s /Applications "$stage/Applications"
 mkdir -p dist

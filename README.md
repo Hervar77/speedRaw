@@ -1,6 +1,6 @@
 # RawDeveloper
 
-A non-destructive raw photo editor in Rust for Windows, Linux and macOS.
+A non-destructive raw photo editor in Rust for Windows, Linux and macOS (Apple chips).
 
 - **Two ways to work:** open folders directly, or manage photos in a catalog with albums, keywords, search and filters. Photos stay where they are, or are copied from a card and verified.
 - **Editing:** white balance, light, tone curve, color, color mixer, color grading, texture, clarity, dehaze, vignette, grain, sharpening, noise reduction, crop, perspective and automatic alignment.
@@ -51,7 +51,7 @@ AI assistants are something else, and only connected if you set them up yourself
 
 How to use it: [manual](docs/MANUAL.md), [Handbuch auf Deutsch](docs/MANUAL.de.md).
 
-The Linux version is tested. Windows and macOS are supported in the code, but have not been tried yet.
+The Linux version is tested. Windows and macOS are supported in the code, but have not been tried yet. Macs need an Apple chip (M1 or newer), Intel processors are not supported.
 
 ## Building
 

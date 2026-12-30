@@ -4,7 +4,7 @@ Stand: 2026-12-28. Name: „RawDeveloper“.
 
 ## 1. Ziel
 
-Nicht-destruktiver RAW-Entwickler mit Fotoverwaltung für Windows, Linux und macOS.
+Nicht-destruktiver RAW-Entwickler mit Fotoverwaltung für Windows, Linux und macOS (nur Apple-Chips, Intel-Macs werden nicht unterstützt).
 
 - **Bedienung:** ein Hauptfenster mit den Bereichen Bibliothek und Entwickeln, links und rechts einklappbare Leisten.
 - **Zwei gleichwertige Arbeitsweisen:** Fotos in einen lokalen SQLite-Katalog importieren oder Ordner direkt öffnen und ohne Import bearbeiten.
