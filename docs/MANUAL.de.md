@@ -116,7 +116,7 @@ Das Programm kann Gesichter finden und Personen wiedererkennen, die du benannt h
 
 - **Benennen:** Die Gruppe *Personen* links zeigt Gesichter, die auf mehreren Fotos vorkommen. Klicke eins an, um seine Fotos zu sehen, schreibe den Namen und drücke die Eingabetaste. Gesichter im gewählten Foto stehen auch rechts unter den Stichwörtern.
 - **Stichwörter:** Benannte Personen werden als Stichwort vorgeschlagen. Klicke links auf eine Person, um den Namen an alle ihre Fotos auf einmal zu vergeben.
-- **Fehler:** Rechtsklick auf ein Gesicht rechts und *Das ist nicht …* wählen, oder anklicken und einen anderen Namen schreiben. Je mehr Beispiele es gibt, desto besser klappt es. Unscharfe und sehr kleine Gesichter bleiben außen vor.
+- **Fehler:** Rechtsklick auf ein Gesicht rechts und *Das ist nicht …* wählen, oder anklicken und einen anderen Namen schreiben. Je mehr Beispiele es gibt, desto besser klappt es. Unscharfe und sehr kleine Gesichter bleiben außen vor. Auch Tiere haben Gesichter: Sie werden weggelassen, wenn das Modell für Stichwörter ebenfalls geladen ist.
 - **Privatsphäre:** Gesichter und Namen werden nur auf deinem Rechner gespeichert und nie in Fotos geschrieben, nur Stichwörter, die du vergibst. *Diese Person vergessen* und *Alle Gesichter und Namen löschen* löschen wirklich. Überlege vor dem Benennen, ob die Person damit einverstanden wäre.
 
 ## KI-Assistenten (MCP)
@@ -155,6 +155,7 @@ In Claude Code geht dasselbe mit: `claude mcp add raw-developer -- /pfad/zu/raw-
 - **Farbprofil des Monitors:** Meist passt *Vom System*. Wirken die Farben falsch, wähle das Profil deines Monitors als Datei.
 - **Objektivkorrektur:** korrigiert normalerweise alle RAW-Fotos automatisch. Schaltest du das aus, werden nur Fotos korrigiert, bei denen du die *Objektivkorrektur* unter *Optik* einschaltest. Das gilt auch für schon bearbeitete Fotos und beim Export.
 - **Rechnen auf:** Die Grafikkarte ist deutlich schneller. Wähle den Prozessor, falls die Grafikkarte Probleme macht.
+- **Zweite Seite, *Künstliche Intelligenz*:** Modelle für Stichwörter, Personen und Masken herunterladen und entfernen, Auswertung ein- und ausschalten.
 
 Das Programm merkt sich außerdem sein Fenster (Größe, Position, maximiert oder nicht, Monitor) und die Oberfläche: sichtbare Leisten und die Breite der linken, aufgeklappte Bereiche, Größe der Vorschaubilder, Sortierung und Histogramm-Kanal. Ein Ordner, der ohne Katalog geöffnet war, öffnet sich beim nächsten Start wieder, sofern er erreichbar ist, sonst erscheint der Katalog. Ist der Monitor nicht mehr angeschlossen, öffnet sich das Fenster auf einem anderen und wird bei Bedarf kleiner.
 

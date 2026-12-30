@@ -637,6 +637,7 @@
     "Only what the mask “Subject” or “Object” shows remains, the rest is transparent.": "Nur was die Maske „Motiv“ oder „Objekt“ zeigt, bleibt übrig, der Rest ist durchsichtig.",
     "Name, keyword, picture content": "Name, Stichwort, Bildinhalt",
     "Enter also searches the pictures": "Eingabetaste sucht auch in den Bildern",
-    "No picture looks like that": "Kein Bild sieht danach aus"
+    "No picture looks like that": "Kein Bild sieht danach aus",
+    "General": "Allgemein"
   }
 }

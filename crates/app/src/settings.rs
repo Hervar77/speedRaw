@@ -93,6 +93,16 @@ impl Settings {
     }
 }
 
+/// Page of the settings window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Page {
+    General,
+    Ai,
+}
+
+/// About as high as the longer page usually is.
+const PAGE_HEIGHT: f32 = 500.0;
+
 impl App {
     pub fn settings_window(&mut self, ctx: &egui::Context) {
         if !self.settings_open {
@@ -103,7 +113,17 @@ impl App {
         let mut choose = false;
         let mut use_gpu = self.use_gpu;
         dialog::show(ctx, tr("Settings"), &mut open, 480.0, |ui| {
+            ui.horizontal(|ui| {
+                ui.selectable_value(&mut self.settings_page, Page::General, tr("General"));
+                ui.selectable_value(&mut self.settings_page, Page::Ai, tr("Artificial intelligence"));
+            });
+            ui.add_space(8.0);
             dialog::scrolling(ui, |ui| {
+                // Otherwise the window would jump when changing the page.
+                ui.set_min_height(PAGE_HEIGHT);
+                if self.settings_page == Page::Ai {
+                    return self.ai_settings(ui);
+                }
                 dialog::group(ui, tr("Language"), |ui| {
                     let languages = rd_i18n::languages();
                     let name =
@@ -147,7 +167,6 @@ impl App {
                     });
                     ui.radio_value(&mut use_gpu, false, tr("Processor (CPU)"));
                 });
-                self.ai_settings(ui);
             });
         });
         if choose {

@@ -41,7 +41,7 @@ use crate::saver::{Done, Saver, Task};
 use crate::screen::Screen;
 use crate::selftest::{self, Screenshot, ScrollTest};
 use crate::session;
-use crate::settings::{self, Settings};
+use crate::settings::{self, Page, Settings};
 use crate::smart::Smart;
 use crate::theme;
 use crate::thumbs::Thumbs;
@@ -260,6 +260,7 @@ pub struct App {
     pub smart: Smart,
     pub settings: Settings,
     pub settings_open: bool,
+    pub settings_page: Page,
     pub screen: Screen,
     /// Until the start counts as successful.
     guard: Option<Guard>,
@@ -382,6 +383,7 @@ impl App {
             smart: Smart::default(),
             settings,
             settings_open: false,
+            settings_page: Page::General,
             screen: Screen::default(),
             guard,
             started_guard: None,
@@ -639,6 +641,9 @@ impl App {
                         self.set_selected(self.shown[3.min(self.shown.len() - 1)]);
                     }
                     Some(StartView::Settings) => self.settings_open = true,
+                    Some(StartView::SettingsAi) => {
+                        (self.settings_open, self.settings_page) = (true, Page::Ai);
+                    }
                     Some(StartView::Menu) => egui::Popup::open_id(ctx, menu_id()),
                     Some(StartView::About) => self.about.open = true,
                     Some(StartView::Help) => self.help_open = true,
@@ -1225,7 +1230,7 @@ impl App {
                         .on_hover_text(tr("Keywords and search by content, see settings"))
                         .clicked()
                     {
-                        self.settings_open = true;
+                        (self.settings_open, self.settings_page) = (true, Page::Ai);
                     }
                 }
                 if let Some(progress) = &self.manage.import.progress {
@@ -2069,6 +2074,18 @@ mod tests {
         assert!(!harness.state().about.open);
         command(&mut harness, Modifiers::COMMAND, Key::Comma);
         assert!(harness.state().settings_open);
+        steps(&mut harness, 5);
+        let ai = "This version does not contain the AI program.";
+        assert!(
+            harness.query_by_label("Color profile of the monitor").is_some()
+                && harness.query_by_label(ai).is_none()
+        );
+        harness.get_by_label("Artificial intelligence").click();
+        steps(&mut harness, 5);
+        assert!(
+            harness.query_by_label("Color profile of the monitor").is_none()
+                && harness.query_by_label(ai).is_some()
+        );
     }
 
     #[test]

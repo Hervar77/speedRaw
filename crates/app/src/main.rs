@@ -84,6 +84,7 @@ enum StartView {
     /// Import window
     Import,
     Settings,
+    SettingsAi,
     Menu,
     About,
     Help,

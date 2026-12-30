@@ -116,7 +116,7 @@ The program can find faces and recognize people you have named. This is switched
 
 - **Naming:** the group *People* on the left shows faces that appear in several photos. Click one to see its photos, type the name and press Enter. Faces in the selected photo are also on the right below the keywords.
 - **Keywords:** people you have named are suggested as keywords. Click a person on the left to add the name to all of their photos at once.
-- **Mistakes:** right click a face on the right and choose *This is not …*, or click it and type another name. The more examples there are, the better it works. Blurred or very small faces are left out.
+- **Mistakes:** right click a face on the right and choose *This is not …*, or click it and type another name. The more examples there are, the better it works. Blurred or very small faces are left out. Animals have faces too: they are left out if the model for keywords is downloaded as well.
 - **Privacy:** faces and names are only stored on your computer, and never written into photos. Only keywords you add are. *Forget this person* and *Delete all faces and names* really delete them. Before naming others, consider whether they would agree.
 
 ## AI assistants (MCP)
@@ -155,6 +155,7 @@ In Claude Code this does the same: `claude mcp add raw-developer -- /path/to/raw
 - **Color profile of the monitor:** usually *From the system* is right. If the colors look wrong, choose the profile of your monitor as a file.
 - **Lens correction:** normally corrects all raw photos automatically. If you turn it off, only photos with *Lens correction* switched on under *Optics* are corrected. This also applies to photos you have already edited and to exports.
 - **Compute on:** the graphics card is much faster. Choose the processor if the graphics card causes trouble.
+- **Second page, *Artificial intelligence*:** download and remove the models for keywords, people and masks, and switch the analysis on and off.
 
 The program also remembers its window (size, position, maximized or not, monitor) and the interface: visible panels and the width of the left one, expanded sections, size of the thumbnails, sorting and histogram channel. A folder that was open without the catalog opens again at the next start if it can still be reached, otherwise the catalog appears. If the monitor is no longer connected, the window opens on another one and shrinks if necessary.
 

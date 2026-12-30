@@ -333,6 +333,12 @@ impl App {
         match event {
             Event::Progress { package, done, .. } => _ = ai.states.insert(package, Model::Loading(done)),
             Event::Ready { package } => {
+                // With this model animals can be told apart from people.
+                if package == Package::Search
+                    && let Some(Err(e)) = ai.store.as_mut().map(rd_ai::Store::remove_faces)
+                {
+                    eprintln!("faces not removed: {e}");
+                }
                 ai.states.insert(package, Model::Ready);
                 ai.error = None;
                 self.ai_photos();
@@ -476,24 +482,20 @@ impl App {
         self.filter_changed = true;
     }
 
-    /// Parts of the settings window.
+    /// Second page of the settings window.
     pub fn ai_settings(&mut self, ui: &mut Ui) {
         if self.ai.program.is_none() {
-            return dialog::group(ui, tr("Artificial intelligence"), |ui| {
-                dialog::hint(ui, tr("This version does not contain the AI program."));
-            });
+            return dialog::hint(ui, tr("This version does not contain the AI program."));
         }
-        dialog::group(ui, tr("Artificial intelligence"), |ui| {
-            dialog::hint(
-                ui,
-                tr(
-                    "Everything is computed on this computer, photos never leave it. Models are downloaded once from huggingface.co. The only time the program uses the internet.",
-                ),
-            );
-            if let Some(error) = &self.ai.error {
-                ui.colored_label(crate::theme::ERROR, error);
-            }
-        });
+        dialog::hint(
+            ui,
+            tr(
+                "Everything is computed on this computer, photos never leave it. Models are downloaded once from huggingface.co. The only time the program uses the internet.",
+            ),
+        );
+        if let Some(error) = &self.ai.error {
+            ui.colored_label(crate::theme::ERROR, error);
+        }
         let before = (self.settings.ai, self.settings.people);
         dialog::group(ui, tr("Keywords and search by content"), |ui| {
             dialog::hint(ui, tr("Suggests keywords and finds photos by what is in them."));
