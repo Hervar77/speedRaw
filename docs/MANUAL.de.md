@@ -37,7 +37,7 @@ Mehrere Fotos wählst du mit Strg oder Umschalt und Klick. Bewertungen, Stichwö
 
 Links findest du auch den **Filter**: Suchfeld, ausgewählte, abgelehnte, bearbeitete oder bewertete Fotos, eine Mindestzahl an Sternen und die Sortierung. Darunter stehen alle **Stichwörter** der geöffneten Fotos. Ein Klick zeigt nur die Fotos mit diesem Stichwort. Die Zahlen sagen, wie viele Fotos es jeweils sind.
 
-Die Leiste über den Fotos in der Bibliothek gilt für alle gewählten Fotos: nach links und rechts drehen, *Preset anwenden*, *Einstellungen kopieren*, *Einstellungen einfügen* und *Bearbeitung zurücksetzen*. Auch das Drehen verändert die Dateien nicht. Der erste Knopf blendet die linke Seite aus. Strg + Z in der Bibliothek nimmt die letzte dieser Änderungen zurück. Fotos, die du inzwischen weiter bearbeitet hast, bleiben dabei unberührt.
+Die Leiste über den Fotos in der Bibliothek gilt für alle gewählten Fotos: nach links und rechts drehen, *Preset anwenden*, *Einstellungen kopieren*, *Einstellungen einfügen*, *Bearbeitung zurücksetzen* und *HDR*. Auch das Drehen verändert die Dateien nicht. Der erste Knopf blendet die linke Seite aus. Strg + Z in der Bibliothek nimmt die letzte dieser Änderungen zurück. Fotos, die du inzwischen weiter bearbeitet hast, bleiben dabei unberührt.
 
 ## Rechte Seite der Bibliothek
 
@@ -104,7 +104,7 @@ DNG behält die RAW-Daten verlustfrei und ist deshalb nur für RAW-Fotos möglic
 
 ## Belichtungsreihen zu HDR zusammenführen
 
-Hat eine Szene mehr Kontrast, als auf ein Foto passt, nimmst du mehrere RAW-Fotos mit verschiedener Belichtung auf, zum Beispiel mit der Reihenautomatik der Kamera. Wähle sie in der Bibliothek aus, klicke rechts und wähle *Belichtungsreihe zu HDR zusammenführen*.
+Hat eine Szene mehr Kontrast, als auf ein Foto passt, nimmst du mehrere RAW-Fotos mit verschiedener Belichtung auf, zum Beispiel mit der Reihenautomatik der Kamera. Wähle sie in der Bibliothek aus und klicke in der Leiste über den Fotos auf *HDR*, oder klicke rechts und wähle *Belichtungsreihe zu HDR zusammenführen*.
 
 - Das Ergebnis ist eine neue DNG-Datei neben den Fotos, `NAME-HDR.dng`. Die Originale bleiben, wie sie sind. Sie hat die Zeichnung des dunklen Fotos in hellen Stellen und die sauberen Schatten des hellen Fotos und wird wie jedes andere RAW-Foto entwickelt.
 - Sie startet mit der Tonwertumsetzung *AgX*, damit die hellen Stellen sichtbar sind. *Lichter*, *Tiefen* und *Belichtung* haben jetzt viel mehr Spielraum.

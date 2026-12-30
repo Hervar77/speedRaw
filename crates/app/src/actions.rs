@@ -1,16 +1,18 @@
 //! Bar above the grid with the most common commands for the selected photos.
 
 use eframe::egui::{self, Id, ScrollArea, Ui};
+use rd_export::hdr::MAX_PHOTOS;
 use rd_i18n::tr;
 
 use crate::app::App;
-use crate::browser::Action;
+use crate::browser::{Action, can_merge};
 use crate::widgets::{Icon, icon_button};
 
 impl App {
     pub fn action_bar(&mut self, ui: &mut Ui) {
         let count = self.targets().len();
         let edited = self.targets().iter().any(|i| self.is_edited(*i));
+        let mergeable = can_merge(self.targets().iter().map(|i| &self.photos()[*i]));
         let mut action = None;
         // Without enough room, the less common commands move into a menu. Texts are wider in some
         // languages, so the width is measured.
@@ -57,6 +59,12 @@ impl App {
                 } else {
                     let mut edits = edits;
                     edits(ui);
+                }
+                ui.separator();
+                let hint = tr!("Merges 2 to {n} raw photos with different exposures", MAX_PHOTOS);
+                let merge = ui.add_enabled(mergeable, egui::Button::new("HDR"));
+                if merge.on_hover_text(&hint).on_disabled_hover_text(&hint).clicked() {
+                    action = Some(Action::Merge);
                 }
             });
             let width = ui.min_rect().right() - start;

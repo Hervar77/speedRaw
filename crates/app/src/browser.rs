@@ -265,6 +265,11 @@ pub fn priority(visible: Range<usize>, count: usize) -> impl Iterator<Item = usi
     visible.chain(around.flatten()).filter(move |i| *i < count)
 }
 
+/// Whether these photos may be a series of exposures. Their capture data is only read later.
+pub fn can_merge<'a>(photos: impl Iterator<Item = &'a PhotoEntry> + Clone) -> bool {
+    (2..=MAX_PHOTOS).contains(&photos.clone().count()) && photos.clone().all(|p| rd_raw::is_raw(&p.path))
+}
+
 fn menu(ui: &mut Ui, items: &Items) -> Option<Action> {
     let mut action = None;
     let mut entry = |ui: &mut Ui, text: &str, chosen: Action| {
@@ -276,9 +281,7 @@ fn menu(ui: &mut Ui, items: &Items) -> Option<Action> {
     let count = items.marked.len().max(1);
     ui.weak(if count == 1 { tr("1 photo").to_owned() } else { tr!("{count} photos", count) });
     entry(ui, tr("Export …"), Action::Export);
-    if (2..=MAX_PHOTOS).contains(&count)
-        && items.marked.iter().all(|i| rd_raw::is_raw(&items.photos[*i].path))
-    {
+    if can_merge(items.marked.iter().map(|i| &items.photos[*i])) {
         entry(ui, tr("Merge exposures to HDR"), Action::Merge);
     }
     ui.separator();

@@ -2173,6 +2173,7 @@ mod tests {
     /// Two exposures become a third photo in the open folder.
     #[test]
     fn exposures_are_merged() {
+        use egui_kittest::kittest::NodeT;
         use egui_kittest::kittest::Queryable;
         let dir = tempfile::tempdir().unwrap();
         for (name, speed) in [("a.dng", 100), ("b.dng", 400)] {
@@ -2193,6 +2194,7 @@ mod tests {
             harness.get_by_role_and_label(egui::accesskit::Role::Button, "a.dng").click_secondary();
             steps(&mut harness, 5);
             assert_eq!(harness.query_by_label("Merge exposures to HDR").is_some(), offered);
+            assert_eq!(harness.get_by_label("HDR").accesskit_node().is_disabled(), !offered);
             if !offered {
                 press(&mut harness, Key::Escape);
                 steps(&mut harness, 5);
@@ -2407,6 +2409,8 @@ mod tests {
         };
         let choose = Modifiers::COMMAND | Modifiers::SHIFT;
         let mut harness = start(dir.path());
+        // Otherwise the less common commands are in a menu.
+        harness.set_size(vec2(1300.0, 800.0));
         let collection = Collection::new(Some(dir.path().join("presets")));
         harness.state_mut().looks = Looks::new(collection.clone());
 

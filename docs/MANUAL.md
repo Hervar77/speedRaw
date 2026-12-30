@@ -37,7 +37,7 @@ Select several photos with Ctrl or Shift and a click. Ratings, keywords, presets
 
 The left side also contains the **filter**: a search field, photos that are picked, rejected, edited or rated, a minimum number of stars, and the order. Below it are all **keywords** of the photos that are open. A click shows only the photos with this keyword. The numbers say how many photos there are.
 
-The bar above the photos in the library applies to all selected photos: rotating left and right, *Apply preset*, *Copy settings*, *Paste settings* and *Reset edits*. Rotating leaves the files alone, like all edits. The first button hides the left side. Ctrl + Z in the library takes back the last of these changes. Photos you have edited further in the meantime are left alone.
+The bar above the photos in the library applies to all selected photos: rotating left and right, *Apply preset*, *Copy settings*, *Paste settings*, *Reset edits* and *HDR*. Rotating leaves the files alone, like all edits. The first button hides the left side. Ctrl + Z in the library takes back the last of these changes. Photos you have edited further in the meantime are left alone.
 
 ## Right side of the library
 
@@ -104,7 +104,7 @@ DNG keeps the original raw data without loss, so it is only available for raw ph
 
 ## Merging exposures to HDR
 
-If a scene has more contrast than one photo can hold, take several raw photos with different exposures, for example with the bracketing function of the camera. Select them in the library, right click and choose *Merge exposures to HDR*.
+If a scene has more contrast than one photo can hold, take several raw photos with different exposures, for example with the bracketing function of the camera. Select them in the library and click *HDR* in the bar above the photos, or right click and choose *Merge exposures to HDR*.
 
 - The result is a new DNG file next to the photos, `NAME-HDR.dng`. The originals stay as they are. It has the details of the dark photo in bright areas and the clean shadows of the bright photo, and is developed like any other raw photo.
 - It starts with the tone mapping *AgX*, so that the bright areas are visible. *Highlights*, *Shadows* and *Exposure* now have much more room.

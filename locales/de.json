@@ -670,6 +670,7 @@
     "Okeinla: slower, usually a little cleaner": "Okeinla: langsamer, meist etwas sauberer",
     "The model for noise reduction is missing, download it in the settings": "Das Modell zum Entrauschen fehlt, lade es in den Einstellungen herunter",
     "Only raw photos can be denoised by a model": "Nur RAW-Fotos können von einem Modell entrauscht werden",
-    "Okeinla does not support this sensor, use RawNIND": "Okeinla unterstützt diesen Sensor nicht, nimm RawNIND"
+    "Okeinla does not support this sensor, use RawNIND": "Okeinla unterstützt diesen Sensor nicht, nimm RawNIND",
+    "Merges 2 to {n} raw photos with different exposures": "Führt 2 bis {n} RAW-Fotos mit verschiedener Belichtung zusammen"
   }
 }
