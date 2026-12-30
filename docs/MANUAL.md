@@ -116,7 +116,7 @@ The program can find faces and recognize people you have named. This is switched
 
 - **Naming:** the group *People* on the left shows faces that appear in several photos. Click one to see its photos, type the name and press Enter. Faces in the selected photo are also on the right below the keywords.
 - **Keywords:** people you have named are suggested as keywords. Click a person on the left to add the name to all of their photos at once.
-- **Mistakes:** right click a face on the right and choose *This is not …*, or click it and type another name. The more examples there are, the better it works. Blurred or very small faces are left out. Animals have faces too: they are left out if the model for keywords is downloaded as well.
+- **Mistakes:** right click a face on the right and choose *This is not …*, or click it and type another name. The more examples there are, the better it works. Blurred or very small faces are left out. Animals have faces too: they are left out if the model for keywords is downloaded as well. If one is still shown, right click it and choose *Not a person, remove*. The program remembers this and also leaves out faces that look like it. The settings can show removed faces again.
 - **Privacy:** faces and names are only stored on your computer, and never written into photos. Only keywords you add are. *Forget this person* and *Delete all faces and names* really delete them. Before naming others, consider whether they would agree.
 
 ## AI assistants (MCP)

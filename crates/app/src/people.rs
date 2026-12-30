@@ -33,6 +33,8 @@ struct Known {
     /// JPEG
     picture: Vec<u8>,
     who: Option<String>,
+    /// The user has said that this is not a person.
+    dismissed: bool,
 }
 
 #[derive(Clone, PartialEq)]
@@ -66,7 +68,9 @@ impl Crowd {
 
     /// Nobody is known and no face was found.
     pub fn is_empty(&self) -> bool {
-        self.people.names().next().is_none() && self.faces.iter().flatten().all(Vec::is_empty)
+        self.people.dismissed() == 0
+            && self.people.names().next().is_none()
+            && self.faces.iter().flatten().all(Vec::is_empty)
     }
 
     pub fn set_photos(&mut self, count: usize) {
@@ -85,7 +89,7 @@ impl Crowd {
     pub fn set(&mut self, photo: usize, faces: &[Face]) {
         let read = |face: &Face| {
             let picture = STANDARD.decode(&face.picture).ok()?;
-            Some(Known { print: rd_ai::from_text(&face.print)?, picture, who: None })
+            Some(Known { print: rd_ai::from_text(&face.print)?, picture, who: None, dismissed: false })
         };
         self.faces[photo] = Some(faces.iter().filter_map(read).collect());
         self.changed.get_or_insert_with(Instant::now);
@@ -102,6 +106,7 @@ impl Crowd {
         for (photo, faces) in self.faces.iter_mut().enumerate() {
             for (i, face) in faces.iter_mut().flatten().enumerate() {
                 face.who = self.people.who(&face.print).map(str::to_owned);
+                face.dismissed = face.who.is_none() && self.people.is_nobody(&face.print);
                 match &face.who {
                     Some(name) => {
                         let photos = self.photos.entry(name.clone()).or_default();
@@ -109,6 +114,7 @@ impl Crowd {
                             photos.push(photo);
                         }
                     }
+                    None if face.dismissed => {}
                     None => strangers.push((photo, i)),
                 }
             }
@@ -165,10 +171,27 @@ impl Crowd {
         response.on_hover_text(label)
     }
 
+    /// Faces that have been removed.
+    pub fn dismissed(&self) -> usize {
+        self.people.dismissed()
+    }
+
     /// All faces that look like this unknown one.
     fn similar(&self, place: Place) -> Vec<Place> {
         self.unknown.iter().find(|g| g.contains(&place)).cloned().unwrap_or_else(|| vec![place])
     }
+}
+
+/// Menu of an unknown face with the only thing that can be done apart from naming it.
+fn dismissing(response: &Response) -> bool {
+    let mut clicked = false;
+    response.context_menu(|ui| {
+        if ui.button(tr("Not a person, remove")).clicked() {
+            clicked = true;
+            ui.close();
+        }
+    });
+    clicked
 }
 
 /// Whether a photo does not have a keyword yet.
@@ -209,7 +232,7 @@ impl App {
             self.ai.crowd.chosen = None;
         }
         let chosen = self.ai.crowd.chosen.clone();
-        let (mut choose, mut forget) = (None, None);
+        let (mut choose, mut forget, mut dismiss) = (None, None, None);
         if self.ai.crowd.people.names().next().is_some() {
             list(ui, |ui| {
                 for name in self.ai.crowd.people.names() {
@@ -247,7 +270,10 @@ impl App {
                 for group in groups {
                     let selected = chosen == Some(Chosen::Faces(group.clone(), false));
                     let label = tr!("Unknown person in {n} photos", photos_of(&group).len());
-                    if self.ai.crowd.button(ui, group[0], &label, selected).clicked() {
+                    let response = self.ai.crowd.button(ui, group[0], &label, selected);
+                    if dismissing(&response) {
+                        dismiss = Some(group);
+                    } else if response.clicked() {
                         choose = Some((!selected).then_some(Chosen::Faces(group, false)));
                     }
                 }
@@ -270,6 +296,26 @@ impl App {
             self.people_failed(result);
             self.choose_people(None);
         }
+        if let Some(faces) = dismiss {
+            self.dismiss_faces(&faces);
+        }
+    }
+
+    /// They are not people. This is remembered, similar faces stay away as well.
+    pub fn dismiss_faces(&mut self, faces: &[Place]) {
+        let crowd = &mut self.ai.crowd;
+        let prints: Vec<FacePrint> =
+            faces.iter().filter_map(|f| Some(crowd.face(*f)?.print.clone())).collect();
+        let result = crowd.people.dismiss(&prints.iter().collect::<Vec<_>>());
+        self.people_failed(result);
+        self.ai.crowd.refresh(false);
+        self.choose_people(None);
+    }
+
+    /// Shows all faces again that have been removed.
+    pub fn restore_faces(&mut self) {
+        let result = self.ai.crowd.people.restore();
+        self.people_failed(result);
     }
 
     /// Right side: faces in the selected photo.
@@ -278,36 +324,41 @@ impl App {
             return;
         }
         let Some(Some(faces)) = self.ai.crowd.faces.get(photo) else { return };
-        let faces: Vec<Option<String>> = faces.iter().map(|f| f.who.clone()).collect();
+        let faces: Vec<(usize, Option<String>)> =
+            faces.iter().enumerate().filter(|f| !f.1.dismissed).map(|(i, f)| (i, f.who.clone())).collect();
         if faces.is_empty() {
             return;
         }
         let chosen = self.ai.crowd.chosen.clone();
         let naming = matches!(&chosen, Some(Chosen::Faces(all, true)) if all.iter().any(|f| f.0 == photo));
-        let (mut choose, mut reject) = (None, None);
+        let (mut choose, mut reject, mut dismiss) = (None, None, None);
         ui.add_space(4.0);
         ui.weak(tr("People"));
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
-            for (i, who) in faces.iter().enumerate() {
-                let place = (photo, i);
+            for (i, who) in &faces {
+                let place = (photo, *i);
                 let selected =
                     naming && matches!(&chosen, Some(Chosen::Faces(all, _)) if all.contains(&place));
                 let label = who.clone().unwrap_or_else(|| tr("Unknown, click to name").to_owned());
                 let response = self.ai.crowd.button(ui, place, &label, selected);
+                // A known face may be somebody else, then only this one is meant.
+                let all = || if who.is_some() { vec![place] } else { self.ai.crowd.similar(place) };
                 if response.clicked() {
-                    // A known face may be somebody else, then only this one is meant.
-                    let all = if who.is_some() { vec![place] } else { self.ai.crowd.similar(place) };
-                    choose = Some((!selected).then_some(Chosen::Faces(all, true)));
+                    choose = Some((!selected).then_some(Chosen::Faces(all(), true)));
                 }
-                if let Some(name) = who {
-                    response.context_menu(|ui| {
-                        if ui.button(tr!("This is not {name}", name)).clicked() {
-                            reject = Some((name.clone(), place));
-                            ui.close();
-                        }
-                    });
-                }
+                response.context_menu(|ui| {
+                    if let Some(name) = who
+                        && ui.button(tr!("This is not {name}", name)).clicked()
+                    {
+                        reject = Some((name.clone(), place));
+                        ui.close();
+                    }
+                    if ui.button(tr("Not a person, remove")).clicked() {
+                        dismiss = Some(all());
+                        ui.close();
+                    }
+                });
             }
         });
         if naming {
@@ -322,6 +373,9 @@ impl App {
         {
             let result = self.ai.crowd.people.reject(&name, &print);
             self.people_failed(result);
+        }
+        if let Some(faces) = dismiss {
+            self.dismiss_faces(&faces);
         }
     }
 

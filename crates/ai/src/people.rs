@@ -14,6 +14,10 @@ const SAME: f32 = 0.4;
 const MAX_EXAMPLES: usize = 40;
 /// Practically the same picture.
 const IDENTICAL: f32 = 0.98;
+/// Name of [`People::nobody`] in the file. People always have a longer one.
+const NOBODY: &str = "";
+/// The oldest ones are forgotten first.
+const MAX_NOBODY: usize = 500;
 
 #[derive(Default, Clone)]
 struct Person {
@@ -34,6 +38,8 @@ struct Stored {
 pub struct People {
     path: Option<PathBuf>,
     all: BTreeMap<String, Person>,
+    /// Faces the user has removed, for example those of animals.
+    nobody: Vec<FacePrint>,
 }
 
 /// Average of the best few, one good example is not enough.
@@ -52,10 +58,12 @@ impl People {
             serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
         };
         let prints = |texts: Vec<String>| texts.iter().filter_map(|t| from_text(t)).collect();
-        let all = path.as_deref().and_then(read).unwrap_or_default().into_iter();
+        let mut all = path.as_deref().and_then(read).unwrap_or_default();
+        let nobody = all.remove(NOBODY).map(|s| prints(s.examples)).unwrap_or_default();
+        let all = all.into_iter();
         let all =
             all.map(|(name, s)| (name, Person { examples: prints(s.examples), others: prints(s.others) }));
-        Self { all: all.collect(), path }
+        Self { all: all.collect(), nobody, path }
     }
 
     fn save(&self) -> io::Result<()> {
@@ -63,11 +71,16 @@ impl People {
         let folder = path.parent().unwrap_or(Path::new("."));
         std::fs::create_dir_all(folder)?;
         let texts = |prints: &[FacePrint]| prints.iter().map(to_text).collect();
-        let stored: BTreeMap<&String, Stored> = self
+        let mut stored: BTreeMap<&str, Stored> = self
             .all
             .iter()
-            .map(|(name, p)| (name, Stored { examples: texts(&p.examples), others: texts(&p.others) }))
+            .map(|(name, p)| {
+                (name.as_str(), Stored { examples: texts(&p.examples), others: texts(&p.others) })
+            })
             .collect();
+        if !self.nobody.is_empty() {
+            stored.insert(NOBODY, Stored { examples: texts(&self.nobody), others: Vec::new() });
+        }
         // Never leave half a file behind.
         let temporary = path.with_extension("new");
         let mut file = std::fs::File::create(&temporary)?;
@@ -118,9 +131,42 @@ impl People {
         self.save()
     }
 
+    /// These faces are not people, or nobody of interest. They and similar ones are left out from now on.
+    pub fn dismiss(&mut self, faces: &[&FacePrint]) -> io::Result<()> {
+        for face in faces {
+            // Otherwise the face would still count as somebody.
+            while let Some(name) = self.who(face).map(str::to_owned) {
+                self.reject(&name, face)?;
+            }
+            if self.nobody.iter().all(|n| n.similarity(face) < IDENTICAL) {
+                self.nobody.push((*face).clone());
+            }
+        }
+        let extra = self.nobody.len().saturating_sub(MAX_NOBODY);
+        self.nobody.drain(..extra);
+        self.save()
+    }
+
+    /// How many faces have been dismissed.
+    pub fn dismissed(&self) -> usize {
+        self.nobody.len()
+    }
+
+    /// Shows all dismissed faces again.
+    pub fn restore(&mut self) -> io::Result<()> {
+        self.nobody.clear();
+        self.save()
+    }
+
+    /// Only of interest if the face is not known, see [`Self::who`].
+    pub fn is_nobody(&self, face: &FacePrint) -> bool {
+        self.nobody.iter().any(|n| n.similarity(face) > SAME)
+    }
+
     /// Deletes everything about all people.
     pub fn forget_all(&mut self) -> io::Result<()> {
         self.all.clear();
+        self.nobody.clear();
         match &self.path {
             Some(path) if path.exists() => std::fs::remove_file(path),
             _ => Ok(()),
@@ -203,6 +249,14 @@ mod tests {
         // One wrong face does not change the others.
         people.reject("Anna", &face(1, 9)).unwrap();
         assert_eq!((people.who(&face(1, 9)), people.who(&face(1, 8))), (None, Some("Anna")));
+        // An animal that was taken for Ben, and one nobody was thought to be.
+        people.dismiss(&[&face(2, 9), &face(5, 0)]).unwrap();
+        let mut people = People::open(Some(path.clone()));
+        assert_eq!((people.who(&face(2, 9)), people.who(&face(2, 0))), (None, Some("Ben")));
+        assert!(people.is_nobody(&face(5, 3)) && !people.is_nobody(&face(1, 0)) && people.dismissed() == 2);
+        assert_eq!(people.names().collect::<Vec<_>>(), ["Anna", "Ben"]);
+        people.restore().unwrap();
+        assert!(!people.is_nobody(&face(5, 0)));
         people.forget("Ben").unwrap();
         assert_eq!(People::open(Some(path.clone())).who(&face(2, 0)), None);
         people.forget_all().unwrap();

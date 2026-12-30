@@ -638,6 +638,8 @@
     "Name, keyword, picture content": "Name, Stichwort, Bildinhalt",
     "Enter also searches the pictures": "Eingabetaste sucht auch in den Bildern",
     "No picture looks like that": "Kein Bild sieht danach aus",
-    "General": "Allgemein"
+    "General": "Allgemein",
+    "Not a person, remove": "Keine Person, entfernen",
+    "Show {n} removed faces again": "{n} entfernte Gesichter wieder anzeigen"
   }
 }

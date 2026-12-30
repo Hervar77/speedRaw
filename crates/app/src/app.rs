@@ -2283,6 +2283,25 @@ mod tests {
         harness.get_by_label("+ Anna").click_accesskit();
         steps(&mut harness, 3);
         assert_eq!(keywords(harness.state()), [0, 1, 3]);
+
+        // What is not a person is removed with everything that looks like it, until it is restored.
+        let crowd = &mut harness.state_mut().ai.crowd;
+        crowd.set(1, &[face(1, 2), face(7, 6)]);
+        crowd.set(2, &[face(7, 7)]);
+        crowd.refresh(false);
+        steps(&mut harness, 3);
+        harness.get_by_label("Unknown person in 2 photos").click_secondary();
+        steps(&mut harness, 5);
+        harness.get_by_label("Not a person, remove").click();
+        steps(&mut harness, 5);
+        assert!(harness.query_by_label("Unknown person in 2 photos").is_none());
+        assert_eq!(harness.state().ai.crowd.dismissed(), 2);
+        harness.state_mut().mark(2, Pick::Single);
+        steps(&mut harness, 3);
+        assert!(harness.query_by_label("Unknown, click to name").is_none());
+        harness.state_mut().restore_faces();
+        steps(&mut harness, 3);
+        assert!(harness.query_by_label("Unknown person in 2 photos").is_some());
         harness.state_mut().forget_people();
         steps(&mut harness, 3);
         assert!(harness.state().ai.crowd.is_empty());

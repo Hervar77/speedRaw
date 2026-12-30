@@ -516,6 +516,10 @@ impl App {
             if self.package_settings(ui, Package::Faces) {
                 ui.checkbox(&mut self.settings.people, tr("Find faces in the background"));
             }
+            let removed = self.ai.crowd.dismissed();
+            if removed > 0 && ui.button(tr!("Show {n} removed faces again", removed)).clicked() {
+                self.restore_faces();
+            }
             if !self.ai.crowd.is_empty()
                 && ui
                     .button(tr("Delete all faces and names"))

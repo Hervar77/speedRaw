@@ -116,7 +116,7 @@ Das Programm kann Gesichter finden und Personen wiedererkennen, die du benannt h
 
 - **Benennen:** Die Gruppe *Personen* links zeigt Gesichter, die auf mehreren Fotos vorkommen. Klicke eins an, um seine Fotos zu sehen, schreibe den Namen und drücke die Eingabetaste. Gesichter im gewählten Foto stehen auch rechts unter den Stichwörtern.
 - **Stichwörter:** Benannte Personen werden als Stichwort vorgeschlagen. Klicke links auf eine Person, um den Namen an alle ihre Fotos auf einmal zu vergeben.
-- **Fehler:** Rechtsklick auf ein Gesicht rechts und *Das ist nicht …* wählen, oder anklicken und einen anderen Namen schreiben. Je mehr Beispiele es gibt, desto besser klappt es. Unscharfe und sehr kleine Gesichter bleiben außen vor. Auch Tiere haben Gesichter: Sie werden weggelassen, wenn das Modell für Stichwörter ebenfalls geladen ist.
+- **Fehler:** Rechtsklick auf ein Gesicht rechts und *Das ist nicht …* wählen, oder anklicken und einen anderen Namen schreiben. Je mehr Beispiele es gibt, desto besser klappt es. Unscharfe und sehr kleine Gesichter bleiben außen vor. Auch Tiere haben Gesichter: Sie werden weggelassen, wenn das Modell für Stichwörter ebenfalls geladen ist. Taucht trotzdem eins auf, wähle mit Rechtsklick *Keine Person, entfernen*. Das Programm merkt sich das und lässt auch ähnliche Gesichter weg. In den Einstellungen kannst du entfernte Gesichter wieder anzeigen.
 - **Privatsphäre:** Gesichter und Namen werden nur auf deinem Rechner gespeichert und nie in Fotos geschrieben, nur Stichwörter, die du vergibst. *Diese Person vergessen* und *Alle Gesichter und Namen löschen* löschen wirklich. Überlege vor dem Benennen, ob die Person damit einverstanden wäre.
 
 ## KI-Assistenten (MCP)
