@@ -2080,8 +2080,10 @@ mod tests {
             harness.query_by_label("Color profile of the monitor").is_some()
                 && harness.query_by_label(ai).is_none()
         );
+        let place = harness.get_by_label("General").rect();
         harness.get_by_label("Artificial intelligence").click();
         steps(&mut harness, 5);
+        assert_eq!(harness.get_by_label("General").rect(), place, "the window must not jump");
         assert!(
             harness.query_by_label("Color profile of the monitor").is_none()
                 && harness.query_by_label(ai).is_some()

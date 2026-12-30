@@ -100,8 +100,8 @@ pub enum Page {
     Ai,
 }
 
-/// About as high as the longer page usually is.
-const PAGE_HEIGHT: f32 = 500.0;
+/// Enough for the longer page with all of its buttons.
+const PAGE_HEIGHT: f32 = 580.0;
 
 impl App {
     pub fn settings_window(&mut self, ctx: &egui::Context) {
@@ -118,9 +118,7 @@ impl App {
                 ui.selectable_value(&mut self.settings_page, Page::Ai, tr("Artificial intelligence"));
             });
             ui.add_space(8.0);
-            dialog::scrolling(ui, |ui| {
-                // Otherwise the window would jump when changing the page.
-                ui.set_min_height(PAGE_HEIGHT);
+            dialog::page(ui, PAGE_HEIGHT, |ui| {
                 if self.settings_page == Page::Ai {
                     return self.ai_settings(ui);
                 }
