@@ -64,6 +64,7 @@ Ein Doppelklick setzt einen Regler zurück. Die Leiste über dem Foto enthält R
 - **Zoom:** ins Foto klicken oder Leertaste drücken. Schärfe und Rauschen beurteilst du am besten bei 100 %.
 - **Zuschneiden (C):** Rahmen ziehen, an den Griffen der Ecken drehen. *Gerade*, *Vertikal* und *Voll* richten das Foto automatisch aus.
 - **Details:** RAW-Dateien werden automatisch leicht geschärft und von Farbrauschen befreit. Beides lässt sich ändern.
+- **KI-Entrauschen** (nur RAW-Dateien): entfernt Rauschen viel besser als der Regler, sinnvoll ab etwa ISO 3200. Lade einmal in den Einstellungen unter *Künstliche Intelligenz* ein Modell herunter und wähle es dann unter *Details* für jedes Foto. *RawNIND* (58 MB) ist schnell und kann alle Sensoren und zusammengeführte HDR-Fotos. *Okeinla* (109 MB) ist langsamer und meist etwas sauberer, kann aber nur die üblichen Sensoren (Bayer, nicht Fujifilm X-Trans). Probiere beide aus und senke die *Stärke*, wenn ein Foto zu glatt wirkt. Auf der Grafikkarte dauert es wenige Sekunden, ohne sie bis zu einer halben Minute, du kannst solange weiterarbeiten. Die Ergebnisse bleiben im Zwischenspeicher.
 - **Optik:** Das Objektiv wird automatisch erkannt. *Violette Säume* hilft bei farbigen Rändern vor und hinter der Schärfe.
 
 ## Masken (M)

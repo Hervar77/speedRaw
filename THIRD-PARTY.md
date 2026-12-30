@@ -17,8 +17,11 @@ and [Dawn](https://dawn.googlesource.com/dawn) (BSD-3-Clause). On Windows Micros
 [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) (MIT),
 [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) (Apache-2.0),
 [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (MIT),
-[SAM 2.1](https://github.com/facebookresearch/sam2) by Meta (Apache-2.0) and
-[skyseg](https://huggingface.co/JianyuanWang/skyseg) (MIT).
+[SAM 2.1](https://github.com/facebookresearch/sam2) by Meta (Apache-2.0),
+[skyseg](https://huggingface.co/JianyuanWang/skyseg) (MIT),
+[RawNIND](https://github.com/trougnouf/rawnind_jddc) by Benoit Brummer (GPL-3.0) and
+[Okeinla](https://github.com/AyedaOk/okeinla) by Ayeda Okambawa (GPL-3.0, with parts of NAFNet, MIT), both as
+converted by [darktable](https://github.com/darktable-org/darktable-ai).
 
 | Library | Version | License | Source |
 |---|---|---|---|
@@ -92,6 +95,7 @@ and [Dawn](https://dawn.googlesource.com/dawn) (BSD-3-Clause). On Windows Micros
 | block2 | 0.6.2 | MIT | https://github.com/madsmtm/objc2 |
 | blocking | 1.7.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/blocking |
 | brotli-decompressor | 5.0.3 | BSD-3-Clause/MIT | https://github.com/dropbox/rust-brotli-decompressor |
+| bumpalo | 3.20.4 | MIT OR Apache-2.0 | https://github.com/fitzgen/bumpalo |
 | byte-slice-cast | 1.2.3 | MIT | https://github.com/sdroege/bytes-num-slice-cast |
 | bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT | https://github.com/Lokathor/bytemuck |
 | bytemuck_derive | 1.12.1 | Zlib OR Apache-2.0 OR MIT | https://github.com/Lokathor/bytemuck |
@@ -574,8 +578,10 @@ and [Dawn](https://dawn.googlesource.com/dawn) (BSD-3-Clause). On Windows Micros
 | zerotrie | 0.2.5 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | zerovec | 0.11.9 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | zerovec-derive | 0.11.7 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
+| zip | 5.1.1 | MIT | https://github.com/zip-rs/zip2.git |
 | zlib-rs | 0.6.10 | Zlib | https://github.com/trifectatechfoundation/zlib-rs |
 | zmij | 1.0.23 | MIT | https://github.com/dtolnay/zmij |
+| zopfli | 0.8.4 | Apache-2.0 | https://github.com/zopfli-rs/zopfli |
 | zune-core | 0.5.6 | MIT OR Apache-2.0 OR Zlib | https://github.com/etemesi254/zune-image |
 | zune-jpeg | 0.5.19 | MIT OR Apache-2.0 OR Zlib | https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg |
 | zvariant | 5.15.1 | MIT | https://github.com/z-galaxy/zbus/ |

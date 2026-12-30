@@ -1,6 +1,7 @@
 //! Turns photos and texts into fingerprints for `rd-ai`, and downloads the model for it. Reads
 //! requests from standard input and answers on standard output.
 
+mod denoise;
 mod download;
 mod faces;
 mod masks;
@@ -16,7 +17,7 @@ use base64::engine::general_purpose::STANDARD;
 use clap::Parser;
 use image::RgbImage;
 use rd_ai::{Event, Package, Request, Wanted, Words, to_text};
-use rd_core::EditState;
+use rd_core::{DenoiseModel, EditState};
 use rd_library::PhotoEntry;
 use rd_pipeline::Engine;
 use rd_previews::{Cache, thumbnail};
@@ -51,6 +52,7 @@ struct Queue {
     photos: VecDeque<PathBuf>,
     faces: VecDeque<PathBuf>,
     downloads: VecDeque<Package>,
+    noisy: VecDeque<(PathBuf, DenoiseModel, PathBuf)>,
     ended: bool,
 }
 
@@ -68,6 +70,7 @@ impl Shared {
 
 enum Work {
     Download(Package),
+    Denoise(PathBuf, DenoiseModel, PathBuf),
     Mask(u64, u64, String, Wanted),
     Texts(u64, Vec<String>),
     Photos(Vec<PathBuf>),
@@ -88,6 +91,7 @@ fn listen(shared: &Shared) {
         let mut queue = shared.lock();
         match request {
             Request::Download { package } => queue.downloads.push_back(package),
+            Request::Denoise { photo, model, target } => queue.noisy.push_back((photo, model, target)),
             Request::Faces { photos } => queue.faces.extend(photos),
             Request::Photos { photos } => queue.photos.extend(photos),
             Request::Stop => {
@@ -114,6 +118,9 @@ fn next(shared: &Shared) -> Option<Work> {
         }
         if let Some(package) = queue.downloads.pop_front() {
             return Some(Work::Download(package));
+        }
+        if let Some((photo, model, target)) = queue.noisy.pop_front() {
+            return Some(Work::Denoise(photo, model, target));
         }
         if let Some((id, key, picture, wanted)) = queue.masks.pop_front() {
             return Some(Work::Mask(id, key, picture, wanted));
@@ -195,6 +202,7 @@ fn work(shared: &Shared, args: &Args) -> anyhow::Result<()> {
     let cache = Cache::in_user_dir();
     let (mut photos, mut texts, mut faces) = (None::<Photos>, None::<Texts>, None::<Faces>);
     let mut masks = None::<Masks>;
+    let mut denoise = denoise::Denoise::new(&environment, &args.models, !args.cpu);
     let words = Words::load();
     let search = Package::Search.folder(&args.models);
     while let Some(work) = next(shared) {
@@ -206,6 +214,10 @@ fn work(shared: &Shared, args: &Args) -> anyhow::Result<()> {
                     Err(e) => emit(&Event::Failed { error: format!("{e:#}") }),
                 }
             }
+            Work::Denoise(photo, model, target) => match denoise.run(&photo, model, &target) {
+                Ok(()) => emit(&Event::Denoised),
+                Err(e) => emit(&Event::DenoiseFailed { error: format!("{e:#}") }),
+            },
             Work::Mask(id, key, picture, wanted) => {
                 let folder = Package::Masks.folder(&args.models);
                 let model = masks.get_or_insert_with(|| Masks::new(&environment, &folder, !args.cpu));

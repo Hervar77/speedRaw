@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 
+use rd_ai::Denoiser;
 use rd_export::hdr;
 use rd_export::{Format, Options, export, export_dng, free_path};
 use rd_pipeline::Engine;
@@ -51,15 +52,16 @@ pub struct Saver {
 }
 
 impl Saver {
-    pub fn start(store: Store, wake: impl Fn() + Send + Clone + 'static) -> Self {
+    pub fn start(store: Store, denoiser: Arc<Denoiser>, wake: impl Fn() + Send + Clone + 'static) -> Self {
         let (done_tx, done) = channel();
         let mut threads = Vec::new();
         let lanes = ["save", "export"].map(|name| {
             let (sender, tasks) = channel::<Task>();
             let (store, done, wake) = (store.clone(), done_tx.clone(), wake.clone());
+            let denoiser = denoiser.clone();
             let work = move || {
                 for task in tasks {
-                    if let Some(result) = run(&store, task) {
+                    if let Some(result) = run(&store, &denoiser, task) {
                         let _ = done.send(result);
                         wake();
                     }
@@ -116,7 +118,7 @@ fn merge(store: &Store, photos: &[PathBuf]) -> Result<PathBuf, String> {
     Ok(target)
 }
 
-fn run(store: &Store, task: Task) -> Option<Done> {
+fn run(store: &Store, denoiser: &Denoiser, task: Task) -> Option<Done> {
     Some(match task {
         Task::Report(sender) => {
             let _ = sender.send(());
@@ -139,7 +141,8 @@ fn run(store: &Store, task: Task) -> Option<Done> {
                     store.save(&target, &record).map_err(|e| e.to_string())?;
                     return Ok(Some(target));
                 }
-                let image = rd_raw::load(&photo).map_err(|e| e.to_string())?;
+                let mut image = rd_raw::load(&photo).map_err(|e| e.to_string())?;
+                denoiser.apply(&mut image, &photo, record.edit.noise.ai)?;
                 export(&engine, &image, &record.edit, &options, &target, false).map_err(|e| e.to_string())?;
                 Ok(Some(target))
             };
@@ -173,7 +176,9 @@ mod tests {
                 engine: Engine::cpu(),
                 cancel: Arc::default(),
             };
-            let Some(Done::Exported(result)) = run(&store, task) else { panic!("no answer") };
+            let Some(Done::Exported(result)) = run(&store, &Denoiser::default(), task) else {
+                panic!("no answer")
+            };
             result
         };
         assert_eq!(export(&photo).unwrap(), Some(dir.path().join("out/a.dng")));

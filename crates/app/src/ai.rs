@@ -374,6 +374,8 @@ impl App {
             }
             Event::Mask { id, mask } => self.mask_found(id, &mask),
             Event::MaskFailed { error, .. } => self.smart_failed(&error),
+            // The noise reduction has a helper of its own.
+            Event::Denoised | Event::DenoiseFailed { .. } => {}
             Event::Failed { error } => {
                 ai.fail(error);
                 self.smart.cancel();
@@ -490,7 +492,7 @@ impl App {
         dialog::hint(
             ui,
             tr(
-                "Everything is computed on this computer, photos never leave it. Models are downloaded once from huggingface.co. The only time the program uses the internet.",
+                "Everything is computed on this computer, photos never leave it. Models are downloaded once from huggingface.co or github.com. The only time the program uses the internet.",
             ),
         );
         if let Some(error) = &self.ai.error {
@@ -533,6 +535,22 @@ impl App {
         dialog::group(ui, tr("Masks"), |ui| {
             dialog::hint(ui, tr("Finds subject, background, sky and single objects for masks."));
             self.package_settings(ui, Package::Masks);
+        });
+        dialog::group(ui, tr("AI noise reduction"), |ui| {
+            dialog::hint(
+                ui,
+                tr(
+                    "Removes noise from raw photos much better than the slider. Choose the model for each photo under “Detail”.",
+                ),
+            );
+            let models = [
+                (Package::Rawnind, tr("RawNIND: fast, for all sensors and merged photos")),
+                (Package::Okeinla, tr("Okeinla: slower, usually a little cleaner")),
+            ];
+            for (package, text) in models {
+                ui.label(text);
+                self.package_settings(ui, package);
+            }
         });
         if (self.settings.ai, self.settings.people) != before {
             self.ai_photos();
@@ -577,7 +595,11 @@ impl App {
                 }
             }
             Model::Ready => {
-                if ui.button(tr("Remove model")).on_hover_text(tr("Keywords stay as they are")).clicked() {
+                let mut button = ui.button(tr("Remove model"));
+                if package == Package::Search {
+                    button = button.on_hover_text(tr("Keywords stay as they are"));
+                }
+                if button.clicked() {
                     self.ai.helper = None;
                     match package.remove(&self.ai.models) {
                         Ok(()) => _ = self.ai.states.insert(package, Model::Missing),

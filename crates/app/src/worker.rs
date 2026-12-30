@@ -7,8 +7,10 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use rd_ai::denoise::{Clean, mix};
 use rd_core::{
-    ColorInfo, CropEdit, EditState, Geometry, LensEdit, PhotoInfo, Rect, SourceImage, Spot, WhiteBalance,
+    AiNoise, ColorInfo, CropEdit, DenoiseModel, EditState, Geometry, LensEdit, PhotoInfo, Pixels, Rect,
+    SourceImage, Spot, WhiteBalance,
 };
 use rd_i18n::tr;
 use rd_pipeline::{
@@ -86,6 +88,11 @@ pub enum Command {
         mode: Mode,
     },
     UseEngine(Engine),
+    /// Answer to [`Event::Noisy`] for the open photo.
+    Denoised {
+        model: DenoiseModel,
+        clean: Clean,
+    },
 }
 
 /// Properties of an open photo.
@@ -98,6 +105,8 @@ pub struct Opened {
     pub profiles: Vec<String>,
     /// Raw data, for which sharpening and color noise are set automatically.
     pub raw: bool,
+    /// The sensor has the usual color pattern.
+    pub bayer: bool,
 }
 
 /// Answer to [`Command::Upright`].
@@ -138,6 +147,8 @@ pub enum Event {
     PickedColor([f32; 2]),
     Upright(Box<Upright>),
     Placed(Spot),
+    /// The edit needs the photo without noise, computed by this model.
+    Noisy(DenoiseModel),
     /// `None` if there are no clear lines.
     Aligned(Option<Alignment>),
     Failed(String),
@@ -190,7 +201,19 @@ const ALIGN_EDGE: u32 = 1200;
 /// exact edges.
 const UPRIGHT_EDGE: u32 = 1536;
 
+/// Noise reduction by a model.
+#[derive(Default)]
+struct Noise {
+    /// The photo as it comes from the camera, while something else is shown.
+    original: Option<SourceImage>,
+    applied: Option<AiNoise>,
+    clean: Option<(DenoiseModel, Clean)>,
+    /// Is being computed, or could not be.
+    asked: Option<DenoiseModel>,
+}
+
 struct Loaded {
+    noise: Noise,
     source: SourceImage,
     base: Base,
     /// Edit and kind of view that `geometry` and the pictures below belong to.
@@ -221,6 +244,7 @@ impl Loaded {
         base.retouch(&source, &edit.spots)?;
         let geometry = Arc::new(rd_lens::geometry(&source, edit));
         Ok(Self {
+            noise: Noise::default(),
             source,
             base,
             aligned: (edit.clone(), false),
@@ -230,6 +254,58 @@ impl Loaded {
             full: None,
             compared: None,
         })
+    }
+
+    /// Starts again with other pixels or on another engine.
+    fn renew(&mut self, engine: &Engine, source: SourceImage, edit: &EditState) -> Result<(), PipelineError> {
+        let new = Self::new(engine, source, edit)?;
+        let noise = std::mem::take(&mut self.noise);
+        *self = Self { noise, ..new };
+        Ok(())
+    }
+
+    /// Brings the pixels to what the edit wants. Without a result yet the photo stays as it is.
+    fn denoise(
+        &mut self,
+        engine: &Engine,
+        request: &RenderRequest,
+        mut emit: impl FnMut(Event),
+    ) -> Result<(), PipelineError> {
+        let wanted = request.edit.noise.ai.filter(|_| self.source.needs_base_curve);
+        if wanted == self.noise.applied {
+            return Ok(());
+        }
+        let Some(ai) = wanted else {
+            (self.noise.applied, self.noise.asked) = (None, None);
+            return match self.noise.original.take() {
+                Some(original) => self.renew(engine, original, &request.edit),
+                None => Ok(()),
+            };
+        };
+        let Some((_, clean)) = self.noise.clean.as_ref().filter(|c| c.0 == ai.model) else {
+            if self.noise.asked != Some(ai.model) {
+                self.noise.asked = Some(ai.model);
+                emit(Event::Noisy(ai.model));
+            }
+            return Ok(());
+        };
+        if request.draft {
+            // Too slow while a slider is moving.
+            return Ok(());
+        }
+        let mixed = mix(self.noise.original.as_ref().unwrap_or(&self.source), clean, ai.strength);
+        match mixed {
+            Ok(mixed) => {
+                let old = std::mem::replace(&mut self.source, mixed);
+                self.noise.original.get_or_insert(old);
+                let source = self.source.with_pixels(Pixels::Rgb(Vec::new()));
+                let source = std::mem::replace(&mut self.source, source);
+                self.renew(engine, source, &request.edit)?;
+                self.noise.applied = Some(ai);
+            }
+            Err(e) => emit(Event::Failed(e)),
+        }
+        Ok(())
     }
 
     fn engine_name(&self, engine: &Engine) -> String {
@@ -294,7 +370,12 @@ impl Loaded {
     }
 
     /// Has to be called after [`Self::render`] with the same request.
-    fn compare(&mut self, request: &RenderRequest, mut emit: impl FnMut(Event)) -> Result<(), PipelineError> {
+    fn compare(
+        &mut self,
+        engine: &Engine,
+        request: &RenderRequest,
+        mut emit: impl FnMut(Event),
+    ) -> Result<(), PipelineError> {
         let Some(edit) = request.compare.as_ref().filter(|_| !request.backdrop) else {
             self.compared = None;
             return Ok(());
@@ -310,8 +391,20 @@ impl Loaded {
 
         let (mut view, mut full) =
             old.filter(|c| c.edit.same_geometry(edit)).map_or((None, None), |c| (c.view, c.full));
-        let own = !request.edit.spots.is_empty();
-        if own {
+        // The state before does not have the work of a model either.
+        let noisy = self.noise.original.as_ref().filter(|_| edit.noise.ai != self.noise.applied);
+        let own = noisy.is_some() || !request.edit.spots.is_empty();
+        if let Some(original) = noisy {
+            if view.is_none() || (region.is_some() && full.is_none()) {
+                let base = engine.load(original)?;
+                if view.is_none() {
+                    view = Some(base.align(original, &self.geometry, Some(VIEW_EDGE))?);
+                }
+                if region.is_some() && full.is_none() {
+                    full = Some(base.align(original, &self.geometry, None)?);
+                }
+            }
+        } else if own {
             if view.is_none() || (region.is_some() && full.is_none()) {
                 self.base.retouch(&self.source, &[])?;
                 if view.is_none() {
@@ -395,16 +488,19 @@ fn serve(
         // Skip outdated slider values and photos, only the latest state counts.
         let (mut open, mut render, mut switch, mut pick, mut align) = (None, None, None, None, None);
         let (mut color, mut spots, mut automatic, mut upright) = (None, Vec::new(), None, None);
+        let mut clean = None;
         for command in std::iter::once(first).chain(commands.try_iter()) {
             match command {
                 Command::Open { id, path, request } => {
                     open = Some((id, path));
                     render = Some(request);
                     (pick, align, color, automatic, upright) = (None, None, None, None, None);
+                    clean = None;
                     spots.clear();
                 }
                 Command::Render(request) => render = Some(request),
                 Command::UseEngine(engine) => switch = Some(engine),
+                Command::Denoised { model, clean: found } => clean = Some((model, found)),
                 Command::PickNeutral { x, y } => pick = Some((x, y)),
                 Command::PickColor { x, y } => color = Some((x, y)),
                 Command::Automatic { edit, kind } => automatic = Some((edit, kind)),
@@ -417,11 +513,14 @@ fn serve(
         if let Some(new) = switch {
             *engine = new;
             if open.is_none()
-                && let Some(old) = loaded.take()
+                && let Some(photo) = &mut loaded
             {
-                match Loaded::new(engine, old.source, &old.aligned.0) {
-                    Ok(new) => loaded = Some(new),
-                    Err(e) => emit(*current, Event::Failed(e.to_string())),
+                let source = photo.source.with_pixels(Pixels::Rgb(Vec::new()));
+                let source = std::mem::replace(&mut photo.source, source);
+                let edit = photo.aligned.0.clone();
+                if let Err(e) = photo.renew(engine, source, &edit) {
+                    emit(*current, Event::Failed(e.to_string()));
+                    loaded = None;
                 }
                 render = render.or(Some(RenderRequest { draft: false, ..last.clone() }));
             }
@@ -443,6 +542,7 @@ fn serve(
                         lens: rd_lens::detect(&info),
                         profiles: rd_lens::profiles(&info),
                         raw: new.source.needs_base_curve,
+                        bayer: new.source.is_bayer(),
                         info,
                     };
                     emit(id, Event::Opened(Box::new(opened)));
@@ -453,6 +553,10 @@ fn serve(
         }
 
         let Some(photo) = &mut loaded else { continue };
+        if clean.is_some() {
+            photo.noise.clean = clean;
+            render = render.or(Some(RenderRequest { draft: false, ..last.clone() }));
+        }
         if let Some((x, y)) = pick {
             // Picking happens in the view that is currently visible.
             if let Some(shown) = photo.view.as_ref().or(photo.draft.as_ref()) {
@@ -499,16 +603,17 @@ fn serve(
         let Some(request) = render else { continue };
         last = request.clone();
         let mut result = photo
-            .render(engine, &request, |e| emit(*current, e))
-            .and_then(|()| photo.compare(&request, |e| emit(*current, e)));
+            .denoise(engine, &request, |e| emit(*current, e))
+            .and_then(|()| photo.render(engine, &request, |e| emit(*current, e)))
+            .and_then(|()| photo.compare(engine, &request, |e| emit(*current, e)));
         if result.is_err() && photo.base.is_gpu() {
             // The GPU failed: continue on the CPU permanently.
             *engine = Engine::cpu();
-            result = Loaded::new(engine, photo.source.clone(), &request.edit).and_then(|fresh| {
-                *photo = fresh;
-                photo.render(engine, &request, |e| emit(*current, e))?;
-                photo.compare(&request, |e| emit(*current, e))
-            });
+            let source = photo.source.clone();
+            result = photo
+                .renew(engine, source, &request.edit)
+                .and_then(|()| photo.render(engine, &request, |e| emit(*current, e)))
+                .and_then(|()| photo.compare(engine, &request, |e| emit(*current, e)));
         }
         if let Err(e) = result {
             emit(*current, Event::Failed(e.to_string()));
@@ -661,5 +766,68 @@ mod tests {
         assert_eq!(picture(&worker).2, [800, 1200]);
         thumbnail(&worker);
         std::fs::remove_file(path).unwrap();
+    }
+
+    /// The result of a model replaces the pixels, and everything can be switched back.
+    #[test]
+    fn noise_is_removed_and_comes_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.dng");
+        std::fs::write(&path, support::dng(640, 480, 1, |_, _| [0.1; 3])).unwrap();
+        let worker = Worker::start(Engine::cpu(), || ());
+        let request = |strength: Option<f32>, compare: bool| {
+            let mut edit = EditState::default();
+            edit.noise.ai = strength.map(|strength| AiNoise { model: DenoiseModel::Rawnind, strength });
+            let compare = compare.then(|| edit.before());
+            RenderRequest { edit, compare, ..Default::default() }
+        };
+        // Brightness of the next picture, and whether a model was asked for before.
+        let shown = |compared: bool| {
+            let (mut asked, start) = (false, Instant::now());
+            let mut main = None;
+            loop {
+                assert!(start.elapsed() < Duration::from_secs(20));
+                let picture = match worker.poll() {
+                    Some((_, Event::Noisy(DenoiseModel::Rawnind))) => {
+                        asked = true;
+                        continue;
+                    }
+                    Some((_, Event::Rendered { picture, .. })) => (false, picture),
+                    Some((_, Event::Compared { picture, .. })) => (true, picture),
+                    Some((_, Event::Failed(e))) => panic!("{e}"),
+                    _ => {
+                        std::thread::sleep(Duration::from_millis(2));
+                        continue;
+                    }
+                };
+                let (second, Picture::Cpu(image)) = picture else { panic!() };
+                let middle = image.data[(image.height / 2 * image.width + image.width / 2) as usize * 4 + 1];
+                match (compared, second) {
+                    (true, false) => main = Some(middle),
+                    (false, false) => return (middle, None, asked),
+                    (_, true) => return (main.unwrap(), Some(middle), asked),
+                }
+            }
+        };
+        worker.send(Command::Open { id: 1, path, request: request(None, false) });
+        let (noisy, _, asked) = shown(false);
+        assert!(!asked);
+        // Until the result is there the photo stays as it is, and it is asked for only once.
+        worker.send(Command::Render(request(Some(100.0), false)));
+        assert_eq!(shown(false), (noisy, None, true));
+        worker.send(Command::Render(request(Some(100.0), false)));
+        assert_eq!(shown(false), (noisy, None, false));
+        let bright = [0.15f32, 0.3, 0.1875].map(half::f16::from_f32);
+        worker.send(Command::Denoised { model: DenoiseModel::Rawnind, clean: vec![bright; 640 * 480] });
+        let (clean, _, _) = shown(false);
+        assert!(clean > noisy + 30, "{clean} {noisy}");
+        worker.send(Command::Render(request(Some(50.0), false)));
+        let (half, _, asked) = shown(false);
+        assert!(half > noisy + 10 && half + 10 < clean && !asked);
+        // The state before still has its noise.
+        worker.send(Command::Render(request(Some(100.0), true)));
+        assert_eq!(shown(true), (clean, Some(noisy), false));
+        worker.send(Command::Render(request(None, false)));
+        assert_eq!(shown(false), (noisy, None, false));
     }
 }

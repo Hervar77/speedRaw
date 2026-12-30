@@ -599,7 +599,6 @@
     "Analyzing {done} of {total}": "Auswertung {done} von {total}",
     "Keywords and search by content, see settings": "Stichwörter und Suche nach Bildinhalt, siehe Einstellungen",
     "Add all {n} suggestions": "Alle {n} Vorschläge übernehmen",
-    "Everything is computed on this computer, photos never leave it. Models are downloaded once from huggingface.co. The only time the program uses the internet.": "Alles wird auf diesem Rechner berechnet, deine Fotos verlassen ihn nie. Modelle werden einmalig von huggingface.co geladen. Nur dafür nutzt das Programm das Internet.",
     "Keywords and search by content": "Stichwörter und Suche nach Bildinhalt",
     "Suggests keywords and finds photos by what is in them.": "Schlägt Stichwörter vor und findet Fotos nach dem, was darauf zu sehen ist.",
     "People": "Personen",
@@ -658,6 +657,19 @@
     "The photos have the same exposure, there is nothing to gain": "Die Fotos sind gleich belichtet, da gibt es nichts zu gewinnen",
     "The photos have different sizes": "Die Fotos sind verschieden groß",
     "The photos do not show the same scene": "Die Fotos zeigen nicht dieselbe Szene",
-    "Only raw photos can be merged": "Nur RAW-Fotos lassen sich zusammenführen"
+    "Only raw photos can be merged": "Nur RAW-Fotos lassen sich zusammenführen",
+    "Everything is computed on this computer, photos never leave it. Models are downloaded once from huggingface.co or github.com. The only time the program uses the internet.": "Alles wird auf diesem Rechner berechnet, deine Fotos verlassen ihn nie. Modelle werden einmalig von huggingface.co oder github.com geladen. Nur dafür nutzt das Programm das Internet.",
+    "AI noise reduction": "KI-Entrauschen",
+    "Off": "Aus",
+    "Does not support this sensor": "Unterstützt diesen Sensor nicht",
+    "Download it in the settings first": "Erst in den Einstellungen herunterladen",
+    "Strength": "Stärke",
+    "Removing noise …": "Rauschen wird entfernt …",
+    "Removes noise from raw photos much better than the slider. Choose the model for each photo under “Detail”.": "Entfernt Rauschen aus RAW-Fotos viel besser als der Regler. Das Modell wählst du für jedes Foto unter „Details“.",
+    "RawNIND: fast, for all sensors and merged photos": "RawNIND: schnell, für alle Sensoren und zusammengeführte Fotos",
+    "Okeinla: slower, usually a little cleaner": "Okeinla: langsamer, meist etwas sauberer",
+    "The model for noise reduction is missing, download it in the settings": "Das Modell zum Entrauschen fehlt, lade es in den Einstellungen herunter",
+    "Only raw photos can be denoised by a model": "Nur RAW-Fotos können von einem Modell entrauscht werden",
+    "Okeinla does not support this sensor, use RawNIND": "Okeinla unterstützt diesen Sensor nicht, nimm RawNIND"
   }
 }

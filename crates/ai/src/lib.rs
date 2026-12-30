@@ -1,10 +1,11 @@
-//! Keywords and search by content.
+//! Keywords and search by content, people, masks and noise reduction.
 //!
 //! A model turns photos and texts into fingerprints that are similar if both mean the same. It runs
 //! in a program of its own, `raw-developer-ai`: the only part of the project that uses the network,
 //! and only to download the model once. A faulty graphics driver cannot take the editor down either.
 
 mod client;
+pub mod denoise;
 pub mod files;
 mod people;
 mod protocol;
@@ -12,6 +13,7 @@ mod store;
 mod words;
 
 pub use client::Helper;
+pub use denoise::Denoiser;
 pub use files::Package;
 pub use people::{People, groups};
 pub use protocol::{Event, Face, Request, Wanted, from_text, to_text};

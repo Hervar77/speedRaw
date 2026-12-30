@@ -14,10 +14,12 @@ path = "src/main.rs"
 anyhow.workspace = true
 base64 = "0.22"
 clap.workspace = true
+half.workspace = true
 image.workspace = true
 ort = { version = "=2.0.0-rc.15", features = ["webgpu"] }
 rd-ai.workspace = true
 rd-core.workspace = true
+rd-i18n.workspace = true
 rd-lens.workspace = true
 rd-library.workspace = true
 rd-pipeline.workspace = true
@@ -27,6 +29,7 @@ serde_json.workspace = true
 sha2 = "0.10"
 tokenizers = { version = "1", default-features = false, features = ["serialize", "convert", "normalizers", "bpe", "unicode-scripts"] }
 ureq = "3"
+zip.workspace = true
 
 # For Macs the prebuilt library is only available with both backends together.
 [target.'cfg(target_os = "macos")'.dependencies]

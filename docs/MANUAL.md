@@ -64,6 +64,7 @@ Double-click a slider to reset it. The bar above the photo contains undo, redo, 
 - **Zoom:** click into the photo, or press the space bar. Judge sharpness and noise at 100 %.
 - **Crop (C):** drag the frame, or the grips at the corners to rotate. *Level*, *Vertical* and *Full* align the photo automatically.
 - **Detail:** raw files are sharpened slightly and freed from color noise automatically. Both can be changed.
+- **AI noise reduction** (raw files only): removes noise much better than the slider, useful from about ISO 3200. Download a model once in the settings under *Artificial intelligence*, then choose it under *Detail* for each photo. *RawNIND* (58 MB) is fast and supports all sensors and merged HDR photos. *Okeinla* (109 MB) is slower and usually a little cleaner, but only supports the usual sensors (Bayer, not Fujifilm X-Trans). Try both, and lower the *Strength* if a photo looks too smooth. It takes a few seconds on the graphics card and up to half a minute without one, you can go on working meanwhile. Results are kept in the cache.
 - **Optics:** the lens is detected automatically. *Purple fringes* helps with colored edges in front of and behind the focus.
 
 ## Masks (M)

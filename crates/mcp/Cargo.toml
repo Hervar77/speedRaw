@@ -16,6 +16,7 @@ base64 = "0.22"
 clap.workspace = true
 dirs.workspace = true
 image.workspace = true
+rd-ai.workspace = true
 rd-catalog.workspace = true
 rd-core.workspace = true
 rd-export.workspace = true

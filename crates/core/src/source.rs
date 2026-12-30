@@ -209,6 +209,29 @@ pub struct FringeShift {
 }
 
 impl SourceImage {
+    /// The same photo with other values for its pixels.
+    pub fn with_pixels(&self, pixels: Pixels) -> Self {
+        Self {
+            width: self.width,
+            height: self.height,
+            pixels,
+            white_balance: self.white_balance,
+            to_working: self.to_working,
+            xyz_to_camera: self.xyz_to_camera,
+            crop: self.crop,
+            orientation: self.orientation,
+            needs_base_curve: self.needs_base_curve,
+            info: self.info.clone(),
+            fringes: OnceLock::new(),
+            noise: OnceLock::new(),
+        }
+    }
+
+    /// Whether the sensor has the usual color pattern.
+    pub fn is_bayer(&self) -> bool {
+        matches!(&self.pixels, Pixels::Mosaic { cfa, .. } if cfa.is_bayer())
+    }
+
     pub fn validate(&self) -> Result<(), SourceError> {
         let len = match &self.pixels {
             Pixels::Mosaic { data, .. } => data.len(),

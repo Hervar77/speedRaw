@@ -6,6 +6,8 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use serde::{Deserialize, Serialize};
 
+use rd_core::DenoiseModel;
+
 use crate::{Package, Print};
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -19,6 +21,9 @@ pub enum Request {
     Faces { photos: Vec<PathBuf> },
     /// Forgets photos that have not been started yet.
     Stop,
+    /// Writes the photo without noise to `target`, see [`crate::denoise::MARK`]. Answered with
+    /// [`Event::Denoised`] or [`Event::DenoiseFailed`].
+    Denoise { photo: PathBuf, model: DenoiseModel, target: PathBuf },
     /// Goes before waiting photos.
     Texts { id: u64, texts: Vec<String> },
     /// Goes before everything else. `picture` is an upright JPEG in Base64, `key` is the same for the
@@ -80,6 +85,10 @@ pub enum Event {
     /// For example because there is no sky.
     MaskFailed {
         id: u64,
+        error: String,
+    },
+    Denoised,
+    DenoiseFailed {
         error: String,
     },
     /// What the model runs on.

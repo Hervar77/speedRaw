@@ -11,6 +11,7 @@ name = "raw-developer-cli"
 path = "src/main.rs"
 
 [dependencies]
+rd-ai.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 rd-core.workspace = true

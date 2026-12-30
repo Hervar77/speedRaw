@@ -4,9 +4,9 @@
 //! to [1, 1] at the bottom right. That way an assistant can use what it sees.
 
 use rd_core::{
-    Combine, CropEdit, CropRect, CurvePoints, EditState, Geometry, KELVIN_RANGE, LocalAdjust, Mask, MaskPart,
-    Motif, Plane, Point, Shape, SourceImage, Spot, SpotMode, Stroke, TINT_RANGE, Tint, ToneMap, WhiteBalance,
-    best_crop, crop_corners, fit_crop, oriented_size,
+    AiNoise, Combine, CropEdit, CropRect, CurvePoints, DenoiseModel, EditState, Geometry, KELVIN_RANGE,
+    LocalAdjust, Mask, MaskPart, Motif, Plane, Point, Shape, SourceImage, Spot, SpotMode, Stroke, TINT_RANGE,
+    Tint, ToneMap, WhiteBalance, best_crop, crop_corners, fit_crop, oriented_size,
 };
 use rmcp::schemars;
 use serde::Deserialize;
@@ -75,6 +75,14 @@ pub struct ColorGrading {
     pub balance: Option<f32>,
 }
 
+#[derive(Debug, Clone, Copy, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum AiNoiseReduction {
+    Off,
+    Rawnind,
+    Okeinla,
+}
+
 /// How the light of the scene becomes brightness on the screen.
 #[derive(Debug, Clone, Copy, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -137,6 +145,12 @@ pub struct Sliders {
     pub sharpening_masking: Option<f32>,
     /// Luminance noise, 0 to 100.
     pub noise_reduction: Option<f32>,
+    /// Removes noise with a model, much better than noise_reduction. Only for raw photos, takes seconds.
+    /// Fails if the user has not downloaded the model. Okeinla only supports sensors with the usual
+    /// color pattern (Bayer).
+    pub ai_noise_reduction: Option<AiNoiseReduction>,
+    /// 0 to 100, how much of the noise the model removes.
+    pub ai_noise_strength: Option<f32>,
     /// 0 to 100. Raw photos start with 25.
     pub color_noise_reduction: Option<f32>,
     /// Corrects distortion and dark corners of the lens.
@@ -176,6 +190,16 @@ impl Sliders {
             None => {}
         }
         set("exposure", self.exposure, [-5.0, 5.0], &mut e.exposure)?;
+        let ai = |model| Some(AiNoise { model, strength: e.noise.ai.map_or(100.0, |a| a.strength) });
+        e.noise.ai = match self.ai_noise_reduction {
+            None => e.noise.ai,
+            Some(AiNoiseReduction::Off) => None,
+            Some(AiNoiseReduction::Rawnind) => ai(DenoiseModel::Rawnind),
+            Some(AiNoiseReduction::Okeinla) => ai(DenoiseModel::Okeinla),
+        };
+        if let Some(ai) = &mut e.noise.ai {
+            set("ai_noise_strength", self.ai_noise_strength, PERCENT, &mut ai.strength)?;
+        }
         for (name, value, target) in [
             ("contrast", self.contrast, &mut e.contrast),
             ("highlights", self.highlights, &mut e.highlights),

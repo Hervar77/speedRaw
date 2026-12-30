@@ -4,8 +4,9 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
+use rd_ai::Denoiser;
 use rd_catalog::{Catalog, Scope};
-use rd_core::{EditState, PhotoInfo, SourceImage};
+use rd_core::{AiNoise, EditState, PhotoInfo, SourceImage};
 use rd_i18n::tr;
 use rd_library::{FolderSource, PhotoSource, subfolders};
 use rd_pipeline::{BackendChoice, Engine};
@@ -42,6 +43,8 @@ impl Default for Settings {
     }
 }
 
+type Opened = (PathBuf, Option<AiNoise>, Arc<SourceImage>);
+
 pub struct Library {
     pub access: Access,
     catalog: Option<Mutex<Catalog>>,
@@ -50,7 +53,9 @@ pub struct Library {
     settings: Settings,
     engine: OnceLock<Engine>,
     /// Decoded photo used last, for trying several settings in a row.
-    source: Mutex<Option<(PathBuf, Arc<SourceImage>)>>,
+    denoiser: Denoiser,
+    /// The photo opened last, with the noise reduction it was opened with.
+    source: Mutex<Option<Opened>>,
     /// State in which this server left a photo. Whatever else is found was made by the user and is
     /// kept as a snapshot before it is changed.
     left: Mutex<HashMap<PathBuf, EditState>>,
@@ -135,6 +140,7 @@ impl Library {
             presets: Collection::new(config.map(|c| c.join("presets"))),
             settings,
             engine: OnceLock::new(),
+            denoiser: Denoiser::for_user(true),
             source: Mutex::default(),
             left: Mutex::default(),
             changing: Mutex::default(),
@@ -287,13 +293,17 @@ impl Library {
     }
 
     pub fn source(&self, photo: &Path) -> Result<Arc<SourceImage>> {
-        if let Some((path, image)) = &*lock(&self.source)
+        let ai = self.record(photo)?.edit.noise.ai;
+        if let Some((path, noise, image)) = &*lock(&self.source)
             && path == photo
+            && *noise == ai
         {
             return Ok(image.clone());
         }
-        let image = Arc::new(rd_raw::load(photo).map_err(|e| format!("{}: {e}", photo.display()))?);
-        *lock(&self.source) = Some((photo.to_owned(), image.clone()));
+        let mut image = rd_raw::load(photo).map_err(|e| format!("{}: {e}", photo.display()))?;
+        self.denoiser.apply(&mut image, photo, ai)?;
+        let image = Arc::new(image);
+        *lock(&self.source) = Some((photo.to_owned(), ai, image.clone()));
         Ok(image)
     }
 

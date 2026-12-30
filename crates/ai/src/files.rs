@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 pub struct File {
     pub name: &'static str,
-    /// Address in a fixed version, below [`HOST`].
+    /// Address in a fixed version, below [`HOST`]. Empty for files from an archive.
     pub source: &'static str,
     pub size: u64,
     pub sha256: &'static str,
@@ -25,6 +25,10 @@ pub enum Package {
     Faces,
     /// Masks: BiRefNet, MIT, sky segmentation, MIT, and SAM 2.1, Apache-2.0.
     Masks,
+    /// Noise reduction: RawNIND by Benoit Brummer, GPL-3.0.
+    Rawnind,
+    /// Noise reduction: Okeinla by Ayeda Okambawa, GPL-3.0.
+    Okeinla,
 }
 
 pub const TOKENS: &str = "tokenizer.json";
@@ -113,14 +117,66 @@ const MASK_FILES: &[File] = &[
     },
 ];
 
+/// From the collection of darktable, which has converted both models.
+const RAWNIND: File = File {
+    name: "rawdenoise-nind.zip",
+    source: "https://github.com/darktable-org/darktable-ai/releases/download/release-5.8.0/rawdenoise-nind.dtmodel",
+    size: 57_700_134,
+    sha256: "53161dc2ecde1e89228b9a3d58b89141862d0654843cadb46690127fadd357e7",
+};
+const OKEINLA: File = File {
+    name: "rawdenoise-okeinla.zip",
+    source: "https://github.com/darktable-org/darktable-ai/releases/download/release-5.8.0/rawdenoise-okeinla.dtmodel",
+    size: 108_762_386,
+    sha256: "57ff0cd566b0e4e9bd820c0772727388a9af85dcb4cc10c7597cf4600d3d23c8",
+};
+
+/// For the raw values behind the color pattern.
+pub const BAYER: &str = "model_bayer.onnx";
+/// For photos that already have all colors in every pixel.
+pub const LINEAR: &str = "model_linear.onnx";
+
+const RAWNIND_FILES: &[File] = &[
+    File {
+        name: BAYER,
+        source: "",
+        size: 31_056_425,
+        sha256: "da27509dab6a2915da67e988acd86cf71f9d5bbc8d1aa0ed32933578a887b901",
+    },
+    File {
+        name: LINEAR,
+        source: "",
+        size: 31_053_823,
+        sha256: "df957efadcc152c007d5d3b0917bdff9e41c0d4a0efe56584ef30b36393cd181",
+    },
+];
+
+const OKEINLA_FILES: &[File] = &[File {
+    name: BAYER,
+    source: "",
+    size: 117_179_233,
+    sha256: "76077c2312cae19eb87aa7f5c6879d29324f556d4ba06ed36c50c1f021cc9c7c",
+}];
+
 impl Package {
-    pub const ALL: [Self; 3] = [Self::Search, Self::Faces, Self::Masks];
+    pub const ALL: [Self; 5] = [Self::Search, Self::Faces, Self::Masks, Self::Rawnind, Self::Okeinla];
 
     pub fn files(self) -> &'static [File] {
         match self {
             Self::Search => SEARCH_FILES,
             Self::Faces => FACE_FILES,
             Self::Masks => MASK_FILES,
+            Self::Rawnind => RAWNIND_FILES,
+            Self::Okeinla => OKEINLA_FILES,
+        }
+    }
+
+    /// ZIP file that contains all of [`Self::files`].
+    pub fn archive(self) -> Option<&'static File> {
+        match self {
+            Self::Rawnind => Some(&RAWNIND),
+            Self::Okeinla => Some(&OKEINLA),
+            _ => None,
         }
     }
 
@@ -130,12 +186,17 @@ impl Package {
             Self::Search => crate::MODEL,
             Self::Faces => "faces",
             Self::Masks => "masks",
+            Self::Rawnind => "denoise-rawnind",
+            Self::Okeinla => "denoise-okeinla",
         })
     }
 
     /// Bytes of the whole download.
     pub fn size(self) -> u64 {
-        self.files().iter().map(|f| f.size).sum()
+        match self.archive() {
+            Some(archive) => archive.size,
+            None => self.files().iter().map(|f| f.size).sum(),
+        }
     }
 
     /// Files only get their name once they are complete and checked.
@@ -147,7 +208,7 @@ impl Package {
     /// Deletes the models and what is left of an unfinished download, nothing else.
     pub fn remove(self, models: &Path) -> io::Result<()> {
         let folder = self.folder(models);
-        for file in self.files() {
+        for file in self.files().iter().chain(self.archive()) {
             for path in [folder.join(file.name), unfinished(&folder.join(file.name))] {
                 match std::fs::remove_file(path) {
                     Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),

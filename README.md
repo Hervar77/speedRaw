@@ -11,6 +11,7 @@ A non-destructive raw photo editor in Rust for Windows, Linux and macOS (Apple c
 - **HDR:** merge raw photos with different exposures into one DNG, aligned and without ghosts, and choose the tone mapping (standard, linear, ACES Filmic, AgX).
 - **Fast:** everything runs on the graphics card, or completely on the CPU if there is none.
 - **Keywords and search by content, if you want:** a model that runs on your own computer suggests keywords and finds photos by a description such as “rider in a red jacket”. It is downloaded only when you ask for it in the settings. Recognizing people you have named works the same way.
+- **AI noise reduction, if you want:** two models for raw photos, chosen for each photo, with adjustable strength.
 - **Automatic masks, if you want:** find the subject, background, sky or any object you click, adjust it on its own, or export the subject on a transparent background.
 - **AI assistants, if you want:** a built-in [MCP server](#ai-assistants-mcp) lets assistants such as Claude develop your photos.
 - **Your files stay yours:** originals are never changed. Edits are stored in XMP files next to the photos (`IMG_1234.CR3.xmp`).
@@ -44,7 +45,7 @@ Originals are never changed, photos cannot be deleted, and your own edit is kept
 
 RawDeveloper has no telemetry and does not send any data anywhere. It needs no account and no cloud. Photos, catalog, edits and crash reports stay on your computer.
 
-The internet is used for one thing only: if you click *Download model* in the settings, a model for AI features is fetched once from huggingface.co. It then works offline, and your photos are analyzed on your computer. Faces and names of people are only stored there and can be deleted completely. This is done by a separate program, `raw-developer-ai`. The editor itself contains no network code.
+**All AI features run on your own computer.** Only the models have to be fetched once, when you click *Download model* in the settings, from huggingface.co or github.com. This is the only thing the internet is used for. After that keywords, search, people, masks and noise reduction work completely offline: no photo, no face, no name and no keyword leaves your computer. Faces and names can be deleted completely at any time. The models run in a separate program, `raw-developer-ai`. The editor itself contains no network code, and without any model it does everything else just the same.
 
 AI assistants are something else, and only connected if you set them up yourself: an assistant connected through `raw-developer-mcp` receives the pictures it looks at and their capture data. If it runs in the cloud, they go to its provider.
 

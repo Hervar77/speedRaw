@@ -115,7 +115,7 @@ fn gpu_matches_cpu() {
             clarity: -50.0,
             texture: -60.0,
             sharpening: Sharpening { amount: Some(120.0), radius: 1.8, masking: 40.0 },
-            noise: NoiseEdit { luminance: 60.0, detail: 20.0, color: Some(70.0) },
+            noise: NoiseEdit { luminance: 60.0, detail: 20.0, color: Some(70.0), ai: None },
             lens: LensEdit { defringe: 80.0, ..Default::default() },
             ..Default::default()
         },

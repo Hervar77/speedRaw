@@ -10,6 +10,7 @@ mod chrome;
 mod compare;
 mod crash;
 mod crop;
+mod denoising;
 mod develop;
 mod dialog;
 mod export_dialog;

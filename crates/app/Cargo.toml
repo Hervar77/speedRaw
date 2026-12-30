@@ -37,5 +37,6 @@ serde_json.workspace = true
 winit.workspace = true
 
 [dev-dependencies]
+half.workspace = true
 egui_kittest = { version = "0.38", features = ["eframe"] }
 tempfile.workspace = true

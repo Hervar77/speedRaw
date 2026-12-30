@@ -4,7 +4,7 @@ use crate::{Mask, Spot};
 
 /// Version of the image math. Raise it as soon as the same sliders produce a different picture.
 /// Files with a higher version are never touched.
-pub const PROCESS_VERSION: u32 = 5;
+pub const PROCESS_VERSION: u32 = 6;
 
 /// All slider values of a photo. Never contains pixels. Sliders without a note run from -100 to
 /// +100.
@@ -84,7 +84,12 @@ impl EditState {
 
     /// Sharpening and color noise if the user has not set anything.
     pub fn automatic(&self, raw: bool) -> (f32, f32) {
-        if raw { (40.0, 25.0) } else { (0.0, 0.0) }
+        match (raw, self.noise.ai) {
+            // The model has already removed it.
+            (true, Some(ai)) if ai.strength >= 100.0 => (40.0, 0.0),
+            (true, _) => (40.0, 25.0),
+            _ => (0.0, 0.0),
+        }
     }
 
     /// Whether only sliders differ that leave the aligned picture unchanged.
@@ -200,11 +205,29 @@ pub struct NoiseEdit {
     pub detail: f32,
     /// Color noise, 0 to 100. `None`: automatic, see [`EditState::automatic`].
     pub color: Option<f32>,
+    /// Only for raw photos. Happens before everything else.
+    pub ai: Option<AiNoise>,
+}
+
+/// Models that remove noise, see the crate `rd-ai`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DenoiseModel {
+    Rawnind,
+    /// Only for sensors with the usual color pattern (Bayer).
+    Okeinla,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct AiNoise {
+    pub model: DenoiseModel,
+    /// 0 to 100, less leaves some of the noise.
+    pub strength: f32,
 }
 
 impl Default for NoiseEdit {
     fn default() -> Self {
-        Self { luminance: 0.0, detail: 50.0, color: None }
+        Self { luminance: 0.0, detail: 50.0, color: None, ai: None }
     }
 }
 

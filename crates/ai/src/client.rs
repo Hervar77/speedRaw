@@ -71,6 +71,11 @@ impl Helper {
         }
     }
 
+    /// Waits for the next event.
+    pub fn wait(&self) -> Event {
+        self.events.recv().unwrap_or(Event::Ended)
+    }
+
     pub fn poll(&self) -> Option<Event> {
         self.events.try_recv().ok()
     }

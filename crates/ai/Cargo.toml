@@ -9,9 +9,13 @@ license.workspace = true
 [dependencies]
 base64 = "0.22"
 blake3.workspace = true
+dirs.workspace = true
 half.workspace = true
+rayon.workspace = true
 rd-i18n.workspace = true
+rd-core.workspace = true
 rd-library.workspace = true
+rd-pipeline.workspace = true
 rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true

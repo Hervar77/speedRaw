@@ -28,11 +28,18 @@ pub fn run(package: Package, models: &Path, progress: &dyn Fn(u64, u64)) -> anyh
         .user_agent("raw-developer")
         .build()
         .into();
+    if let Some(archive) = package.archive() {
+        let target = folder.join(archive.name);
+        fetch(&agent, archive, &target, &|done| progress(done, archive.size))?;
+        let result = unpack(&target, &folder, package.files());
+        std::fs::remove_file(&target)?;
+        return result;
+    }
     let mut before = 0;
     for file in package.files() {
         let target = folder.join(file.name);
         if !std::fs::metadata(&target).is_ok_and(|m| m.len() == file.size) {
-            fetch(&agent, HOST, file, &target, &|done| progress(before + done, package.size()))?;
+            fetch(&agent, file, &target, &|done| progress(before + done, package.size()))?;
         }
         before += file.size;
         progress(before, package.size());
@@ -40,14 +47,29 @@ pub fn run(package: Package, models: &Path, progress: &dyn Fn(u64, u64)) -> anyh
     Ok(())
 }
 
+/// Takes the models out of an archive, wherever they are in there. Each one is checked as well.
+fn unpack(archive: &Path, folder: &Path, files: &[Item]) -> anyhow::Result<()> {
+    let mut archive = zip::ZipArchive::new(File::open(archive)?)?;
+    for item in files {
+        let names: Vec<String> = archive.file_names().map(str::to_owned).collect();
+        let name = names.iter().find(|n| n.rsplit('/').next() == Some(item.name));
+        let mut packed = archive.by_name(name.with_context(|| item.name)?)?.take(item.size + 1);
+        let target = folder.join(item.name);
+        let part = unfinished(&target);
+        let mut file = File::create(&part)?;
+        std::io::copy(&mut packed, &mut file)?;
+        file.sync_all()?;
+        if checksum(&part)? != item.sha256 {
+            std::fs::remove_file(&part)?;
+            bail!("{} arrived damaged, please try again", item.name);
+        }
+        std::fs::rename(&part, target)?;
+    }
+    Ok(())
+}
+
 /// Continues an unfinished download. The file only gets its name if the checksum is right.
-fn fetch(
-    agent: &ureq::Agent,
-    source: &str,
-    item: &Item,
-    target: &Path,
-    progress: &dyn Fn(u64),
-) -> anyhow::Result<()> {
+fn fetch(agent: &ureq::Agent, item: &Item, target: &Path, progress: &dyn Fn(u64)) -> anyhow::Result<()> {
     let part = unfinished(target);
     let mut done = std::fs::metadata(&part).map_or(0, |m| m.len());
     if done > item.size {
@@ -55,11 +77,16 @@ fn fetch(
         done = 0;
     }
     if done < item.size {
-        let mut request = agent.get(format!("{source}/{}", item.source));
+        let address = match item.source.contains("://") {
+            true => item.source.to_owned(),
+            false => format!("{HOST}/{}", item.source),
+        };
+        let mut request = agent.get(&address);
         if done > 0 {
             request = request.header("Range", format!("bytes={done}-"));
         }
-        let mut answer = request.call().context("huggingface.co")?;
+        let mut answer =
+            request.call().with_context(|| address.split('/').nth(2).unwrap_or_default().to_owned())?;
         // Without support for continuing, everything comes again.
         if answer.status() != 206 {
             done = 0;
@@ -126,21 +153,36 @@ mod tests {
     fn continues_and_checks_what_arrives() {
         let dir = tempfile::tempdir().unwrap();
         let good = Sha256::digest(DATA).iter().map(|b| format!("{b:02x}")).collect::<String>().leak();
-        let item =
-            |sha256| Item { name: "model.onnx", size: DATA.len() as u64, source: "some/model.onnx", sha256 };
+        let item = |source: &str, sha256| Item {
+            name: "model.onnx",
+            size: DATA.len() as u64,
+            source: format!("{source}/some/model.onnx").leak(),
+            sha256,
+        };
         let (target, part) = (dir.path().join("model.onnx"), dir.path().join("model.onnx.part"));
         let agent = ureq::Agent::new_with_defaults();
         for ranges in [true, false] {
             let source = serve(ranges);
             for start in [&DATA[..0], &DATA[..9]] {
                 std::fs::write(&part, start).unwrap();
-                fetch(&agent, &source, &item(good), &target, &|_| ()).unwrap();
+                fetch(&agent, &item(&source, good), &target, &|_| ()).unwrap();
                 assert_eq!(std::fs::read(&target).unwrap(), DATA, "{ranges} {}", start.len());
                 std::fs::remove_file(&target).unwrap();
             }
         }
         // Something else than expected is thrown away.
-        assert!(fetch(&agent, &serve(true), &item("00"), &target, &|_| ()).is_err());
+        assert!(fetch(&agent, &item(&serve(true), "00"), &target, &|_| ()).is_err());
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+
+        // The same from an archive.
+        let packed = dir.path().join("models.zip");
+        let mut zip = zip::ZipWriter::new(File::create(&packed).unwrap());
+        zip.start_file("folder/model.onnx", zip::write::SimpleFileOptions::default()).unwrap();
+        zip.write_all(DATA).unwrap();
+        zip.finish().unwrap();
+        assert!(unpack(&packed, dir.path(), &[item("", "00")]).is_err() && !target.exists());
+        unpack(&packed, dir.path(), &[item("", good)]).unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), DATA);
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2);
     }
 }

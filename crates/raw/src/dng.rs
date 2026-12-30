@@ -183,9 +183,11 @@ fn same_picture(a: &SourceImage, b: &SourceImage) -> bool {
             _ => false,
         },
     };
+    // Merged photos are brightened a lot, and rounding with them.
+    let brightness = a.to_working[1].iter().sum::<f32>().max(1.0);
     let matrices = a.to_working.as_flattened().iter().zip(b.to_working.as_flattened());
     same_pixels
         && (a.crop.width, a.crop.height, a.orientation) == (b.crop.width, b.crop.height, b.orientation)
         && a.white_balance.iter().zip(&b.white_balance).all(|(a, b)| close(*a, *b, 0.01))
-        && matrices.into_iter().all(|(a, b)| close(*a, *b, 0.02))
+        && matrices.into_iter().all(|(a, b)| close(*a, *b, 0.02 * brightness))
 }

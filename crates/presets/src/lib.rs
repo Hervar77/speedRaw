@@ -158,7 +158,7 @@ pub fn built_in() -> Vec<Preset> {
             mark("High ISO"),
             Parts { detail: true, ..Parts::NONE },
             EditState {
-                noise: NoiseEdit { luminance: 45.0, detail: 50.0, color: Some(40.0) },
+                noise: NoiseEdit { luminance: 45.0, detail: 50.0, color: Some(40.0), ai: None },
                 sharpening: Sharpening { amount: Some(40.0), masking: 30.0, ..Sharpening::default() },
                 ..plain()
             },

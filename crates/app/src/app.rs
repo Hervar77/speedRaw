@@ -12,6 +12,7 @@ use eframe::egui::{
     vec2,
 };
 use eframe::egui_wgpu::RenderState;
+use rd_ai::Denoiser;
 use rd_catalog::Scope;
 use rd_core::{EditState, Geometry, PhotoInfo};
 use rd_library::{PhotoEntry, folder_name};
@@ -26,6 +27,7 @@ use crate::chrome::{self, Chrome};
 use crate::compare::Compare;
 use crate::crash::{self, Guard, Last};
 use crate::crop;
+use crate::denoising::Denoising;
 use crate::dialog;
 use crate::export_dialog::ExportDialog;
 use crate::filter::{Counts, Filter};
@@ -263,6 +265,8 @@ pub struct App {
     pub settings_page: Page,
     /// Series of exposures that are being merged.
     pub merging: usize,
+    pub denoiser: Arc<Denoiser>,
+    pub denoising: Denoising,
     pub screen: Screen,
     /// Until the start counts as successful.
     guard: Option<Guard>,
@@ -316,6 +320,8 @@ impl App {
         let gpu = cc.wgpu_render_state.as_ref().and_then(gpu_engine);
         let use_gpu = gpu.is_some() && args.backend == Backend::Auto && settings.use_gpu;
         let engine = gpu.clone().filter(|_| use_gpu).unwrap_or_else(Engine::cpu);
+        // Tests must not touch the user's data.
+        let denoiser = Arc::new(if cfg!(test) { Denoiser::default() } else { Denoiser::for_user(use_gpu) });
         let thumbs = Thumbs::new(&ctx);
         let wake = ctx.clone();
         // Tests must not touch the user's data folder.
@@ -336,7 +342,8 @@ impl App {
             wanted_scope: None,
             recent: HashMap::new(),
             loader: FolderLoader::new(store.clone()),
-            saver: Saver::start(store.clone(), move || saver_wake.request_repaint()),
+            saver: Saver::start(store.clone(), denoiser.clone(), move || saver_wake.request_repaint()),
+            denoiser,
             store,
             records: Vec::new(),
             unsaved: None,
@@ -387,6 +394,7 @@ impl App {
             settings_open: false,
             settings_page: Page::General,
             merging: 0,
+            denoising: Denoising::default(),
             screen: Screen::default(),
             guard,
             started_guard: None,
@@ -934,6 +942,7 @@ impl App {
             let Some(photo) = self.photo.as_mut().filter(|_| id == self.photo_id) else { continue };
             match event {
                 Event::Opened(opened) => photo.opened = Some(*opened),
+                Event::Noisy(model) => self.denoise(ctx, model),
                 Event::Rendered { picture, region, size, geometry, took, engine } => {
                     photo.geometry = Some(geometry);
                     if photo.size.replace(size).is_some_and(|old| old != size) {
@@ -1301,6 +1310,9 @@ impl App {
         self.settings.use_gpu = on;
         let engine = self.gpu.clone().filter(|_| on).unwrap_or_else(Engine::cpu);
         self.worker.send(Command::UseEngine(engine));
+        let denoiser = self.denoiser.clone();
+        // Waits for work that is running.
+        std::thread::spawn(move || denoiser.use_gpu(on));
         self.save_settings();
     }
 
@@ -1572,6 +1584,9 @@ impl App {
 
     /// Whether everything visible has been loaded.
     fn settled(&mut self) -> bool {
+        if self.is_denoising() {
+            return false;
+        }
         if self.ai.is_busy() || self.smart.is_busy() {
             return false;
         }
@@ -1617,6 +1632,7 @@ impl eframe::App for App {
         self.receive_saved(&ctx);
         self.receive_library(&ctx);
         self.receive_ai();
+        self.receive_denoised();
         let dropped = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_owned()).next());
         if let Some(path) = dropped {
             self.open_path(&ctx, path);

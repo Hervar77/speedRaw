@@ -498,6 +498,7 @@ impl App {
     fn detail_section(&mut self, ui: &mut Ui, changes: &mut Changes) {
         let raw = self.photo.as_ref().and_then(|p| p.opened.as_ref()).is_some_and(|o| o.raw);
         section(ui, tr("Detail"), |ui| {
+            self.ai_noise(ui, changes);
             let (auto_sharpen, auto_color) = self.edit.automatic(raw);
             // The automatic value stays stored as "automatic".
             let mut automatic = |ui: &mut Ui, slider: Slider, value: &mut Option<f32>| {

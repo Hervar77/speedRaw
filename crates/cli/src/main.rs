@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, ValueEnum};
-use rd_core::ToneMap;
+use rd_core::{AiNoise, DenoiseModel, ToneMap};
 use rd_export::{Format, Options, export};
 use rd_pipeline::{BackendChoice, Engine};
 use rd_sidecar::Store;
@@ -23,6 +23,12 @@ enum Tones {
     Linear,
     Aces,
     Agx,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum Noise {
+    Rawnind,
+    Okeinla,
 }
 
 #[derive(Parser)]
@@ -59,6 +65,12 @@ struct Args {
     /// How the light of the scene becomes brightness on the screen
     #[arg(long, value_enum)]
     tone_mapping: Option<Tones>,
+    /// Remove noise with a model that was downloaded in the program
+    #[arg(long, value_enum)]
+    ai_denoise: Option<Noise>,
+    /// How much of the noise goes, 0 to 100
+    #[arg(long, default_value_t = 100.0, requires = "ai_denoise")]
+    ai_strength: f32,
     /// Exposure in stops, -5 to 5
     #[arg(long, allow_negative_numbers = true)]
     exposure: Option<f32>,
@@ -115,7 +127,7 @@ fn main() -> Result<()> {
     })?;
 
     let start = Instant::now();
-    let source = rd_raw::load(&args.input).with_context(|| args.input.display().to_string())?;
+    let mut source = rd_raw::load(&args.input).with_context(|| args.input.display().to_string())?;
     let loaded = start.elapsed();
 
     let mut edit = match args.ignore_sidecar {
@@ -140,6 +152,15 @@ fn main() -> Result<()> {
             Tones::Agx => ToneMap::Agx,
         };
     }
+    if let Some(noise) = args.ai_denoise {
+        let model = match noise {
+            Noise::Rawnind => DenoiseModel::Rawnind,
+            Noise::Okeinla => DenoiseModel::Okeinla,
+        };
+        edit.noise.ai = Some(AiNoise { model, strength: args.ai_strength });
+    }
+    let denoiser = rd_ai::Denoiser::for_user(engine.is_gpu());
+    denoiser.apply(&mut source, &args.input, edit.noise.ai).map_err(anyhow::Error::msg)?;
     if args.no_lens {
         edit.lens.enabled = Some(false);
     }

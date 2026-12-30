@@ -12,8 +12,8 @@ mod source;
 
 pub use color::{ColorInfo, KELVIN_RANGE, TINT_RANGE};
 pub use edit::{
-    CropEdit, CropRect, CurvePoints, Curves, EditState, Grading, Grain, LensEdit, Mixer, NoiseEdit,
-    PROCESS_VERSION, Parts, Sharpening, Tint, ToneMap, Vignette, WhiteBalance,
+    AiNoise, CropEdit, CropRect, CurvePoints, Curves, DenoiseModel, EditState, Grading, Grain, LensEdit,
+    Mixer, NoiseEdit, PROCESS_VERSION, Parts, Sharpening, Tint, ToneMap, Vignette, WhiteBalance,
 };
 pub use geometry::{
     Geometry, Plane, WarpGrid, best_crop, crop_corners, crop_fits, fit_crop, oriented_size, project,
