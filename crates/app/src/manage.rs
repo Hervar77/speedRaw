@@ -22,6 +22,7 @@ use crate::folder::Origin;
 use crate::history::History;
 use crate::library::{Answer, Ask, Overview};
 use crate::panel::{section, section_as};
+use crate::saver::Task;
 use crate::settings::MonitorProfile;
 use crate::theme;
 
@@ -389,6 +390,13 @@ impl App {
     pub fn act(&mut self, action: Action) {
         match action {
             Action::Export => self.export.open = true,
+            Action::Merge => {
+                self.save();
+                let photos = self.targets().into_iter().map(|i| self.photos()[i].path.clone()).collect();
+                self.saver.send(Task::Merge(photos));
+                self.merging += 1;
+                self.notice = None;
+            }
             Action::CopyEdit => self.choose_copy(),
             Action::PasteEdit => self.paste_edit(),
             Action::Preset(i) => {

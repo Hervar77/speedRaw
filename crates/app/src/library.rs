@@ -53,6 +53,8 @@ pub enum Ask {
     },
     Versions(i64),
     Import(Job),
+    /// A photo the program has created.
+    Add(PathBuf),
     /// Reconcile with the files on disk.
     Sync,
 }
@@ -242,6 +244,14 @@ fn run(shared: &Arc<Shared>, asks: &Receiver<Ask>) {
 fn handle(shared: &Shared, ask: Ask) -> rd_catalog::Result<()> {
     let mut catalog = shared.catalog();
     match ask {
+        Ask::Add(path) => {
+            // Reading may take long, the database stays available meanwhile.
+            drop(catalog);
+            match import::single(&path, &shared.store) {
+                Ok(photo) => _ = shared.catalog().insert(&[photo])?,
+                Err(e) => shared.answer(Answer::Failed(e)),
+            }
+        }
         Ask::Overview => {
             let (total, folders) = (catalog.count()?, catalog.folders()?);
             let (albums, keywords) = (catalog.albums()?, catalog.keywords()?);

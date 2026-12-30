@@ -101,6 +101,15 @@ PNG can *cut out the subject*: only what the first mask with a subject or object
 
 DNG keeps the original raw data without loss, so it is only available for raw photos. Your edits do not change the picture data. They are stored next to it as an `.xmp` file, which only this program understands.
 
+## Merging exposures to HDR
+
+If a scene has more contrast than one photo can hold, take several raw photos with different exposures, for example with the bracketing function of the camera. Select them in the library, right click and choose *Merge exposures to HDR*.
+
+- The result is a new DNG file next to the photos, `NAME-HDR.dng`. The originals stay as they are. It has the details of the dark photo in bright areas and the clean shadows of the bright photo, and is developed like any other raw photo.
+- It starts with the tone mapping *AgX*, so that the bright areas are visible. *Highlights*, *Shadows* and *Exposure* now have much more room.
+- Photos taken by hand are moved onto each other. What is missing at the edges is cut off. Where something has moved, only the photo with the middle exposure counts.
+- 2 to 9 raw photos from the same camera and with the same size are possible. JPEGs cannot be merged.
+
 ## Keywords and search by content
 
 Both work with a model that runs on your computer. In the settings under *Keywords and search by content* click *Download model*. It is fetched once from huggingface.co (972 MB) and works offline afterwards. Without it nothing changes, and *Remove model* deletes it again.

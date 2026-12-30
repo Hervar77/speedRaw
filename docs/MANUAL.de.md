@@ -101,6 +101,15 @@ Bei PNG gibt es *Motiv freistellen*: Nur was die erste Maske mit einem Motiv ode
 
 DNG behält die RAW-Daten verlustfrei und ist deshalb nur für RAW-Fotos möglich. Deine Bearbeitung verändert die Bilddaten nicht. Sie liegt als `.xmp`-Datei daneben, die nur dieses Programm versteht.
 
+## Belichtungsreihen zu HDR zusammenführen
+
+Hat eine Szene mehr Kontrast, als auf ein Foto passt, nimmst du mehrere RAW-Fotos mit verschiedener Belichtung auf, zum Beispiel mit der Reihenautomatik der Kamera. Wähle sie in der Bibliothek aus, klicke rechts und wähle *Belichtungsreihe zu HDR zusammenführen*.
+
+- Das Ergebnis ist eine neue DNG-Datei neben den Fotos, `NAME-HDR.dng`. Die Originale bleiben, wie sie sind. Sie hat die Zeichnung des dunklen Fotos in hellen Stellen und die sauberen Schatten des hellen Fotos und wird wie jedes andere RAW-Foto entwickelt.
+- Sie startet mit der Tonwertumsetzung *AgX*, damit die hellen Stellen sichtbar sind. *Lichter*, *Tiefen* und *Belichtung* haben jetzt viel mehr Spielraum.
+- Aus der Hand aufgenommene Fotos werden übereinandergelegt. Was am Rand fehlt, wird abgeschnitten. Wo sich etwas bewegt hat, zählt nur das Foto mit der mittleren Belichtung.
+- Möglich sind 2 bis 9 RAW-Fotos derselben Kamera in gleicher Größe. JPEGs lassen sich nicht zusammenführen.
+
 ## Stichwortvorschläge und Suche nach Bildinhalt
 
 Beides arbeitet mit einem Modell, das auf deinem Rechner läuft. Klicke in den Einstellungen unter *Stichwörter und Suche nach Bildinhalt* auf *Modell herunterladen*. Es wird einmalig von huggingface.co geladen (972 MB) und funktioniert danach ohne Internet. Ohne das Modell ändert sich nichts, und *Modell entfernen* löscht es wieder.

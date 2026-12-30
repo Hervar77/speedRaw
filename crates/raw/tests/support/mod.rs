@@ -10,7 +10,19 @@ pub const BASELINE: f32 = 0.5;
 pub const MATRIX: [[f32; 3]; 3] = [[0.7, -0.15, -0.08], [-0.45, 1.25, 0.22], [-0.08, 0.17, 0.6]];
 
 /// `scene(x, y)` delivers white-balanced camera RGB, 0..1. The pattern is RGGB.
+#[allow(dead_code)]
 pub fn dng(width: u32, height: u32, orientation: u16, scene: impl Fn(u32, u32) -> [f32; 3]) -> Vec<u8> {
+    exposed(width, height, orientation, 100, scene)
+}
+
+/// Taken with 1/`speed` of a second.
+pub fn exposed(
+    width: u32,
+    height: u32,
+    orientation: u16,
+    speed: u32,
+    scene: impl Fn(u32, u32) -> [f32; 3],
+) -> Vec<u8> {
     let mut pixels = Vec::with_capacity((width * height * 2) as usize);
     for y in 0..height {
         for x in 0..width {
@@ -32,6 +44,8 @@ pub fn dng(width: u32, height: u32, orientation: u16, scene: impl Fn(u32, u32) -
         (kind, v.len() as u32, data.collect::<Vec<u8>>())
     };
 
+    // The capture data follows directly after the pixels: one entry, end, and its value.
+    let capture = (8 + pixels.len() as u32).next_multiple_of(4);
     // Sorted by tag number, as required by TIFF.
     let entries = [
         (254u16, longs(&[0])),
@@ -50,6 +64,7 @@ pub fn dng(width: u32, height: u32, orientation: u16, scene: impl Fn(u32, u32) -
         (284, shorts(&[1])),
         (33421, shorts(&[2, 2])),
         (33422, bytes(&[0, 1, 1, 2])),
+        (34665, longs(&[capture])),
         (50706, bytes(&[1, 4, 0, 0])),
         (50708, ascii("Test camera Synthetic 1")),
         (50714, shorts(&[BLACK])),
@@ -63,6 +78,9 @@ pub fn dng(width: u32, height: u32, orientation: u16, scene: impl Fn(u32, u32) -
     // Header, pixels, external values, directory.
     let mut out = b"II*\0\0\0\0\0".to_vec();
     out.extend(pixels);
+    out.resize(capture as usize, 0);
+    out.extend([1u16, 33434, 5].iter().flat_map(|v| v.to_le_bytes()));
+    out.extend([1, capture + 18, 0, 1, speed].iter().flat_map(|v: &u32| v.to_le_bytes()));
     let mut dir = (entries.len() as u16).to_le_bytes().to_vec();
     for (tag, (kind, count, mut data)) in entries {
         dir.extend(tag.to_le_bytes());

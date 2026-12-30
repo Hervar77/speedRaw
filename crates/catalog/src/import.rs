@@ -108,6 +108,15 @@ pub fn run(
     Ok(locked(&progress))
 }
 
+/// A single photo that stays where it is, for example one the program has just created.
+pub fn single(path: &Path, store: &Store) -> Result<NewPhoto, String> {
+    let folder = path.parent().unwrap_or(Path::new("."));
+    let photos = FolderSource::new(folder).photos().map_err(|e| e.to_string())?;
+    let photo = photos.iter().find(|p| p.path == path).ok_or_else(|| tr("File missing").to_owned())?;
+    let job = Job { source: folder.to_owned(), recursive: false, copy: None };
+    import(photo, &job, store, &Mutex::default())?.ok_or_else(|| tr("File missing").to_owned())
+}
+
 fn collect(job: &Job, cancel: &AtomicBool) -> io::Result<Vec<PhotoEntry>> {
     let mut photos = FolderSource::new(&job.source).photos()?;
     let mut folders = if job.recursive { subfolders(&job.source) } else { Vec::new() };

@@ -39,6 +39,7 @@ dirs = "6"
 wgpu = "30"
 eframe = { version = "0.38", default-features = false, features = ["wgpu", "glow", "wayland", "x11", "default_fonts", "accesskit", "persistence"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff"] }
+flate2 = "1"
 half = { version = "2", features = ["bytemuck"] }
 kamadak-exif = "0.6"
 lensfun = "0.7"

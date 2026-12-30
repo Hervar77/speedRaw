@@ -49,7 +49,7 @@ fn is_rendered(path: &Path) -> bool {
     RENDERED.contains(&extension(path).as_str())
 }
 
-pub use dng::convert_to_dng;
+pub use dng::{convert_to_dng, write_linear_dng};
 
 /// Whether the photo is raw data, by its extension.
 pub fn is_raw(path: &Path) -> bool {

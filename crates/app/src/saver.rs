@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 
+use rd_export::hdr;
 use rd_export::{Format, Options, export, export_dng, free_path};
 use rd_pipeline::Engine;
 use rd_sidecar::{Place, Record, Store};
@@ -26,6 +27,8 @@ pub enum Task {
         /// Exports that have not started are dropped once this is set.
         cancel: Arc<AtomicBool>,
     },
+    /// Photos with different exposures become one.
+    Merge(Vec<PathBuf>),
 }
 
 pub enum Done {
@@ -36,6 +39,7 @@ pub enum Done {
     },
     /// `Ok(None)`: canceled.
     Exported(Result<Option<PathBuf>, String>),
+    Merged(Result<PathBuf, String>),
 }
 
 pub struct Saver {
@@ -69,7 +73,7 @@ impl Saver {
 
     pub fn send(&self, task: Task) {
         if let Some([save, export]) = &self.lanes {
-            let lane = if matches!(task, Task::Export { .. }) { export } else { save };
+            let lane = if matches!(task, Task::Export { .. } | Task::Merge(_)) { export } else { save };
             let _ = lane.send(task);
         }
     }
@@ -95,6 +99,23 @@ impl Drop for Saver {
     }
 }
 
+/// One broken photo must not end the work on all others.
+fn guarded<T>(work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
+        .unwrap_or_else(|_| Err(rd_i18n::tr("Internal error, a report has been saved").into()))
+}
+
+fn merge(store: &Store, photos: &[PathBuf]) -> Result<PathBuf, String> {
+    // The one that decides the position gives the name.
+    let infos = photos.iter().map(|p| rd_raw::load_info(p)).collect::<Result<Vec<_>, _>>();
+    let first = hdr::order(&infos.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?[0].0;
+    let target = hdr::target(&photos[first]);
+    hdr::merge(photos, &target).map_err(|e| e.to_string())?;
+    let record = Record { edit: hdr::look(), ..Default::default() };
+    store.save(&target, &record).map_err(|e| e.to_string())?;
+    Ok(target)
+}
+
 fn run(store: &Store, task: Task) -> Option<Done> {
     Some(match task {
         Task::Report(sender) => {
@@ -105,6 +126,7 @@ fn run(store: &Store, task: Task) -> Option<Done> {
             let result = store.save(&photo, &record).map_err(|e| e.to_string());
             Done::Saved { photo, record, result }
         }
+        Task::Merge(photos) => Done::Merged(guarded(|| merge(store, &photos))),
         Task::Export { photo, record, options, folder, engine, cancel } => {
             let work = || {
                 if cancel.load(Ordering::Relaxed) {
@@ -121,13 +143,8 @@ fn run(store: &Store, task: Task) -> Option<Done> {
                 export(&engine, &image, &record.edit, &options, &target, false).map_err(|e| e.to_string())?;
                 Ok(Some(target))
             };
-            // One broken photo must not end the export of all others.
-            let work = || {
-                std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
-                    .unwrap_or_else(|_| Err(rd_i18n::tr("Internal error, a report has been saved").into()))
-            };
             let name = photo.display();
-            Done::Exported(work().map_err(|e: String| format!("{name}: {e}")))
+            Done::Exported(guarded(work).map_err(|e: String| format!("{name}: {e}")))
         }
     })
 }

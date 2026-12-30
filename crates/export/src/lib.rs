@@ -1,6 +1,8 @@
 //! Writes developed pictures as JPEG, PNG or TIFF, always in sRGB with a color profile.
 
+mod align;
 mod exif;
+pub mod hdr;
 
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -51,6 +53,8 @@ pub enum ExportError {
     Io(#[from] io::Error),
     #[error("{}", rd_i18n::tr("The photo has no mask for the subject. Create one under “Masks” first."))]
     NoSubject,
+    #[error("{0}")]
+    Merge(String),
     #[error(transparent)]
     Load(#[from] rd_raw::LoadError),
     #[error(transparent)]

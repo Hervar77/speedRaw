@@ -70,6 +70,11 @@ pub struct Engine {
     fall_back: bool,
 }
 
+/// White-balanced camera RGB for every pixel of the sensor. 1 is where the sensor is saturated.
+pub fn full_color(image: &SourceImage) -> Vec<[f32; 3]> {
+    cpu::full_color(image)
+}
+
 impl Engine {
     pub fn new(choice: BackendChoice) -> Result<Self, PipelineError> {
         Ok(match choice {

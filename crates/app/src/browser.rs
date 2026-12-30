@@ -9,6 +9,7 @@ use eframe::egui::{
     Stroke, StrokeKind, Ui, WidgetInfo, pos2, vec2,
 };
 use rd_catalog::Album;
+use rd_export::hdr::MAX_PHOTOS;
 use rd_library::PhotoEntry;
 use rd_sidecar::Flag;
 
@@ -54,6 +55,8 @@ pub enum Action {
     /// A quarter turn, `true` for clockwise.
     Rotate(bool),
     Export,
+    /// Photos with different exposures become one.
+    Merge,
     AddToCatalog,
     NewAlbum,
     AddToAlbum(i64),
@@ -273,6 +276,11 @@ fn menu(ui: &mut Ui, items: &Items) -> Option<Action> {
     let count = items.marked.len().max(1);
     ui.weak(if count == 1 { tr("1 photo").to_owned() } else { tr!("{count} photos", count) });
     entry(ui, tr("Export …"), Action::Export);
+    if (2..=MAX_PHOTOS).contains(&count)
+        && items.marked.iter().all(|i| rd_raw::is_raw(&items.photos[*i].path))
+    {
+        entry(ui, tr("Merge exposures to HDR"), Action::Merge);
+    }
     ui.separator();
     entry(ui, tr("Copy settings …"), Action::CopyEdit);
     if items.can_paste {

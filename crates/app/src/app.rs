@@ -223,7 +223,7 @@ pub struct App {
 
     /// One entry per photo of the folder.
     pub records: Vec<Saved>,
-    saver: Saver,
+    pub saver: Saver,
     /// Unsaved change to the selected photo.
     pub unsaved: Option<Instant>,
     pub histories: HashMap<PathBuf, History>,
@@ -261,6 +261,8 @@ pub struct App {
     pub settings: Settings,
     pub settings_open: bool,
     pub settings_page: Page,
+    /// Series of exposures that are being merged.
+    pub merging: usize,
     pub screen: Screen,
     /// Until the start counts as successful.
     guard: Option<Guard>,
@@ -384,6 +386,7 @@ impl App {
             settings,
             settings_open: false,
             settings_page: Page::General,
+            merging: 0,
             screen: Screen::default(),
             guard,
             started_guard: None,
@@ -848,7 +851,7 @@ impl App {
         self.save();
     }
 
-    fn receive_saved(&mut self) {
+    fn receive_saved(&mut self, ctx: &egui::Context) {
         while let Some(done) = self.saver.poll() {
             match done {
                 Done::Saved { photo, record, result } => {
@@ -874,12 +877,36 @@ impl App {
                         self.recent.remove(&photo);
                     }
                 }
+                Done::Merged(result) => {
+                    self.merging = self.merging.saturating_sub(1);
+                    self.merged(ctx, result);
+                }
                 Done::Exported(result) => {
                     if let Some(notice) = self.export.finished(result) {
                         self.notice = Some(notice);
                     }
                 }
             }
+        }
+    }
+
+    /// Shows the new photo in the open list.
+    fn merged(&mut self, ctx: &egui::Context, result: Result<PathBuf, String>) {
+        let photo = match result {
+            Ok(photo) => photo,
+            Err(e) => {
+                self.notice = Some((tr!("Not merged: {e}", e), true));
+                return;
+            }
+        };
+        self.notice = Some((tr!("Merged: {}", photo.file_name().unwrap_or_default().display()), false));
+        match self.folder.as_ref().map(|f| (f.origin, f.path.clone())) {
+            Some((Origin::Catalog(_), _)) => self.ask(Ask::Add(photo)),
+            // Whoever is developing right now is not disturbed.
+            Some((Origin::Folder, path)) if self.view == View::Grid && photo.parent() == Some(&path) => {
+                self.open_path(ctx, path);
+            }
+            _ => {}
         }
     }
 
@@ -1221,6 +1248,10 @@ impl App {
                         self.export.cancel();
                     }
                     ui.weak(tr!("Export {done} of {total}", done, total));
+                    ui.spinner();
+                }
+                if self.merging > 0 {
+                    ui.weak(tr("Merging exposures …"));
                     ui.spinner();
                 }
                 if let Some((done, total)) = self.ai.progress() {
@@ -1583,7 +1614,7 @@ impl eframe::App for App {
         self.receive_folder(&ctx);
         self.thumbs.receive(&ctx);
         self.receive_pictures(&ctx, frame);
-        self.receive_saved();
+        self.receive_saved(&ctx);
         self.receive_library(&ctx);
         self.receive_ai();
         let dropped = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_owned()).next());
@@ -2121,6 +2152,43 @@ mod tests {
         harness.state_mut().reopen_last_folder(&ctx);
         harness.state_mut().open_path(&ctx, first.clone());
         wait(&mut harness, "chosen folder", |a| opened(a).as_ref() == Some(&first));
+    }
+
+    /// Two exposures become a third photo in the open folder.
+    #[test]
+    fn exposures_are_merged() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        for (name, speed) in [("a.dng", 100), ("b.dng", 400)] {
+            let bytes = crate::worker::support::exposed(320, 240, 1, speed, |x, y| {
+                let light = 0.2 + 0.1 * (x as f32 * 0.2).sin() * (y as f32 * 0.15).cos();
+                [light * 100.0 / speed as f32; 3]
+            });
+            std::fs::write(dir.path().join(name), bytes).unwrap();
+        }
+        image::RgbImage::new(60, 40).save(dir.path().join("c.jpg")).unwrap();
+        let mut harness = start(dir.path());
+        press(&mut harness, Key::G);
+        steps(&mut harness, 20);
+        // Only raw photos can be merged.
+        for (marked, offered) in [([0, 2], false), ([0, 1], true)] {
+            harness.state_mut().marked = marked.into();
+            steps(&mut harness, 2);
+            harness.get_by_role_and_label(egui::accesskit::Role::Button, "a.dng").click_secondary();
+            steps(&mut harness, 5);
+            assert_eq!(harness.query_by_label("Merge exposures to HDR").is_some(), offered);
+            if !offered {
+                press(&mut harness, Key::Escape);
+                steps(&mut harness, 5);
+            }
+        }
+        harness.get_by_label("Merge exposures to HDR").click();
+        wait(&mut harness, "merged photo", |a| a.photos().len() == 4 && a.merging == 0);
+        steps(&mut harness, 20);
+        let app = harness.state_mut();
+        let place = app.photos().iter().position(|p| p.name == "b-HDR.dng").unwrap();
+        app.ensure_known(place);
+        assert!(matches!(&app.records[place], Saved::Known(r) if r.edit == rd_export::hdr::look()));
     }
 
     /// One look for many photos, with presets, transferring and snapshots.

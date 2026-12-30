@@ -647,6 +647,17 @@
     "Similar to the picture of the camera": "Ähnlich wie das Bild der Kamera",
     "Flat and dark, as the sensor saw it, for editing from scratch": "Flach und dunkel, wie der Sensor es gesehen hat, zum Bearbeiten von Grund auf",
     "Soft, bright colors fade gently to white": "Weich, helle Farben laufen sanft ins Weiß aus",
-    "Film look with firm contrast, bright areas are softer than with Standard": "Filmlook mit kräftigem Kontrast, helle Stellen sind weicher als bei Standard"
+    "Film look with firm contrast, bright areas are softer than with Standard": "Filmlook mit kräftigem Kontrast, helle Stellen sind weicher als bei Standard",
+    "Merge exposures to HDR": "Belichtungsreihe zu HDR zusammenführen",
+    "Merging exposures …": "Belichtungen werden zusammengeführt …",
+    "Not merged: {e}": "Nicht zusammengeführt: {e}",
+    "Merged: {}": "Zusammengeführt: {}",
+    "Select 2 to {n} photos of the same scene": "Wähle 2 bis {n} Fotos derselben Szene",
+    "The photos are from different cameras": "Die Fotos stammen von verschiedenen Kameras",
+    "The exposure time is missing in one of the photos": "In einem der Fotos fehlt die Belichtungszeit",
+    "The photos have the same exposure, there is nothing to gain": "Die Fotos sind gleich belichtet, da gibt es nichts zu gewinnen",
+    "The photos have different sizes": "Die Fotos sind verschieden groß",
+    "The photos do not show the same scene": "Die Fotos zeigen nicht dieselbe Szene",
+    "Only raw photos can be merged": "Nur RAW-Fotos lassen sich zusammenführen"
   }
 }

@@ -4484,6 +4484,7 @@ dependencies = [
  "base64 0.22.1",
  "image",
  "moxcms",
+ "rayon",
  "rd-core",
  "rd-i18n",
  "rd-lens",
@@ -4596,6 +4597,8 @@ name = "rd-raw"
 version = "0.1.0"
 dependencies = [
  "avif-parse",
+ "flate2",
+ "half",
  "heic-decoder",
  "image",
  "jxl-oxide",

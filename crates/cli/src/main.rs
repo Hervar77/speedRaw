@@ -35,6 +35,9 @@ struct Args {
     /// What to compute on. TIFF is always created on the CPU.
     #[arg(long, value_enum, default_value = "auto")]
     backend: Backend,
+    /// Further raw photos of the same scene with other exposures. All of them are merged into a DNG
+    #[arg(long, num_args = 1.., value_name = "PHOTO")]
+    hdr: Vec<PathBuf>,
     /// Overwrite an existing target file
     #[arg(long)]
     overwrite: bool,
@@ -86,6 +89,16 @@ fn main() -> Result<()> {
         && a == b
     {
         bail!("Target and original are the same file. Originals are never overwritten.");
+    }
+
+    if !args.hdr.is_empty() {
+        if format != Format::Dng || args.overwrite {
+            bail!("Merged exposures are written as a new DNG, without --overwrite");
+        }
+        let photos: Vec<PathBuf> = std::iter::once(&args.input).chain(&args.hdr).cloned().collect();
+        rd_export::hdr::merge(&photos, &args.output)?;
+        println!("Bright areas need a tone mapping such as --tone-mapping agx when developing.");
+        return Ok(());
     }
 
     if format == Format::Dng {
