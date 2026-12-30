@@ -4,7 +4,7 @@ use crate::{Mask, Spot};
 
 /// Version of the image math. Raise it as soon as the same sliders produce a different picture.
 /// Files with a higher version are never touched.
-pub const PROCESS_VERSION: u32 = 4;
+pub const PROCESS_VERSION: u32 = 5;
 
 /// All slider values of a photo. Never contains pixels. Sliders without a note run from -100 to
 /// +100.
@@ -14,6 +14,7 @@ pub struct EditState {
     pub process_version: u32,
     /// `None`: as recorded by the camera.
     pub white_balance: Option<WhiteBalance>,
+    pub tone_map: ToneMap,
     /// Exposure in stops, -5 to +5.
     pub exposure: f32,
     pub contrast: f32,
@@ -48,6 +49,7 @@ impl Default for EditState {
         Self {
             process_version: PROCESS_VERSION,
             white_balance: None,
+            tone_map: ToneMap::default(),
             exposure: 0.0,
             contrast: 0.0,
             highlights: 0.0,
@@ -91,6 +93,25 @@ impl EditState {
         let lens = |e: &Self| LensEdit { defringe: 0.0, ..e.lens.clone() };
         lens(self) == lens(other) && self.crop == other.crop && self.spots == other.spots
     }
+}
+
+/// How the light of the scene becomes brightness on the screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ToneMap {
+    /// Fitted to the pictures of cameras. Finished pictures stay as they are.
+    #[default]
+    Standard,
+    /// As the sensor has recorded it.
+    Linear,
+    /// Like film: firm contrast, soft bright areas.
+    Aces,
+    /// Bright colors fade softly to white.
+    Agx,
+}
+
+impl ToneMap {
+    pub const ALL: [Self; 4] = [Self::Standard, Self::Linear, Self::Aces, Self::Agx];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -369,6 +390,7 @@ impl EditState {
             new.white_balance = from.white_balance;
         }
         if parts.light {
+            new.tone_map = from.tone_map;
             (new.exposure, new.contrast) = (from.exposure, from.contrast);
             (new.highlights, new.shadows) = (from.highlights, from.shadows);
             (new.whites, new.blacks) = (from.whites, from.blacks);

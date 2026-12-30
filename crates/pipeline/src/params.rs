@@ -1,9 +1,10 @@
 use rd_core::{
-    ColorInfo, EditState, Grading, Grain, Mat3, Mixer, REC2020_TO_SRGB, Rect, SRGB_TO_REC2020, Vignette,
-    curve,
+    ColorInfo, EditState, Grading, Grain, Mat3, Mixer, REC2020_TO_SRGB, Rect, SRGB_TO_REC2020, ToneMap,
+    Vignette, curve,
 };
 
 use crate::local::LocalMap;
+use crate::tone;
 
 /// Share of the channels in the brightness in Rec.2020.
 pub const LUMA: [f32; 3] = [0.2627, 0.678, 0.0593];
@@ -63,6 +64,8 @@ pub struct DevelopParams {
     /// Position of the picture region in that of the masks, size of the monitor table (0 without),
     /// clipping marks: 1 for shadows, 2 for highlights.
     pub mask_offset: [u32; 4],
+    /// 2 for ACES, 3 for AgX, otherwise 0. Then factors for the light before and the result after.
+    pub tone_map: [f32; 4],
     pub curve: [[f32; 4]; CURVE_STEPS],
     /// Per hue: rotation in radians, change of saturation and lightness.
     pub mixer: [[f32; 4]; CURVE_STEPS],
@@ -81,7 +84,9 @@ impl DevelopParams {
         let exposure = if edit.exposure.is_finite() { edit.exposure.clamp(-5.0, 5.0) } else { 0.0 };
         let pad = |r: [f32; 3]| [r[0], r[1], r[2], 0.0];
         let m = &color.to_working;
-        let base = color.needs_base_curve;
+        let base = color.needs_base_curve && edit.tone_map == ToneMap::Standard;
+        // Some cameras are brightened by the profile.
+        let neutral: f32 = (0..3).map(|r| LUMA[r] * m[r].iter().sum::<f32>()).sum();
         let curve = combined_curve(edit, percent(edit.whites), percent(edit.blacks));
         Self {
             to_working: m.map(|row| pad(row.map(|v| v * exposure.exp2()))),
@@ -113,6 +118,11 @@ impl DevelopParams {
             ranges: ranges(&edit.grading),
             masks: [0; 4],
             mask_offset: [0; 4],
+            tone_map: tone::factors(
+                edit.tone_map,
+                color.needs_base_curve,
+                exposure.exp2() * neutral.max(1.0),
+            ),
             curve: curve.unwrap_or([[0.0; 4]; CURVE_STEPS]),
             mixer: mixer(&edit.mixer),
         }

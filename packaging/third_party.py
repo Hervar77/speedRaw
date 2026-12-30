@@ -29,6 +29,9 @@ Lens profiles come from the [Lensfun project](https://lensfun.github.io/) under 
 The font Adwaita Sans is based on Inter and comes from the [GNOME project](https://gitlab.gnome.org/GNOME/adwaita-fonts)
 under the SIL Open Font License 1.1, see `crates/app/fonts/LICENSE-AdwaitaSans.txt`.
 
+The tone mapping uses the ACES fit by Stephen Hill (MIT), and AgX by Troy Sobotka in the approximation
+by Benjamin Wrensch (MIT) with matrices from [three.js](https://github.com/mrdoob/three.js) (MIT).
+
 The program for AI features contains [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT)
 and [Dawn](https://dawn.googlesource.com/dawn) (BSD-3-Clause). On Windows Microsoft's Visual C++ runtime lies next to it. The models it downloads are
 [SigLIP 2](https://huggingface.co/google/siglip2-base-patch16-384) by Google (Apache-2.0),

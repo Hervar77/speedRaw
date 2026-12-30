@@ -31,6 +31,7 @@ struct Params {
     ranges: vec4<f32>,
     masks: vec4<u32>,
     mask_offset: vec4<u32>,
+    tone_map: vec4<f32>,
     curve: array<vec4<f32>, 256>,
     mixer: array<vec4<f32>, 256>,
 }
@@ -61,6 +62,30 @@ fn tone(v: vec3<f32>, contrast: f32) -> vec3<f32> {
         x = a / (a + b);
     }
     return x;
+}
+
+// Corresponds to tone.rs. Matrices row by row.
+const ACES_IN = array(vec3(0.59719, 0.35458, 0.04823), vec3(0.07600, 0.90834, 0.01566), vec3(0.02840, 0.13383, 0.83777));
+const ACES_OUT = array(vec3(1.60475, -0.53108, -0.07367), vec3(-0.10208, 1.10813, -0.00605), vec3(-0.00327, -0.07276, 1.07602));
+const AGX_IN = array(vec3(0.85662715, 0.09512124, 0.048251606), vec3(0.13731897, 0.761242, 0.10143904), vec3(0.11189821, 0.07679942, 0.8113024));
+const AGX_OUT = array(vec3(1.1271006, -0.11060664, -0.016493939), vec3(-0.14132976, 1.1578237, -0.016493939), vec3(-0.14132976, -0.11060664, 1.2519364));
+
+fn rows(m: array<vec3<f32>, 3>, v: vec3<f32>) -> vec3<f32> {
+    return vec3(dot(m[0], v), dot(m[1], v), dot(m[2], v));
+}
+
+fn filmic(light: vec3<f32>) -> vec3<f32> {
+    let v = light * params.tone_map.y;
+    if params.tone_map.x == 2.0 {
+        let x = max(rows(ACES_IN, apply(params.to_display, v)), vec3(0.0));
+        let film = (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081);
+        return apply(params.from_display, rows(ACES_OUT, film) * params.tone_map.z);
+    }
+    let stops = log2(max(rows(AGX_IN, v), vec3(1e-10)));
+    let x = clamp((stops + 12.47393) / 16.499999, vec3(0.0), vec3(1.0));
+    let y = ((((15.5 * x - 40.14) * x + 31.96) * x - 6.868) * x + 0.4298) * x + 0.1191;
+    let film = max(y * x - 0.00232, vec3(0.0));
+    return pow(max(rows(AGX_OUT, film), vec3(0.0)), vec3(2.2)) * params.tone_map.z;
 }
 
 fn srgb_encode(v: vec3<f32>) -> vec3<f32> {
@@ -256,7 +281,11 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         let tint = exp2(shift * (1.0 - white));
         working *= tint / dot(tint, params.luma.xyz);
     }
-    var toned = tone(working * exp2(light), params.contrast * exp2(local[0].y));
+    working *= exp2(light);
+    if params.tone_map.x != 0.0 {
+        working = filmic(working);
+    }
+    var toned = tone(working, params.contrast * exp2(local[0].y));
     if local[1].x != 0.0 || local[1].y != 0.0 {
         let low = local[1].y * -0.12;
         let high = 1.0 - local[1].x * 0.2;

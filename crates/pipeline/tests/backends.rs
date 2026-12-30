@@ -3,7 +3,7 @@ use std::sync::OnceLock;
 use rd_core::{
     Cfa, ColorInfo, Combine, CropEdit, CropRect, Curves, EditState, Geometry, Grading, Grain, LensEdit,
     LocalAdjust, Mask, MaskPart, Mixer, NoiseEdit, Orientation, PhotoInfo, Pixels, Rect, SRGB_TO_REC2020,
-    Shape, Sharpening, SourceImage, Spot, SpotMode, Stroke, Tint, Vignette, WarpGrid, WhiteBalance,
+    Shape, Sharpening, SourceImage, Spot, SpotMode, Stroke, Tint, ToneMap, Vignette, WarpGrid, WhiteBalance,
     XYZ_TO_SRGB,
 };
 use rd_pipeline::{BackendChoice, Engine, Overlay, Picture, Rgba8Image};
@@ -120,6 +120,9 @@ fn gpu_matches_cpu() {
             ..Default::default()
         },
         masked(),
+        EditState { tone_map: ToneMap::Linear, contrast: 20.0, ..Default::default() },
+        EditState { tone_map: ToneMap::Aces, exposure: 1.5, saturation: 30.0, ..Default::default() },
+        EditState { tone_map: ToneMap::Agx, exposure: -0.5, highlights: 60.0, ..Default::default() },
         EditState {
             exposure: -1.0,
             contrast: -60.0,
@@ -185,6 +188,28 @@ fn neutral_white_and_black_stay_neutral() {
     assert!(gray[0].abs_diff(gray[1]) <= 1 && gray[2].abs_diff(gray[1]) <= 1, "{gray:?}");
     assert!((100..200).contains(&gray[1]), "{gray:?}");
     assert_eq!(pixel(240), [255, 255, 255]);
+}
+
+/// Black, gray and white stay as they are, strong bright colors do not.
+#[test]
+fn tone_mapping_changes_only_what_it_should() {
+    let source = image(300, 60, None, |x, _| [[0.0; 3], [0.125; 3], [1.0; 3], [0.9, 0.1, 0.02]][x / 75]);
+    let look = |tone_map, exposure| {
+        let out =
+            develop(&Engine::cpu(), &source, None, &EditState { tone_map, exposure, ..Default::default() });
+        [37, 112, 187, 262].map(|x: usize| <[u8; 3]>::try_from(&out.data[(30 * 300 + x) * 4..][..3]).unwrap())
+    };
+    let standard = look(ToneMap::Standard, 0.0);
+    for map in [ToneMap::Aces, ToneMap::Agx] {
+        let new = look(map, 0.0);
+        assert_eq!((new[0], new[2]), ([0; 3], [255; 3]), "{map:?}");
+        assert!(new[1].iter().zip(standard[1]).all(|(a, b)| a.abs_diff(b) <= 2), "{map:?} {new:?}");
+    }
+    let linear = look(ToneMap::Linear, 0.0);
+    assert!(linear[1][0] < standard[1][0] && linear[2] == [255; 3], "{linear:?}");
+    // Two stops brighter: the base curve turns red into yellow, AgX leads it to white via pink.
+    let (hard, soft) = (look(ToneMap::Standard, 2.0)[3], look(ToneMap::Agx, 2.0)[3]);
+    assert!(hard[1] > 220 && soft[1] < 200 && soft[2] > hard[2], "{hard:?} {soft:?}");
 }
 
 /// Finished pictures must not change without moving a slider.

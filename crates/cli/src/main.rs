@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, ValueEnum};
+use rd_core::ToneMap;
 use rd_export::{Format, Options, export};
 use rd_pipeline::{BackendChoice, Engine};
 use rd_sidecar::Store;
@@ -14,6 +15,14 @@ enum Backend {
     Auto,
     Gpu,
     Cpu,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum Tones {
+    Standard,
+    Linear,
+    Aces,
+    Agx,
 }
 
 #[derive(Parser)]
@@ -44,6 +53,9 @@ struct Args {
     /// PNG with only the subject on a transparent background. Needs a mask made in the program.
     #[arg(long)]
     cut_out: bool,
+    /// How the light of the scene becomes brightness on the screen
+    #[arg(long, value_enum)]
+    tone_mapping: Option<Tones>,
     /// Exposure in stops, -5 to 5
     #[arg(long, allow_negative_numbers = true)]
     exposure: Option<f32>,
@@ -106,6 +118,14 @@ fn main() -> Result<()> {
         (args.saturation, &mut edit.saturation),
     ] {
         *target = value.unwrap_or(*target);
+    }
+    if let Some(tones) = args.tone_mapping {
+        edit.tone_map = match tones {
+            Tones::Standard => ToneMap::Standard,
+            Tones::Linear => ToneMap::Linear,
+            Tones::Aces => ToneMap::Aces,
+            Tones::Agx => ToneMap::Agx,
+        };
     }
     if args.no_lens {
         edit.lens.enabled = Some(false);

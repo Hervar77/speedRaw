@@ -5,7 +5,7 @@
 
 use rd_core::{
     Combine, CropEdit, CropRect, CurvePoints, EditState, Geometry, KELVIN_RANGE, LocalAdjust, Mask, MaskPart,
-    Motif, Plane, Point, Shape, SourceImage, Spot, SpotMode, Stroke, TINT_RANGE, Tint, WhiteBalance,
+    Motif, Plane, Point, Shape, SourceImage, Spot, SpotMode, Stroke, TINT_RANGE, Tint, ToneMap, WhiteBalance,
     best_crop, crop_corners, fit_crop, oriented_size,
 };
 use rmcp::schemars;
@@ -75,11 +75,26 @@ pub struct ColorGrading {
     pub balance: Option<f32>,
 }
 
+/// How the light of the scene becomes brightness on the screen.
+#[derive(Debug, Clone, Copy, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ToneMapping {
+    /// Similar to the picture of the camera, normal for all photos.
+    Standard,
+    /// Flat and dark, as the sensor saw it.
+    Linear,
+    /// Film look with firm contrast, bright areas are softer than normal.
+    Aces,
+    /// Soft, bright colors fade gently to white. Good for sunsets, stage light and clipped colors.
+    Agx,
+}
+
 /// Sliders for the whole photo. All values are absolute, not relative to the current ones. Whatever
 /// is left out stays as it is. Without a note the range is -100 to 100 and 0 means unchanged.
 #[derive(Debug, Clone, Default, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Sliders {
+    pub tone_mapping: Option<ToneMapping>,
     /// In stops, -5 to 5.
     pub exposure: Option<f32>,
     pub contrast: Option<f32>,
@@ -153,6 +168,13 @@ impl Sliders {
     /// `as_shot` is only asked if the white balance of the camera is needed.
     pub fn apply(&self, edit: &mut EditState, as_shot: impl FnOnce() -> Result<WhiteBalance>) -> Result<()> {
         let e = edit;
+        match self.tone_mapping {
+            Some(ToneMapping::Standard) => e.tone_map = ToneMap::Standard,
+            Some(ToneMapping::Linear) => e.tone_map = ToneMap::Linear,
+            Some(ToneMapping::Aces) => e.tone_map = ToneMap::Aces,
+            Some(ToneMapping::Agx) => e.tone_map = ToneMap::Agx,
+            None => {}
+        }
         set("exposure", self.exposure, [-5.0, 5.0], &mut e.exposure)?;
         for (name, value, target) in [
             ("contrast", self.contrast, &mut e.contrast),

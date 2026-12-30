@@ -3,6 +3,7 @@
 use rd_core::EditState;
 use rd_i18n::tr;
 
+use crate::develop::tone_map_name;
 use crate::widgets::decimal;
 
 /// Nobody remembers more steps, and memory stays small.
@@ -111,6 +112,9 @@ fn describe(old: &EditState, new: &EditState) -> String {
             (Some(a), Some(b)) if a.tint == b.tint => format!("{} {:.0} K", tr("Temperature"), b.kelvin),
             _ => tr("White balance").to_owned(),
         });
+    }
+    if old.tone_map != new.tone_map {
+        light.push(format!("{} {}", tr("Tone mapping"), tone_map_name(new.tone_map).0));
     }
     for (name, changed) in [
         (tr("Tone curve"), old.curves != new.curves),

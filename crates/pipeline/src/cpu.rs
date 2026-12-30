@@ -6,6 +6,7 @@ use rd_core::{Cfa, Geometry, Pixels, SourceImage, WarpGrid, oklab};
 use crate::local::{DARKEST, LocalMap};
 use crate::mask::{Adjust, Weights};
 use crate::params::{CURVE_STEPS, DevelopParams, GeometryParams, mark_clipping};
+use crate::tone::filmic;
 
 type Rgb = [f32; 3];
 
@@ -302,7 +303,11 @@ fn develop(p: &DevelopParams, map: &LocalMap, source: Rgb, pixel: [usize; 2], lo
         working = std::array::from_fn(|c| working[c] * gains[c] / keep);
     }
     let contrast = p.contrast * contrast.exp2();
-    let mut toned = working.map(|v| tone(p, v * gain, contrast));
+    let mut light = working.map(|v| v * gain);
+    if p.tone_map[0] != 0.0 {
+        light = filmic(p.tone_map, light, |v| mul(&p.to_display, v), |v| mul(&p.from_display, v));
+    }
+    let mut toned = light.map(|v| tone(p, v, contrast));
     let [whites, blacks, ..] = local[1];
     if whites != 0.0 || blacks != 0.0 {
         let (low, high) = (blacks * -0.12, 1.0 - whites * 0.2);

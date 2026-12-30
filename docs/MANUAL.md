@@ -60,6 +60,7 @@ Double-click a slider to reset it. The bar above the photo contains undo, redo, 
 - **Before and after:** only the photo before, both side by side, both on top of each other, or both in the same place with a slider to drag. V switches the comparison used last on and off. Zooming and moving always affect both pictures.
 - **Automatic (Ctrl + U):** sets all sliders under *Light* to match the photo. *Only exposure* leaves the others alone. *Auto* under *Color* finds the white balance from the nearly gray parts of the photo. All values can be changed afterwards.
 
+- **Tone mapping** under *Light* decides how the light of the scene becomes brightness on the screen. *Standard* looks similar to the picture of the camera. *Linear* is flat and dark, for editing from scratch. *ACES Filmic* has the firm contrast of film, with softer bright areas than *Standard*. *AgX* is soft and leads bright, strong colors gently to white, for example in sunsets or stage light. With the last two, bright areas are compressed when you raise the exposure, instead of being cut off.
 - **Zoom:** click into the photo, or press the space bar. Judge sharpness and noise at 100 %.
 - **Crop (C):** drag the frame, or the grips at the corners to rotate. *Level*, *Vertical* and *Full* align the photo automatically.
 - **Detail:** raw files are sharpened slightly and freed from color noise automatically. Both can be changed.

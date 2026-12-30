@@ -640,6 +640,13 @@
     "No picture looks like that": "Kein Bild sieht danach aus",
     "General": "Allgemein",
     "Not a person, remove": "Keine Person, entfernen",
-    "Show {n} removed faces again": "{n} entfernte Gesichter wieder anzeigen"
+    "Show {n} removed faces again": "{n} entfernte Gesichter wieder anzeigen",
+    "Tone mapping": "Tonwertumsetzung",
+    "Standard": "Standard",
+    "Linear": "Linear",
+    "Similar to the picture of the camera": "Ähnlich wie das Bild der Kamera",
+    "Flat and dark, as the sensor saw it, for editing from scratch": "Flach und dunkel, wie der Sensor es gesehen hat, zum Bearbeiten von Grund auf",
+    "Soft, bright colors fade gently to white": "Weich, helle Farben laufen sanft ins Weiß aus",
+    "Film look with firm contrast, bright areas are softer than with Standard": "Filmlook mit kräftigem Kontrast, helle Stellen sind weicher als bei Standard"
   }
 }

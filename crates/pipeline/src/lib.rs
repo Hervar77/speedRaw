@@ -13,6 +13,7 @@ mod noise;
 mod params;
 mod retouch;
 mod stroke;
+mod tone;
 
 use std::sync::Arc;
 

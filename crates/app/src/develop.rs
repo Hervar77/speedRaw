@@ -3,7 +3,7 @@
 use eframe::egui::{
     self, Align, Color32, ComboBox, CursorIcon, Key, Layout, Modifiers, Rect, RichText, Sense, Ui, vec2,
 };
-use rd_core::{EditState, KELVIN_RANGE, TINT_RANGE, WhiteBalance};
+use rd_core::{EditState, KELVIN_RANGE, TINT_RANGE, ToneMap, WhiteBalance};
 use rd_i18n::{mark, tr};
 use rd_pipeline::HUES;
 use rd_upright::Mode;
@@ -47,6 +47,20 @@ const MIXER_NAMES: [&str; 8] = [
     mark("Purple"),
     mark("Magenta"),
 ];
+/// Name and explanation.
+pub fn tone_map_name(map: ToneMap) -> (&'static str, &'static str) {
+    match map {
+        ToneMap::Standard => (tr("Standard"), tr("Similar to the picture of the camera")),
+        ToneMap::Linear => {
+            (tr("Linear"), tr("Flat and dark, as the sensor saw it, for editing from scratch"))
+        }
+        ToneMap::Aces => {
+            ("ACES Filmic", tr("Film look with firm contrast, bright areas are softer than with Standard"))
+        }
+        ToneMap::Agx => ("AgX", tr("Soft, bright colors fade gently to white")),
+    }
+}
+
 const GRADING_NAMES: [&str; 4] = [mark("Shadows"), mark("Midtones"), mark("Highlights"), mark("Global")];
 
 /// Slider from 0 to 100.
@@ -261,7 +275,22 @@ impl App {
                 }
             });
             ui.add_space(4.0);
+            ui.label(tr("Tone mapping"));
             let e = &mut self.edit;
+            let list = ComboBox::from_id_salt("tone-map")
+                .selected_text(tone_map_name(e.tone_map).0)
+                .width(ui.available_width())
+                .show_ui(ui, |ui| {
+                    for map in ToneMap::ALL {
+                        let (name, hint) = tone_map_name(map);
+                        if ui.selectable_value(&mut e.tone_map, map, name).on_hover_text(hint).changed() {
+                            changes.click(true);
+                        }
+                    }
+                });
+            name_list(&list.response, tr("Tone mapping"));
+            list.response.on_hover_text(tone_map_name(e.tone_map).1);
+            ui.add_space(4.0);
             changes.slider(ui, &Slider::new(tr("Exposure"), 5.0, 0.01), &mut e.exposure);
             for (label, value) in [
                 (tr("Contrast"), &mut e.contrast),

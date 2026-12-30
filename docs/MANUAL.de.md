@@ -60,6 +60,7 @@ Ein Doppelklick setzt einen Regler zurück. Die Leiste über dem Foto enthält R
 - **Vorher und Nachher:** nur das Foto vorher, beide nebeneinander, beide übereinander oder beide an derselben Stelle mit einem Schieber. V schaltet den zuletzt benutzten Vergleich aus und ein. Zoomen und Verschieben wirken immer auf beide Bilder.
 - **Automatisch (Strg + U):** stellt alle Regler unter *Licht* passend zum Foto ein. *Nur Belichtung* lässt die übrigen in Ruhe. *Auto* unter *Farbe* ermittelt den Weißabgleich aus den annähernd grauen Stellen im Foto. Alle Werte kannst du danach ändern.
 
+- **Tonwertumsetzung** unter *Licht* bestimmt, wie aus dem Licht der Szene Helligkeit auf dem Bildschirm wird. *Standard* sieht ähnlich aus wie das Bild der Kamera. *Linear* ist flach und dunkel, zum Bearbeiten von Grund auf. *ACES Filmic* hat den kräftigen Kontrast von Film, mit weicheren hellen Stellen als *Standard*. *AgX* ist weich und führt helle, kräftige Farben sanft ins Weiß, zum Beispiel bei Sonnenuntergängen oder Bühnenlicht. Bei den letzten beiden werden helle Stellen beim Aufhellen zusammengeschoben statt abgeschnitten.
 - **Zoom:** ins Foto klicken oder Leertaste drücken. Schärfe und Rauschen beurteilst du am besten bei 100 %.
 - **Zuschneiden (C):** Rahmen ziehen, an den Griffen der Ecken drehen. *Gerade*, *Vertikal* und *Voll* richten das Foto automatisch aus.
 - **Details:** RAW-Dateien werden automatisch leicht geschärft und von Farbrauschen befreit. Beides lässt sich ändern.
