@@ -195,6 +195,7 @@ fn work(shared: &Shared, args: &Args) -> anyhow::Result<()> {
     let cache = Cache::in_user_dir();
     let (mut photos, mut texts, mut faces) = (None::<Photos>, None::<Texts>, None::<Faces>);
     let mut masks = None::<Masks>;
+    let words = Words::load();
     let search = Package::Search.folder(&args.models);
     while let Some(work) = next(shared) {
         match work {
@@ -240,9 +241,20 @@ fn work(shared: &Shared, args: &Args) -> anyhow::Result<()> {
             Work::Faces(paths) => {
                 let folder = Package::Faces.folder(&args.models);
                 let model = loaded(&mut faces, || Faces::load(&environment, &folder))?;
+                // Only possible with the model for keywords, it is not worth a download of its own.
+                let mut judge = match (&words, Package::Search.is_ready(&args.models)) {
+                    (Some(words), true) => {
+                        Some((words, loaded(&mut photos, || Photos::load(&environment, &search, !args.cpu))?))
+                    }
+                    _ => None,
+                };
+                let mut is_person = |face: &RgbImage| -> anyhow::Result<bool> {
+                    let Some((words, model)) = &mut judge else { return Ok(true) };
+                    Ok(model.run(std::slice::from_ref(face))?.iter().all(|f| words.is_person(f)))
+                };
                 let pictures = read(&paths, &|path| large(path, faces::EDGE));
                 for (photo, picture) in paths.into_iter().zip(pictures) {
-                    match picture.and_then(|p| model.run(&p).map_err(|e| format!("{e:#}"))) {
+                    match picture.and_then(|p| model.run(&p, &mut is_person).map_err(|e| format!("{e:#}"))) {
                         Ok(faces) => emit(&Event::Faces { photo, faces }),
                         Err(error) => emit(&Event::FacesFailed { photo, error }),
                     }

@@ -31,6 +31,8 @@ const PLACES: [[f32; 2]; 5] =
     [[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366], [41.5493, 92.3655], [70.7299, 92.2041]];
 /// Edge of the small pictures for the interface.
 const PICTURE: u32 = 96;
+/// Edge of the pictures for telling people from animals, with the whole head.
+const HEAD: u32 = 384;
 /// Blurred faces in the background all look the same to the model. Measured with photos of a
 /// tournament: useful faces reach 0.15 to 0.6, blurred spectators 0.05 to 0.12.
 const SHARP: f32 = 0.14;
@@ -190,8 +192,13 @@ impl Faces {
         Ok(FacePrint::new(outputs["fc1"].try_extract_tensor::<f32>()?.1))
     }
 
-    /// `photo` is upright, any size.
-    pub fn run(&mut self, photo: &RgbImage) -> anyhow::Result<Vec<Face>> {
+    /// `photo` is upright, any size. `is_person` is asked with a picture of each face, because animals
+    /// have faces too.
+    pub fn run(
+        &mut self,
+        photo: &RgbImage,
+        is_person: &mut dyn FnMut(&RgbImage) -> anyhow::Result<bool>,
+    ) -> anyhow::Result<Vec<Face>> {
         let long = photo.width().max(photo.height());
         let scaled = |edge: u32| -> RgbImage {
             if long <= edge {
@@ -234,11 +241,14 @@ impl Faces {
             // A square with some room around the face.
             let half = (right - left).max(bottom - top) * 0.7;
             let (cx, cy) = ((left + right) / 2.0, (top + bottom) / 2.0);
-            let picture = RgbImage::from_fn(PICTURE, PICTURE, |x, y| {
-                let at = |v: u32| (v as f32 + 0.5) / PICTURE as f32 * 2.0 - 1.0;
-                Rgb(sample(&photo, cx + at(x) * half, cy + at(y) * half).map(|v| v as u8))
-            });
-            if sharpness(&picture) < SHARP {
+            let cut = |edge: u32, half: f32| {
+                RgbImage::from_fn(edge, edge, |x, y| {
+                    let at = |v: u32| (v as f32 + 0.5) / edge as f32 * 2.0 - 1.0;
+                    Rgb(sample(&photo, cx + at(x) * half, cy + at(y) * half).map(|v| v as u8))
+                })
+            };
+            let picture = cut(PICTURE, half);
+            if sharpness(&picture) < SHARP || !is_person(&cut(HEAD, half * 1.5))? {
                 continue;
             }
             let mut file = Vec::new();

@@ -40,6 +40,12 @@ impl Store {
         };
         db.busy_timeout(Duration::from_secs(5))?;
         db.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
+        // Faces from before animals were left out are searched again.
+        if db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? < 1 {
+            db.execute_batch(
+                "PRAGMA secure_delete = ON; DROP TABLE IF EXISTS faces; PRAGMA user_version = 1;",
+            )?;
+        }
         db.execute_batch(
             "PRAGMA synchronous = NORMAL;
              CREATE TABLE IF NOT EXISTS fingerprints (key BLOB PRIMARY KEY, value BLOB NOT NULL) WITHOUT ROWID;
