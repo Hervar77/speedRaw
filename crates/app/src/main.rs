@@ -70,6 +70,8 @@ enum StartView {
     Heal,
     /// Photo with its information
     PhotoInfo,
+    /// Search by content
+    Search,
     /// Masks found by models
     Subject,
     Sky,

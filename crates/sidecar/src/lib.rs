@@ -36,9 +36,6 @@ pub struct Record {
     pub flag: Flag,
     /// Sorted and without duplicates, see [`Record::set_keywords`].
     pub keywords: Vec<String>,
-    /// Keywords for what is in the photo have been added once. Without this, those the user removed
-    /// would come back.
-    pub recognized: bool,
     /// Snapshots created by the user, oldest first.
     pub snapshots: Vec<Snapshot>,
 }
@@ -217,7 +214,6 @@ fn parse(path: &Path, text: &str) -> Result<Record, Error> {
     let found = xmp::read(text).ok_or_else(|| Error::Invalid(path.to_owned()))?;
     let mut record = with_rating(Record::default(), found.rating.unwrap_or(0));
     record.set_keywords(found.keywords);
-    record.recognized = found.recognized;
     match found.flag.as_deref() {
         Some("pick") => record.flag = Flag::Pick,
         Some("reject") => record.flag = Flag::Reject,
@@ -263,7 +259,6 @@ fn write(path: &Path, record: &Record) -> Result<(), Error> {
         edit,
         snapshots,
         keywords: record.keywords.clone(),
-        recognized: record.recognized,
     };
     let text = xmp::update(old.as_deref().unwrap_or(xmp::EMPTY), &content)
         .ok_or_else(|| Error::Invalid(path.to_owned()))?;
@@ -316,7 +311,6 @@ mod tests {
             rating: 4,
             flag: Flag::Pick,
             keywords: vec!["Horse".into(), "Müller & Sons".into()],
-            recognized: true,
             snapshots: vec![Snapshot {
                 name: "Black <white>".into(),
                 edit: EditState { saturation: -100.0, ..Default::default() },
@@ -401,7 +395,11 @@ mod tests {
     fn adobe_files_are_read_but_never_written() {
         let (_dir, photo, store) = setup();
         let adobe = photo.with_extension("xmp");
-        let text = xmp::update(xmp::EMPTY, &xmp::Content { rating: Some(-1), ..Default::default() }).unwrap();
+        let text = xmp::update(
+            xmp::EMPTY,
+            &xmp::Content { rating: Some(-1), flag: None, edit: None, keywords: Vec::new(), snapshots: None },
+        )
+        .unwrap();
         std::fs::write(&adobe, &text).unwrap();
         assert_eq!(store.load(&photo).unwrap().unwrap().flag, Flag::Reject);
         // A removed rejection must count although the Adobe file still contains it.
@@ -419,7 +417,11 @@ mod tests {
         assert_eq!(std::fs::read_to_string(beside(&photo)).unwrap(), "<broken");
 
         let edit = Some(format!("{{\"process_version\":{}}}", PROCESS_VERSION + 1));
-        let newer = xmp::update(xmp::EMPTY, &xmp::Content { edit, ..Default::default() }).unwrap();
+        let newer = xmp::update(
+            xmp::EMPTY,
+            &xmp::Content { rating: None, flag: None, edit, keywords: Vec::new(), snapshots: None },
+        )
+        .unwrap();
         std::fs::write(beside(&photo), &newer).unwrap();
         assert!(matches!(store.load(&photo), Err(Error::Newer(_))));
         assert!(matches!(store.save(&photo, &record()), Err(Error::Newer(_))));

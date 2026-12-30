@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use rd_core::EditState;
 use rd_sidecar::{Flag, Record};
@@ -18,7 +18,7 @@ pub enum Sort {
     Rating,
 }
 
-/// Photos of a person, in the order they are shown.
+/// Photos in the order they are shown.
 pub type Found = Vec<usize>;
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -33,6 +33,8 @@ pub struct Filter {
     pub keyword: Option<String>,
     /// Photos of a person. It also decides the order.
     pub found: Option<Found>,
+    /// Photos whose content fits the text, the best first. They follow those that contain its words.
+    pub content: Found,
     pub sort: Sort,
     pub descending: bool,
 }
@@ -102,15 +104,26 @@ impl Filter {
                     && self.flag.is_none_or(|f| f == flag)
                     && self.keyword.as_ref().is_none_or(|k| record.is_some_and(|r| r.keywords.contains(k)))
                     && (!self.edited || record.is_some_and(|r| r.edit != EditState::default()))
-                    && words.iter().all(|word| {
-                        folder.search[i].contains(word.as_str())
-                            || record.is_some_and(|r| {
-                                r.keywords.iter().any(|k| k.to_lowercase().contains(word.as_str()))
-                            })
-                    })
             })
             .collect();
+        let named = |i: usize| {
+            words.iter().all(|word| {
+                folder.search[i].contains(word.as_str())
+                    || record(i)
+                        .is_some_and(|r| r.keywords.iter().any(|k| k.to_lowercase().contains(word.as_str())))
+            })
+        };
+        let mut similar = Vec::new();
+        if !words.is_empty() {
+            let (fitting, others): (Vec<usize>, Vec<usize>) = shown.into_iter().partition(|i| named(*i));
+            if !self.content.is_empty() {
+                let others: HashSet<usize> = others.into_iter().collect();
+                similar = self.content.iter().copied().filter(|i| others.contains(i)).collect();
+            }
+            shown = fitting;
+        }
         if self.found.is_some() {
+            shown.append(&mut similar);
             return shown;
         }
         match self.sort {
@@ -123,6 +136,7 @@ impl Filter {
         if self.descending {
             shown.reverse();
         }
+        shown.append(&mut similar);
         shown
     }
 }
@@ -175,6 +189,12 @@ mod tests {
         assert_eq!(text("löwe ZOO"), [2]);
         assert_eq!(text("img_1"), [0]);
         assert_eq!(text("img löwe"), [] as [usize; 0]);
+        // Photos that contain the words come first, then those that only look like it.
+        let both = Filter { text: "löwe".into(), content: vec![1, 2, 0], ..Default::default() };
+        assert_eq!(apply(both.clone()), [2, 1, 0]);
+        assert_eq!(apply(Filter { stars: 5, ..both.clone() }), [1]);
+        assert_eq!(apply(Filter { found: Some(vec![0, 2]), ..both.clone() }), [2, 0]);
+        assert_eq!(apply(Filter { text: String::new(), stars: 3, ..both }), [1, 0]);
         assert_eq!(apply(Filter { keyword: Some("Big Löwe".into()), ..Default::default() }), [2]);
 
         let counts = Counts::new(records.iter());

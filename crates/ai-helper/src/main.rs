@@ -1,4 +1,4 @@
-//! Runs the models for `rd-ai`, and downloads them. Reads
+//! Turns photos and texts into fingerprints for `rd-ai`, and downloads the model for it. Reads
 //! requests from standard input and answers on standard output.
 
 mod download;
@@ -47,6 +47,7 @@ const BATCH: usize = 8;
 #[derive(Default)]
 struct Queue {
     masks: VecDeque<(u64, u64, String, Wanted)>,
+    texts: VecDeque<(u64, Vec<String>)>,
     photos: VecDeque<PathBuf>,
     faces: VecDeque<PathBuf>,
     downloads: VecDeque<Package>,
@@ -68,6 +69,7 @@ impl Shared {
 enum Work {
     Download(Package),
     Mask(u64, u64, String, Wanted),
+    Texts(u64, Vec<String>),
     Photos(Vec<PathBuf>),
     Faces(Vec<PathBuf>),
 }
@@ -93,6 +95,7 @@ fn listen(shared: &Shared) {
                 queue.faces.clear();
             }
             Request::Mask { id, key, picture, wanted } => queue.masks.push_back((id, key, picture, wanted)),
+            Request::Texts { id, texts } => queue.texts.push_back((id, texts)),
         }
         drop(queue);
         shared.changed.notify_all();
@@ -114,6 +117,9 @@ fn next(shared: &Shared) -> Option<Work> {
         }
         if let Some((id, key, picture, wanted)) = queue.masks.pop_front() {
             return Some(Work::Mask(id, key, picture, wanted));
+        }
+        if let Some((id, texts)) = queue.texts.pop_front() {
+            return Some(Work::Texts(id, texts));
         }
         if !queue.photos.is_empty() {
             let count = queue.photos.len().min(BATCH);
@@ -187,9 +193,9 @@ fn loaded<T>(place: &mut Option<T>, load: impl FnOnce() -> anyhow::Result<T>) ->
 fn work(shared: &Shared, args: &Args) -> anyhow::Result<()> {
     let environment = environment()?;
     let cache = Cache::in_user_dir();
-    let (mut photos, mut faces) = (None::<Photos>, None::<Faces>);
+    let (mut photos, mut texts, mut faces) = (None::<Photos>, None::<Texts>, None::<Faces>);
     let mut masks = None::<Masks>;
-    let keywords = Package::Keywords.folder(&args.models);
+    let search = Package::Search.folder(&args.models);
     while let Some(work) = next(shared) {
         match work {
             Work::Download(package) => {
@@ -207,9 +213,14 @@ fn work(shared: &Shared, args: &Args) -> anyhow::Result<()> {
                     Err(e) => emit(&Event::MaskFailed { id, error: format!("{e:#}") }),
                 }
             }
+            Work::Texts(id, wanted) => {
+                let model = loaded(&mut texts, || Texts::load(&environment, &search))?;
+                let found = model.run(&wanted)?;
+                emit(&Event::Texts { id, fingerprints: found.iter().map(to_text).collect() });
+            }
             Work::Photos(paths) => {
                 let model = loaded(&mut photos, || {
-                    let model = Photos::load(&environment, &keywords, !args.cpu)?;
+                    let model = Photos::load(&environment, &search, !args.cpu)?;
                     emit(&Event::Device { name: model.device().into(), gpu: model.is_gpu() });
                     Ok(model)
                 })?;
@@ -244,7 +255,7 @@ fn work(shared: &Shared, args: &Args) -> anyhow::Result<()> {
 
 /// Asks for each keyword in both languages.
 fn keywords(models: &Path, folder: &Path) -> anyhow::Result<()> {
-    let mut model = Texts::load(&environment()?, &Package::Keywords.folder(models))?;
+    let mut model = Texts::load(&environment()?, &Package::Search.folder(models))?;
     let mut answers = Vec::new();
     for question in Words::questions() {
         answers.extend(model.run(&question)?);

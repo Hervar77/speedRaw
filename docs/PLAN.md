@@ -295,7 +295,7 @@ Installer (MSI, DMG, AppImage/Flatpak), Signierung, Monitorprofile auf allen Pla
 ### Etappe 7: KI und Zusammenfügen
 KI-Entrauschen, KI-Masken (Motiv, Himmel, Person, Objekt), KI-Retusche, alles lokal auf der GPU, ersatzweise auf der CPU; HDR und Panorama. Modelle nur mit passender Lizenz.
 
-**Stand 2026-12-29:** Automatische Stichwörter, Personen und Masken sind umgesetzt und unter Linux geprüft. Offen sind Entrauschen, Retusche, HDR und Panorama. Die Installer für Windows und macOS nehmen das KI-Programm auf, sind aber noch nie gebaut worden.
+**Stand 2026-12-29:** Stichwortvorschläge, Suche nach Bildinhalt, Personen und Masken sind umgesetzt und unter Linux geprüft. Offen sind Entrauschen, Retusche, HDR und Panorama. Die Installer für Windows und macOS nehmen das KI-Programm auf, sind aber noch nie gebaut worden.
 
 - **Eigenes Programm** (`ai-helper`): Nur dort stecken ONNX Runtime und Netzwerkcode. Modelle kommen erst auf Klick, mit Prüfsumme. Ergebnisse der GPU werden vor der Nutzung mit der CPU verglichen.
 - **Masken:** Motiv mit BiRefNet lite, Himmel mit skyseg, beide auf der CPU (rund 4 und 0,3 Sekunden). Objekte mit SAM 2.1 small, nach dem ersten Klick unter einer halben Sekunde. Das Modell sieht das ganze Foto aufrecht, unbearbeitet und mit 1536 Pixeln langer Kante. Danach werden die Kanten am Foto ausgerichtet.

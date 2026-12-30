@@ -26,7 +26,7 @@ pub struct Settings {
     pub use_gpu: bool,
     /// Correct the lens of raw photos without being asked.
     pub lens_correction: bool,
-    /// Add keywords for what is in the photos, if the model is there.
+    /// Analyze photos for keywords and search by content, if the model is there.
     pub ai: bool,
     /// Find faces and recognize people. Has to be switched on by the user.
     pub people: bool,

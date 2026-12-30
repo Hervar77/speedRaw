@@ -70,8 +70,11 @@ CREATE TABLE photo_keywords (
 CREATE INDEX photo_keywords_keyword ON photo_keywords(keyword_id);
 ",
     "
--- 1: keywords for what is in the photo have been added once
+-- For keywords that were added automatically, which did not last
 ALTER TABLE photos ADD COLUMN recognized INTEGER NOT NULL DEFAULT 0;
+",
+    "
+ALTER TABLE photos DROP COLUMN recognized;
 ",
 ];
 
@@ -272,8 +275,7 @@ impl Catalog {
         let folders: HashMap<i64, PathBuf> = self.folders()?.into_iter().map(|f| (f.id, f.path)).collect();
         let mut statement = self.db.prepare(&format!(
             "SELECT p.id, p.folder_id, p.name, p.size, p.modified, p.taken, p.make, p.model, p.lens, p.iso,
-                    p.shutter, p.aperture, p.focal, p.rating, p.flag, p.edit, p.sidecar_stamp, p.missing, p.snapshots,
-                    p.recognized
+                    p.shutter, p.aperture, p.focal, p.rating, p.flag, p.edit, p.sidecar_stamp, p.missing, p.snapshots
              FROM photos p WHERE {condition}
              ORDER BY p.taken IS NULL, p.taken, p.folder_id, p.name"
         ))?;
@@ -288,7 +290,6 @@ impl Catalog {
                 flag: flag_from(r.get(14)?),
                 keywords: Vec::new(),
                 snapshots: snapshots_from(r.get(18)?),
-                recognized: r.get(19)?,
             };
             record.set_keywords(keywords.remove(&id).unwrap_or_default());
             Ok(Row {
@@ -371,9 +372,8 @@ impl Catalog {
             let changed = transaction
                 .prepare_cached(
                     "INSERT OR IGNORE INTO photos (folder_id, name, size, modified, hash, taken, make, model,
-                         lens, iso, shutter, aperture, focal, rating, flag, edit, sidecar_stamp, snapshots, recognized)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18,
-                         ?19)",
+                         lens, iso, shutter, aperture, focal, rating, flag, edit, sidecar_stamp, snapshots)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
                 )?
                 .execute(params![
                     folder,
@@ -394,7 +394,6 @@ impl Catalog {
                     edit_text(&new.record.edit),
                     new.stamp,
                     snapshots_text(&new.record.snapshots),
-                    new.record.recognized,
                 ])?;
             if changed == 1 {
                 added += 1;
@@ -456,7 +455,7 @@ impl Catalog {
     }
 
     pub fn record(&self, id: i64) -> Result<Option<Record>> {
-        let sql = "SELECT edit, rating, flag, snapshots, recognized FROM photos WHERE id = ?1";
+        let sql = "SELECT edit, rating, flag, snapshots FROM photos WHERE id = ?1";
         let found = self.db.query_row(sql, [id], |r| {
             Ok(Record {
                 edit: edit_from(r.get(0)?),
@@ -464,7 +463,6 @@ impl Catalog {
                 flag: flag_from(r.get(2)?),
                 keywords: Vec::new(),
                 snapshots: snapshots_from(r.get(3)?),
-                recognized: r.get(4)?,
             })
         });
         let Some(mut record) = found.optional()? else { return Ok(None) };
@@ -610,15 +608,13 @@ impl Catalog {
 }
 
 fn set_record(db: &Transaction, id: i64, record: &Record) -> rusqlite::Result<()> {
-    let sql =
-        "UPDATE photos SET rating = ?2, flag = ?3, edit = ?4, snapshots = ?5, recognized = ?6 WHERE id = ?1";
+    let sql = "UPDATE photos SET rating = ?2, flag = ?3, edit = ?4, snapshots = ?5 WHERE id = ?1";
     db.prepare_cached(sql)?.execute(params![
         id,
         record.rating,
         flag_number(record.flag),
         edit_text(&record.edit),
-        snapshots_text(&record.snapshots),
-        record.recognized
+        snapshots_text(&record.snapshots)
     ])?;
     set_keywords(db, id, &record.keywords)
 }

@@ -230,10 +230,12 @@ impl App {
 
     fn filter_section(&mut self, ui: &mut Ui) {
         let before = self.filter.clone();
+        let hint = match self.ai_on() {
+            true => tr("Name, keyword, picture content"),
+            false => tr("Name, keyword, camera, date"),
+        };
         let filter = &mut self.filter;
-        let field = TextEdit::singleline(&mut filter.text)
-            .hint_text(tr("Name, keyword, camera, date"))
-            .desired_width(f32::INFINITY);
+        let field = TextEdit::singleline(&mut filter.text).hint_text(hint).desired_width(f32::INFINITY);
         let response = ui.add(field).on_hover_text(tr("Ctrl + F"));
         if std::mem::take(&mut self.manage.focus_search) {
             response.request_focus();
@@ -243,6 +245,14 @@ impl App {
             filter.text.clear();
             response.surrender_focus();
         }
+        if self.filter.text != before.text {
+            self.end_content_search();
+        }
+        if response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+            self.search_content();
+        }
+        self.content_search(ui);
+        let filter = &mut self.filter;
 
         ui.add_space(4.0);
         list(ui, |ui| {
@@ -295,6 +305,7 @@ impl App {
         });
         if filter.is_active() && ui.button(tr("Clear filter")).clicked() {
             filter.clear();
+            self.end_content_search();
         }
         if self.filter != before {
             self.filter_changed = true;

@@ -1,9 +1,8 @@
-//! The keywords the program can recognize, and how certain they are.
+//! The keywords the program can suggest, and how certain they are.
 //!
-//! `keywords.txt` is the list, `keywords.bin` contains its fingerprints, so that the
-//! part of the model for texts is not needed. After changing the list run
-//! `raw-developer-ai --models <folder> --keywords crates/ai/src`, with [`crate::files::TEXT_FILES`]
-//! next to the other files of the model.
+//! `keywords.txt` is the list, `keywords.bin` contains its fingerprints, so that suggestions work
+//! without the part of the model for texts. After changing the list run
+//! `raw-developer-ai --models <folder> --keywords crates/ai/src`.
 
 use crate::{Fingerprint, LENGTH};
 
@@ -15,12 +14,11 @@ const SCALE: f32 = 112.846;
 const BIAS: f32 = -16.772_243;
 /// The model is careful, even an obvious airplane may only get a few percent.
 const LEAST: f32 = 0.04;
-/// Compared to the best keyword. Whatever is weaker often only resembles it: nobody checks the
-/// keywords, so rather one too few.
-const SHARE: f32 = 0.45;
+/// Compared to the best keyword. Whatever is much weaker only resembles it.
+const SHARE: f32 = 0.25;
 
 /// How certain it is that photo and text belong together, 0 to 1.
-fn probability(similarity: f32) -> f32 {
+pub fn probability(similarity: f32) -> f32 {
     1.0 / (1.0 + (-(similarity * SCALE + BIAS)).exp())
 }
 
@@ -29,7 +27,7 @@ struct Word {
     german: &'static str,
     /// Places of the keywords this one implies.
     implies: Vec<usize>,
-    /// Only one keyword of a group counts.
+    /// Only one keyword of a group is suggested.
     group: Option<&'static str>,
     /// In English and German. Rare things are known better in English, some others in German, so
     /// the better one counts.
@@ -114,7 +112,7 @@ impl Words {
     }
 
     /// Suitable keywords and how certain they are, the best first.
-    pub fn recognize(&self, photo: &Fingerprint) -> Vec<(usize, f32)> {
+    pub fn suggest(&self, photo: &Fingerprint) -> Vec<(usize, f32)> {
         let direct = |word: &Word| {
             let similar = word.fingerprints.each_ref().map(|f| photo.similarity(f));
             probability(similar[0].max(similar[1]))

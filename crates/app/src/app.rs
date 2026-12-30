@@ -223,7 +223,7 @@ pub struct App {
 
     /// One entry per photo of the folder.
     pub records: Vec<Saved>,
-    pub saver: Saver,
+    saver: Saver,
     /// Unsaved change to the selected photo.
     pub unsaved: Option<Instant>,
     pub histories: HashMap<PathBuf, History>,
@@ -580,6 +580,7 @@ impl App {
                 self.place = None;
                 if !same {
                     self.filter.clear();
+                    self.end_content_search();
                 }
                 self.refresh_shown();
                 if same && catalog && kept.is_some() && open.is_none() {
@@ -605,6 +606,10 @@ impl App {
                         | StartView::Stacked
                         | StartView::Slider,
                     ) => self.show_photo(),
+                    Some(StartView::Search) => {
+                        self.filter.text = "Reiterin mit roter Jacke".into();
+                        self.search_content();
+                    }
                     Some(view @ (StartView::Subject | StartView::Sky | StartView::Object)) => {
                         self.show_photo();
                         self.tab = Tab::Masks;
@@ -1215,7 +1220,11 @@ impl App {
                 }
                 if let Some((done, total)) = self.ai.progress() {
                     let text = tr!("Analyzing {done} of {total}", done, total);
-                    if ui.button(text).on_hover_text(tr("Keywords and people, see settings")).clicked() {
+                    if ui
+                        .button(text)
+                        .on_hover_text(tr("Keywords and search by content, see settings"))
+                        .clicked()
+                    {
                         self.settings_open = true;
                     }
                 }
@@ -2127,9 +2136,10 @@ mod tests {
         assert_eq!(known(harness.state()), [(4, Flag::Pick), (0, Flag::Pick)]);
     }
 
-    /// Keywords for what is in a photo are added once, and the normal search finds them.
+    /// Without the model there is no trace of it. With it, keywords are suggested for each photo and
+    /// photos are found by what is in them.
     #[test]
-    fn keywords_are_added_once() {
+    fn keywords_are_suggested_and_content_is_found() {
         use egui_kittest::kittest::Queryable;
         let dir = tempfile::tempdir().unwrap();
         for name in ["a.jpg", "b.jpg", "c.jpg"] {
@@ -2138,42 +2148,62 @@ mod tests {
         let mut harness = start(dir.path());
         press(&mut harness, Key::G);
         steps(&mut harness, 20);
+        assert!(harness.query_by_label("Suggestions").is_none());
+
+        // An owl, an airplane and one photo that has not been analyzed yet.
+        let print = |place: usize| {
+            let mut values = [0.0; rd_ai::LENGTH];
+            values[place] = 1.0;
+            rd_ai::Fingerprint::new(&values).unwrap()
+        };
+        let photos = vec![Some((print(0), &["owl", "bird"][..])), Some((print(1), &["airplane"][..])), None];
+        harness.state_mut().ai.pretend(photos);
+        steps(&mut harness, 2);
+        assert!(harness.query_by_label("+ owl").is_some() && harness.query_by_label("+ airplane").is_none());
+        harness.state_mut().marked = [0, 1, 2].into();
+        steps(&mut harness, 2);
+        harness.get_by_label("+ owl  1").click_accesskit();
+        steps(&mut harness, 2);
         let keywords = |app: &App, i: usize| match &app.records[i] {
             Saved::Known(record) => record.keywords.clone(),
             _ => Vec::new(),
         };
-        harness.state_mut().change_and_save(1, &|r| r.add_keyword("Holiday"));
-
-        // An owl, an airplane and one photo nothing is known about.
-        let photos: Vec<Option<&[&str]>> = vec![Some(&["owl", "bird"]), Some(&["airplane"]), None];
-        harness.state_mut().ai.pretend(photos.clone());
-        harness.state_mut().settings.ai = false;
-        steps(&mut harness, 3);
-        assert!(keywords(harness.state(), 0).is_empty(), "switched off");
-        harness.state_mut().settings.ai = true;
-        steps(&mut harness, 3);
-        assert_eq!(keywords(harness.state(), 0), ["bird", "owl"]);
-        assert_eq!(keywords(harness.state(), 1), ["airplane", "Holiday"]);
+        assert_eq!(keywords(harness.state(), 0), ["owl"]);
+        assert!(keywords(harness.state(), 1).is_empty() && harness.query_by_label("+ owl  1").is_none());
+        harness.get_by_label("Add all 2 suggestions").click_accesskit();
+        steps(&mut harness, 2);
+        assert!(keywords(harness.state(), 0).contains(&"bird".to_owned()));
+        assert!(keywords(harness.state(), 1).contains(&"airplane".to_owned()));
         assert!(keywords(harness.state(), 2).is_empty());
 
+        // The answer to an older search does not count any more.
+        let text = |place| vec![rd_ai::to_text(&print(place))];
+        let mut new = Vec::new();
+        harness.state_mut().filter.text = "plane".into();
+        harness.state_mut().ai.pretend_search(7);
+        for (id, place) in [(6, 0), (7, 1)] {
+            let event = rd_ai::Event::Texts { id, fingerprints: text(place) };
+            harness.state_mut().ai_event(event, &mut new);
+        }
+        steps(&mut harness, 2);
+        assert_eq!(harness.state().shown, [1]);
+
+        // The same field finds keywords and names. Those come first.
         harness.state_mut().filter.text = "owl".into();
         harness.state_mut().filter_changed = true;
         steps(&mut harness, 2);
-        assert_eq!(harness.state().shown, [0]);
+        assert_eq!(harness.state().shown, [0, 1]);
+
+        // A text that fits none of the photos finds none, instead of the least bad ones.
+        harness.state_mut().filter.text = "submarine".into();
+        harness.state_mut().ai.pretend_search(8);
+        harness.state_mut().ai_event(rd_ai::Event::Texts { id: 8, fingerprints: text(2) }, &mut new);
+        steps(&mut harness, 2);
+        assert!(harness.state().shown.is_empty());
+        assert!(harness.query_by_label("No picture looks like that").is_some());
         harness.get_by_label("Clear filter").click_accesskit();
         steps(&mut harness, 2);
-
-        // Whatever the user removes stays away, also after reading the files again.
-        harness.state_mut().change_and_save(0, &|r| r.remove_keyword("bird"));
-        wait(&mut harness, "saved", |a| a.saver.waiting() == 0);
-        let store = Store::new(None);
-        let saved = store.load(&dir.path().join("a.jpg")).unwrap().unwrap();
-        assert!(saved.recognized && saved.keywords == ["owl"]);
-        assert!(!dir.path().join("c.jpg.xmp").exists());
-        harness.state_mut().records[0] = Saved::Known(Box::new(saved));
-        harness.state_mut().ai.pretend(photos);
-        steps(&mut harness, 3);
-        assert_eq!(keywords(harness.state(), 0), ["owl"]);
+        assert_eq!(harness.state().shown.len(), 3);
     }
 
     /// Faces that belong together are offered for naming, and the name becomes a suggestion.

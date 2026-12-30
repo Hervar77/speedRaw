@@ -100,14 +100,15 @@ PNG can *cut out the subject*: only what the first mask with a subject or object
 
 DNG keeps the original raw data without loss, so it is only available for raw photos. Your edits do not change the picture data. They are stored next to it as an `.xmp` file, which only this program understands.
 
-## Automatic keywords
+## Keywords and search by content
 
-The program can recognize what is in your photos and add keywords for it, such as *horse*, *beach* or *wedding*. You then find the photos with the normal search and in the list of keywords. In the settings under *Keywords* click *Download model*. It is fetched once from huggingface.co (373 MB), runs on your computer and works offline afterwards. Without it nothing changes.
+Both work with a model that runs on your computer. In the settings under *Keywords and search by content* click *Download model*. It is fetched once from huggingface.co (972 MB) and works offline afterwards. Without it nothing changes, and *Remove model* deletes it again.
 
-- **What happens:** the photos that are open are analyzed in the background, on the graphics card if possible. The progress is shown at the top right. To give keywords to the whole catalog, choose *All photos*.
-- **Where they are:** with the photos in the `.xmp` files, just like your own keywords, in the language of the program. Other programs can read them too.
-- **Correcting:** the model makes mistakes, and it cannot tell individual animals apart. Click a wrong keyword at the photo to remove it, also for several selected photos at once. Each photo gets keywords only once, so whatever you remove does not come back.
-- **Switching off:** clear *Add keywords automatically* in the settings, or remove the model. Keywords that are already there stay.
+The program then analyzes the photos that are open in the background, on the graphics card if possible. The progress is shown at the top right. Results are kept, so each photo is analyzed only once.
+
+- **Suggestions** are below the keywords of the selected photos, the most certain first. The number says how many of the selected photos a keyword fits. A click adds it to exactly those, *Add all suggestions* adds everything. To give keywords to a whole folder, press Ctrl + A first.
+- **Search by content:** the normal search field does both. While you type, it finds names, keywords and capture data. Press Enter to also find photos that show what you typed. You can describe it in your own words, for example *rider in a red jacket*. Photos that contain the words come first, then the pictures that fit best. Only the photos that are open are searched, so choose *All photos* for the whole catalog. Other filters apply as well.
+- The model makes mistakes, and it cannot tell individual animals apart. Nothing is added without your click.
 
 ## People
 
