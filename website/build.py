@@ -45,7 +45,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 TARGET = ROOT / "target" / "website"
 PATHS = {
-    "en": {"home": "/", "manual": "/manual/", "changes": "/changelog/", "imprint": "/legal-notice/", "privacy": "/privacy/"},
+    "en": {"home": "/en/", "manual": "/en/manual/", "changes": "/en/changelog/", "imprint": "/en/legal-notice/", "privacy": "/en/privacy/"},
     "de": {"home": "/de/", "manual": "/de/handbuch/", "changes": "/de/aenderungen/", "imprint": "/de/impressum/", "privacy": "/de/datenschutz/"},
 }
 MANUALS = {"en": "MANUAL.md", "de": "MANUAL.de.md"}
@@ -178,8 +178,9 @@ def build(publish):
 
         def page(kind, title, body):
             both = {code: PATHS[code][kind] for code in PATHS}
+            others = both | ({"x-default": "/"} if kind == "home" else {})
             alternates = "\n".join(
-                f'<link rel="alternate" hreflang="{code}" href="https://speedraw.org{path}">' for code, path in both.items()
+                f'<link rel="alternate" hreflang="{code}" href="https://speedraw.org{path}">' for code, path in others.items()
             )
             values = common | {"title": title, "body": body, "path": both[lang], "other_path": both[other], "alternates": alternates}
             return fill(template, values)
@@ -241,8 +242,14 @@ def build(publish):
             write(paths[kind], page(kind, f"{title} · speedRaw", f'<div class="page"><article>{text}</article></div>'))
 
         if lang == "en":
-            text = f'<h1>{t["missing_title"]}</h1><p>{t["missing"]}</p><p><a href="/">{t["back"]}</a></p>'
+            text = f'<h1>{t["missing_title"]}</h1><p>{t["missing"]}</p><p><a href="{paths["home"]}">{t["back"]}</a></p>'
             write("404.html", page("home", t["missing_title"], f'<div class="page">{text}</div>'))
+
+    # The start without a language.
+    if publish:
+        shutil.copyfile(HERE / "start.php", TARGET / "index.php")
+    else:
+        write("index.html", '<!doctype html><meta http-equiv="refresh" content="0; url=/de/"><a href="/de/">speedRaw</a>\n')
 
     # Until the release nobody should find a half-finished page through a search engine.
     if publish:

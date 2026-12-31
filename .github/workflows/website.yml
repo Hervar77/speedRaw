@@ -29,21 +29,28 @@ jobs:
           status() { curl -s -o page.html -w '%{http_code}' -A "$2" "http://127.0.0.1:8421$1"; }
           expect() { got=$(status "$1" "$2"); echo "$got $1 ($2)"; [ "$got" = "$3" ]; }
           browser="Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
-          for page in / /de/ /manual/ /de/handbuch/ /changelog/ /de/aenderungen/ /de/impressum/ /assets/style.css /sitemap.xml; do
+          for page in /en/ /de/ /en/manual/ /de/handbuch/ /en/changelog/ /de/aenderungen/ /de/impressum/ /assets/style.css /sitemap.xml; do
             expect "$page" "$browser" 200
           done
-          for page in /changelog/ /de/aenderungen/; do
+          for page in /en/changelog/ /de/aenderungen/; do
             expect "$page" "$browser" 200
             grep -q '</html>' page.html && ! grep -q '<?' page.html
             [ "$(grep -o '<li>' page.html | wc -l)" = "$(grep -c '^- ' CHANGELOG.md)" ]
           done
-          expect / "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" 200
-          expect / "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)" 200
+          expect /en/ "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" 200
+          expect /en/ "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)" 200
           expect / "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)" 403
           expect /de/ "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)" 403
           expect /robots.txt "CCBot/2.0" 200
           expect /lib/changelog.php "$browser" 403
           expect /lib/changelog.en.md "$browser" 403
+          leads() { got=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Host: $1" -H "Accept-Language: $2" "http://127.0.0.1:8421$3"); echo "$got ($1 $2 $3)"; [ "$got" = "$4" ]; }
+          leads 127.0.0.1 "de-DE,de;q=0.9,en;q=0.8" / "302 http://127.0.0.1/de/"
+          leads 127.0.0.1 "en-US,en;q=0.9,de;q=0.8" / "302 http://127.0.0.1/en/"
+          leads 127.0.0.1 "fr" / "302 http://127.0.0.1/en/"
+          # Whoever has chosen a language keeps it.
+          leads 127.0.0.1 "de" /en/ "200 "
+          leads www.speedraw.org "de" /de/handbuch/ "301 https://speedraw.org/de/handbuch/"
           expect /nothing "$browser" 404
           grep -q speedRaw page.html
           curl -sI http://127.0.0.1:8421/ | grep -i content-security-policy

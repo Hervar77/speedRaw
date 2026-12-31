@@ -4,6 +4,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/lib/changelog.php';
+require __DIR__ . '/lib/language.php';
 
 function check(bool $right, string $what): void
 {
@@ -11,6 +12,13 @@ function check(bool $right, string $what): void
         fwrite(STDERR, "wrong: $what\n");
         exit(1);
     }
+}
+
+foreach ([
+    '' => 'en', 'de' => 'de', 'de-DE,de;q=0.9,en;q=0.8' => 'de', 'en-US,en;q=0.9,de;q=0.8' => 'en', 'fr' => 'en',
+    'fr, en;q=0.5, de;q=0.8' => 'de', 'DE-at' => 'de', 'de;q=0, en' => 'en', '*' => 'en', ';;q=x,,' => 'en', 'nds, de;q=0.7' => 'de',
+] as $wanted => $language) {
+    check(preferred_language((string) $wanted) === $language, "language for '$wanted'");
 }
 
 $html = changelog_html("# Title\n\nNote\n\n## 0.2.0 <b>\n\n### New\n\n- **Bold:** *name* `a*b` & <script>\n- [Link](https://x.y)\n\n## 0.1.0\n\n- Last\n");

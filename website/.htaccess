@@ -3,7 +3,8 @@ AddDefaultCharset utf-8
 AddType image/webp .webp
 AddType font/woff2 .woff2
 Options -Indexes
-DirectoryIndex index.html index.php
+# In this order, in case there is still an old index.html.
+DirectoryIndex index.php index.html
 ErrorDocument 404 /404.html
 
 <IfModule mod_headers.c>
@@ -20,4 +21,8 @@ ErrorDocument 404 /404.html
   RewriteEngine On
   RewriteCond %{HTTP_USER_AGENT} "(@BOTS@)" [NC]
   RewriteRule !^robots\.txt$ - [F]
+
+  # One address for everything.
+  RewriteCond %{HTTP_HOST} ^www\.speedraw\.org$ [NC]
+  RewriteRule ^(.*)$ https://speedraw.org/$1 [R=301,L]
 </IfModule>
