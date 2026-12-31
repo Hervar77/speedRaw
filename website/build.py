@@ -16,8 +16,9 @@ import shutil
 import sys
 from pathlib import Path
 
-# Version that can be downloaded, such as "0.2.5". None: the first one is still being prepared.
-VERSION = None
+# There is something to download. The links always lead to the latest version, so the website does
+# not have to be uploaded again for a new one.
+RELEASED = False
 SOURCE = "https://github.com/Hervar77/speedRaw"
 # The project on GitHub can be seen by everybody.
 PUBLIC = False
@@ -127,7 +128,9 @@ def build(publish):
         links.append((paths["home"] + "#download", t["download"]))
         # Others would only see an error there as long as the project is private.
         github = PUBLIC or not publish
+        changes = f"{SOURCE}/blob/main/CHANGELOG.md"
         if github:
+            links.append((changes, t["changes"]))
             links.append((SOURCE, "GitHub"))
         common = t | {
             "lang": lang,
@@ -147,8 +150,8 @@ def build(publish):
             values = common | {"title": title, "body": body, "path": both[lang], "other_path": both[other], "alternates": alternates}
             return fill(template, values)
 
-        button = f'<a class="button" href="{releases}">{t["download"]} {VERSION}</a>' if VERSION else ""
-        soon = "" if VERSION else f'<a class="button" href="#download">{t["download_soon"]}</a>'
+        button = f'<a class="button" href="{releases}">{t["download"]}</a>' if RELEASED else ""
+        soon = "" if RELEASED else f'<a class="button" href="#download">{t["download_soon"]}</a>'
         looks = "\n      ".join(
             f'<button type="button" value="{i}" aria-pressed="{"true" if i == 0 else "false"}">{esc(name)}</button>'
             for i, name in enumerate(texts["looks"])
@@ -158,8 +161,9 @@ def build(publish):
         )
         body = fill(home, common | {
             "download_button": button or soon,
+            "changes_link": f'<p><a href="{changes}">{t["changes_link"]}</a></p>' if github else "",
             "github_button": f'<a class="button quiet" href="{SOURCE}">GitHub</a>' if github else "",
-            "download_text": t["download_text"] if VERSION else t["download_text_soon"],
+            "download_text": t["download_text"] if RELEASED else t["download_text_soon"],
             "histogram_before": ",".join(map(str, histogram["before"])),
             "histogram_after": ",".join(map(str, histogram["after"])),
             "fact_items": "\n  ".join(f"<p><strong>{esc(a)}</strong>{esc(b)}</p>" for a, b in texts["fact_list"]),
