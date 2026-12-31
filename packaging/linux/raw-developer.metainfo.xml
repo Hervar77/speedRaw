@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.hervar77.RawDeveloper</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>RawDeveloper</name>
+  <summary>Organize and develop raw photos</summary>
+  <summary xml:lang="de">RAW-Fotos verwalten und entwickeln</summary>
+  <developer id="io.github.hervar77">
+    <name>Tobias Frie</name>
+  </developer>
+  <description>
+    <p>Non-destructive raw photo editor with library, masks, healing, HDR and panoramas. Photos are never changed, edits are stored next to them.</p>
+    <p xml:lang="de">RAW-Entwickler mit Bibliothek, Masken, Reparatur, HDR und Panoramen. Fotos werden nie verändert, Bearbeitungen liegen daneben.</p>
+    <p>Everything is computed on your own computer. Features with artificial intelligence are optional.</p>
+    <p xml:lang="de">Alles wird auf deinem Rechner berechnet. Funktionen mit künstlicher Intelligenz sind freiwillig.</p>
+  </description>
+  <launchable type="desktop-id">raw-developer.desktop</launchable>
+  <url type="homepage">https://github.com/Hervar77/raw-developer</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

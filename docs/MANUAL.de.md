@@ -195,6 +195,8 @@ Das Programm merkt sich außerdem sein Fenster (Größe, Position, maximiert ode
 | Einstellungen, Presets | Linux `~/.config/raw-developer`, macOS und Windows wie oben |
 | Vorschaubilder | Cache-Ordner des Systems, jederzeit löschbar |
 
+Das Flatpak hat eigene Ordner: `~/.var/app/io.github.hervar77.RawDeveloper` mit `data`, `config` und `cache`.
+
 Ist ein Ordner schreibgeschützt, bleiben Bearbeitungen im Datenordner des Programms und wandern neben das Foto, sobald das geht. Sichere die `.xmp`-Dateien zusammen mit deinen Fotos.
 
 ## Wenn etwas nicht klappt

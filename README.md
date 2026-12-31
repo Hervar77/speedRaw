@@ -55,6 +55,8 @@ AI assistants are something else, and only connected if you set them up yourself
 
 How to use it: [manual](docs/MANUAL.md), [Handbuch auf Deutsch](docs/MANUAL.de.md).
 
+For Linux there are packages for Debian and Ubuntu, Fedora and openSUSE, and Arch, a Flatpak, an AppImage and a `.tar.gz`. They need Ubuntu 24.04, Debian 13 or anything newer, only the Flatpak also runs on older systems.
+
 The Linux version is tested. Windows and macOS are supported in the code, but have not been tried yet. Macs need an Apple chip (M1 or newer), Intel processors are not supported.
 
 ## Building

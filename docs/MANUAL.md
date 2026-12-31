@@ -195,6 +195,8 @@ The program also remembers its window (size, position, maximized or not, monitor
 | Settings, presets | Linux `~/.config/raw-developer`, macOS and Windows as above |
 | Thumbnails | cache folder of the system, can be deleted at any time |
 
+The Flatpak has folders of its own: `~/.var/app/io.github.hervar77.RawDeveloper` with `data`, `config` and `cache`.
+
 If a folder is read-only, edits are kept in the program's data folder and move next to the photo once that is possible. Back up the `.xmp` files together with your photos.
 
 ## If something goes wrong

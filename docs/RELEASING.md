@@ -4,13 +4,22 @@ Pushing a tag such as `v0.1.0` builds all installers on GitHub (`.github/workflo
 
 | System | Command | Result in `dist/` |
 |---|---|---|
-| Linux | `packaging/linux/build.sh` | `.tar.gz`, and `.AppImage` if `appimagetool` is installed |
+| Linux | `packaging/linux/build.sh` | `.tar.gz`, also `.deb`, `.rpm` and `.pkg.tar.zst` (Arch) with [nfpm](https://nfpm.goreleaser.com), `.AppImage` with `appimagetool`, `.flatpak` with `flatpak` |
 | macOS (Apple chips) | `packaging/macos/build.sh` | `.dmg` |
 | Windows | `packaging\windows\build.ps1` | `.msi`, needs the WiX Toolset 3 |
 
 By hand (*Actions > Release > Run workflow*) it also builds for a single system. Windows and above all macOS use up many of the free minutes of a private repository.
 
-The Linux build has been tested. The scripts for macOS and Windows have been written but not run yet.
+### Linux
+
+- The oldest supported system is **Ubuntu 24.04**. Packages for others have to be built there, as on GitHub: programs run on newer systems than the one they were built on, not on older ones. The ready-made ONNX Runtime needs at least this version as well. `packaging/linux/check.py` stops the build on GitHub if anything newer is needed. Older systems can use the Flatpak, which brings its own base.
+- `packaging/linux/test.sh` installs a package and starts all programs. GitHub runs it on Ubuntu, Debian, Fedora, openSUSE and Arch.
+- The dependencies are in `packaging/linux/nfpm.yaml`. Most libraries are only opened when needed, so no tool finds them by itself.
+- The Flatpak may read and write all of your files, because edits are stored next to the photos. It keeps its catalog and settings in `~/.var/app/io.github.hervar77.RawDeveloper`, apart from those of the other packages. Raise `runtime` in `flatpak.sh` once a year.
+
+### Other systems
+
+The scripts for macOS and Windows have been written but not run yet.
 
 ### The program for AI features
 

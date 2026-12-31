@@ -177,7 +177,8 @@ fn run_with(args: Args, renderer: eframe::Renderer, guard: Rc<RefCell<Option<Gua
         renderer,
         viewport: egui::ViewportBuilder::default()
             .with_title(TITLE)
-            .with_app_id(settings::FOLDER)
+            // Desktops find the icon by this name, inside of a Flatpak it is a longer one.
+            .with_app_id(std::env::var("FLATPAK_ID").unwrap_or_else(|_| settings::FOLDER.to_owned()))
             .with_icon(icon())
             .with_decorations(!chrome::is_needed())
             .with_transparent(chrome::is_needed())

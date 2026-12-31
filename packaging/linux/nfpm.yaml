@@ -1,0 +1,93 @@
+# Packages for Debian/Ubuntu, Fedora/openSUSE and Arch. Used by build.sh, which sets the variables.
+name: raw-developer
+arch: ${NFPM_ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: semver
+release: "1"
+section: graphics
+priority: optional
+maintainer: Tobias Frie <Hervar77@users.noreply.github.com>
+license: GPL-3.0-or-later
+homepage: https://github.com/Hervar77/raw-developer
+description: |
+  Organize and develop raw photos
+  Non-destructive raw photo editor with library, masks, healing, HDR and
+  panoramas. Everything is computed on your own computer.
+
+contents:
+  # The programs find each other and the library for graphics cards in their own folder.
+  - src: ${STAGE}/bin/
+    dst: /usr/lib/raw-developer/
+    type: tree
+  - src: /usr/lib/raw-developer/raw-developer
+    dst: /usr/bin/raw-developer
+    type: symlink
+  - src: /usr/lib/raw-developer/raw-developer-cli
+    dst: /usr/bin/raw-developer-cli
+    type: symlink
+  - src: /usr/lib/raw-developer/raw-developer-mcp
+    dst: /usr/bin/raw-developer-mcp
+    type: symlink
+  - src: ${STAGE}/share/
+    dst: /usr/share/
+    type: tree
+  - src: LICENSE
+    dst: /usr/share/doc/raw-developer/copyright
+    packager: deb
+
+# Most of these are only opened when they are needed, so no tool would find them by itself.
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.39)
+      - libstdc++6 (>= 13)
+      - libgcc-s1
+      - libvulkan1
+      - libegl1
+      - libgl1
+      - libwayland-client0
+      - libwayland-egl1
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+      - libx11-6
+      - libx11-xcb1
+      - libxcursor1
+      - libxi6
+      - libxrender1
+    recommends:
+      - mesa-vulkan-drivers
+      - xdg-desktop-portal
+  # Names of files, because Fedora and openSUSE call the packages differently.
+  rpm:
+    depends:
+      - libc.so.6(GLIBC_2.39)(64bit)
+      - libstdc++.so.6()(64bit)
+      - libgcc_s.so.1()(64bit)
+      - libvulkan.so.1()(64bit)
+      - libEGL.so.1()(64bit)
+      - libGL.so.1()(64bit)
+      - libwayland-client.so.0()(64bit)
+      - libwayland-egl.so.1()(64bit)
+      - libxkbcommon.so.0()(64bit)
+      - libxkbcommon-x11.so.0()(64bit)
+      - libX11.so.6()(64bit)
+      - libX11-xcb.so.1()(64bit)
+      - libXcursor.so.1()(64bit)
+      - libXi.so.6()(64bit)
+      - libXrender.so.1()(64bit)
+    recommends:
+      - xdg-desktop-portal
+  archlinux:
+    depends:
+      - glibc
+      - gcc-libs
+      - vulkan-icd-loader
+      - libglvnd
+      - wayland
+      - libxkbcommon
+      - libxkbcommon-x11
+      - libx11
+      - libxcursor
+      - libxi
+      - libxrender
