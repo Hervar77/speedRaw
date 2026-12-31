@@ -9,9 +9,8 @@
 set -eu
 cd "$(dirname "$0")/../.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-name="speedraw-$version-macos-arm64"
 # Without the version, so that links to the latest release always fit (see website/build.py).
-file="dist/speedraw-macos-arm64.dmg"
+image="dist/speedraw-macos-arm64.dmg"
 target=aarch64-apple-darwin
 # Also stops in a terminal or with a Rust that only runs through Rosetta.
 if [ "$(uname -m)" != arm64 ] || ! rustc -vV | grep -q "^host: $target\$"; then
@@ -24,7 +23,8 @@ fi
 separator=$(printf '\037')
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/home${separator}--remap-path-prefix=$PWD=/src"
 cargo build --profile dist --locked -p rd-app -p rd-mcp
-cargo build --profile dist --locked -p rd-ai-helper
+# ONNX Runtime was built for this version.
+MACOSX_DEPLOYMENT_TARGET=13.4 cargo build --profile dist --locked -p rd-ai-helper
 ai="libwebgpu_dawn.dylib speedraw-ai"
 
 stage="target/package/macos"
@@ -81,11 +81,11 @@ echo | "$app/Contents/MacOS/speedraw-ai" --models target/package --cpu
 
 ln -s /Applications "$stage/Applications"
 mkdir -p dist
-rm -f "$file"
-hdiutil create -volname "speedRaw" -srcfolder "$stage" -format UDZO "$file"
+rm -f "$image"
+hdiutil create -volname "speedRaw" -srcfolder "$stage" -format UDZO "$image"
 if [ -n "${SIGN_IDENTITY:-}" ] && [ -n "${NOTARY_PROFILE:-}" ]; then
-    codesign --timestamp --sign "$SIGN_IDENTITY" "$file"
-    xcrun notarytool submit "$file" --keychain-profile "$NOTARY_PROFILE" --wait
-    xcrun stapler staple "$file"
+    codesign --timestamp --sign "$SIGN_IDENTITY" "$image"
+    xcrun notarytool submit "$image" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple "$image"
 fi
-echo "$file"
+echo "$image"
