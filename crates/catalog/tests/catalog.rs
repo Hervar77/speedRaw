@@ -325,3 +325,29 @@ fn catalog_survives_reopening_and_refuses_newer_versions() {
     rusqlite::Connection::open(&path).unwrap().pragma_update(None, "user_version", 999).unwrap();
     assert!(matches!(Catalog::open(&path), Err(rd_catalog::Error::Newer)));
 }
+
+/// Names that are special for a shell or for SQL go through import, saving and syncing unchanged.
+#[test]
+fn unusual_names_work() {
+    let mut names = vec!["it's; DROP TABLE photos --.dng", "100 %_[x] & $HOME.dng", "Zoë 日本 📷.dng"];
+    if cfg!(not(windows)) {
+        names.extend(["a <1> | b.dng", "\"what?\" *.dng", "back\\slash.dng"]);
+    }
+    let mut s = Setup::new();
+    for (i, name) in names.iter().enumerate() {
+        s.photo(&format!("it's & 100 %/{name}"), 0.1 + i as f32 / 10.0);
+    }
+    assert_eq!(s.add("it's & 100 %").failed.len(), 0);
+    let wanted = record(0.5, 4, &["it's <b> & \"c\""]);
+    for name in &names {
+        s.save(&s.dir.path().join("it's & 100 %").join(name), &wanted);
+    }
+    s.sync();
+    let rows = s.all();
+    assert_eq!(rows.len(), names.len());
+    for row in rows {
+        assert!(names.contains(&row.photo.name.as_str()), "{}", row.photo.name);
+        assert!(!row.missing, "{}", row.photo.name);
+        assert_eq!(s.catalog.record(row.id).unwrap().as_ref(), Some(&wanted), "{}", row.photo.name);
+    }
+}

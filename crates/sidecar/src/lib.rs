@@ -321,8 +321,7 @@ mod tests {
 
     fn setup() -> (tempfile::TempDir, PathBuf, Store) {
         let dir = tempfile::tempdir().unwrap();
-        // Windows does not allow all of them.
-        let photo = dir.path().join(if cfg!(windows) { "IMG & Co '1'.CR3" } else { "IMG & Co <1>.CR3" });
+        let photo = dir.path().join("IMG & Co (1).CR3");
         std::fs::write(&photo, b"raw").unwrap();
         let store = Store::new(Some(dir.path().join("fallback")));
         (dir, photo, store)
@@ -343,6 +342,49 @@ mod tests {
         assert_eq!(std::fs::read(&photo).unwrap(), b"raw");
         let files = std::fs::read_dir(photo.parent().unwrap()).unwrap().count();
         assert_eq!(files, 2, "only photo and sidecar");
+    }
+
+    /// Special for a shell, for XML or for a database, but allowed everywhere.
+    #[test]
+    fn unusual_names_work() {
+        let (dir, _, store) = setup();
+        for name in [
+            "a & b; c.cr3",
+            "$HOME `x` %PATH% !1.cr3",
+            "it's 100 % #1 [x]{y}.cr3",
+            "-rf ~.cr3",
+            "Zoë 日本 📷.cr3",
+            "two.dots.cr3",
+        ] {
+            let photo = dir.path().join(name);
+            std::fs::write(&photo, b"raw").unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(store.save(&photo, &record()).unwrap(), Place::Beside, "{name}");
+            assert!(dir.path().join(format!("{name}.xmp")).is_file(), "{name}");
+            assert_eq!(store.load(&photo).unwrap(), Some(record()), "{name}");
+        }
+    }
+
+    /// Linux and macOS allow these characters, Windows does not.
+    #[test]
+    fn names_that_windows_forbids() {
+        let (dir, _, _) = setup();
+        let store = Store::new(None);
+        for name in ["IMG <1>.cr3", "a > b.cr3", "a | b.cr3", "what?.cr3", "all*.cr3", "\"quoted\".cr3"] {
+            let photo = dir.path().join(name);
+            let written = std::fs::write(&photo, b"raw");
+            let saved = store.save(&photo, &record());
+            if cfg!(windows) {
+                assert!(written.is_err(), "{name}");
+                assert!(matches!(saved, Err(Error::Io { .. })), "{name}: {saved:?}");
+                assert_eq!(store.load(&photo).unwrap(), None, "{name}");
+            } else {
+                written.unwrap_or_else(|e| panic!("{name}: {e}"));
+                assert_eq!(saved.unwrap(), Place::Beside, "{name}");
+                assert_eq!(store.load(&photo).unwrap(), Some(record()), "{name}");
+            }
+        }
+        let left = std::fs::read_dir(dir.path()).unwrap().count();
+        assert_eq!(left, if cfg!(windows) { 1 } else { 13 }, "no leftovers");
     }
 
     #[test]
