@@ -314,6 +314,11 @@ impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, args: Args, guard: Option<Guard>) -> Self {
         let ctx = cc.egui_ctx.clone();
         theme::apply(&ctx);
+        // egui only does this after the window has appeared. With a light desktop, Windows then
+        // leaves the title bar light until the window loses the focus.
+        if let Some(window) = cc.winit_window() {
+            window.set_theme(Some(winit::window::Theme::Dark));
+        }
         let settings = Settings::load(settings::folder().as_deref());
         for file in rd_i18n::load(settings::folder().map(|f| f.join("languages")).as_deref()) {
             eprintln!("{file}");
