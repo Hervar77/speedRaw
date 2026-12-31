@@ -41,36 +41,18 @@
 
 ## Develop
 
-Your originals are never changed. Every edit is stored in a small XMP file next to the photo (`IMG_1234.CR3.xmp`), so it moves along with your pictures and can be changed at any time.
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### ☀️ Light and color
-Exposure, contrast, highlights, shadows, whites and blacks, set by hand or automatically. White balance with a picker, tone curves, an eight-color mixer and color grading. Tone mapping as standard, linear, ACES Filmic or AgX.
-
-### 🔍 Detail
-Texture, clarity and dehaze, sharpening and noise reduction, vignette and film grain. For high ISO there are two optional AI models that remove noise from raw photos.
-
-</td>
-<td width="50%" valign="top">
-
-### 📐 Geometry and lenses
-Crop, rotate and correct perspective, with automatic alignment. Lens profiles come from the Lensfun project, and color fringes are measured in the photo itself.
-
-### ⏱️ Always a way back
-Compare before and after, go back to any step in the history, and keep several versions of a photo as snapshots. Copy settings to as many photos as you like.
-
-</td>
-</tr>
-</table>
-
 <p align="center">
   <img src="docs/images/compare.webp" alt="Before and after with a slider in the middle: the edited right half shows more detail in shadows and snow" width="100%">
   <br>
   <sub>Before and after in the same place, with a slider you can drag.</sub>
 </p>
+
+speedRaw never writes to your originals. Edits go into a small XMP file next to the photo (`IMG_1234.CR3.xmp`), move along with it, and can be changed at any time.
+
+- **Start with one click:** light and white balance can be set automatically, crooked horizons and converging lines are straightened, and the lens is recognized and corrected with the profiles of the Lensfun project.
+- **Then go as deep as you like:** tone curves, an eight-color mixer, color grading, clarity and dehaze, sharpening, film grain, and four ways of tone mapping (standard, linear, ACES Filmic, AgX).
+- **High ISO:** two optional models remove noise from raw photos far better than a slider can.
+- **Change your mind:** jump to any step in the history, keep versions of a photo as snapshots, and copy settings to a whole series.
 
 **Formats:** raw files of all common cameras, JPEG, PNG, TIFF, HEIC, AVIF and JPEG XL. Export as JPEG, PNG, 16-bit TIFF, or as DNG, which keeps the raw data without loss.
 
