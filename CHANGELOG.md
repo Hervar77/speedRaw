@@ -2,6 +2,18 @@
 
 What is new for the people who use speedRaw. Every entry counts one for the last part of the version number, see [docs/RELEASING.md](docs/RELEASING.md). Work on the website, the packaging scripts or the code itself is not listed.
 
+## Not released yet
+
+Since 0.2.31: 5 fixes, which makes 0.3.36 so far.
+
+### Fixed
+
+- On Windows with a light desktop, the title bar was light at first, and its buttons could not be seen.
+- The question before removing a folder from the catalog mixed up its name and the number of photos.
+- Messages about a single photo, minute or hour used the plural.
+- Some texts were not translated, such as the names of presets in messages.
+- Photos without a date were copied to a folder with an English name in every language.
+
 ## 0.2.31 (2026-12-31)
 
 The first published version, with 18 new features and 13 fixes since 0.1.0, which was never published.

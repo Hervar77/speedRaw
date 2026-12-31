@@ -74,7 +74,7 @@ impl Collection {
         let path = self.file(&preset.name)?;
         let folder = path.parent().expect("always lies in a folder");
         std::fs::create_dir_all(folder)?;
-        let mut file = tempfile::Builder::new().prefix(".neu-").tempfile_in(folder)?;
+        let mut file = tempfile::Builder::new().prefix(".new-").tempfile_in(folder)?;
         file.write_all(&serde_json::to_vec_pretty(preset)?)?;
         file.persist(path).map_err(|e| e.error)?;
         Ok(())

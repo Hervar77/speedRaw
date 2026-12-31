@@ -56,7 +56,7 @@ fn check_size(decoder: &dyn Decoder) -> rawler::Result<()> {
         let image = area([TiffCommonTag::ImageWidth, TiffCommonTag::ImageLength]).saturating_mul(samples);
         let tile = area([TiffCommonTag::TileWidth, TiffCommonTag::TileLength]).saturating_mul(samples);
         if image.max(tile) > MAX_SAMPLES {
-            return Err(rawler::RawlerError::DecoderFailed("implausible image size".into()));
+            return Err(rawler::RawlerError::DecoderFailed(tr("implausible image size").into()));
         }
     }
     Ok(())

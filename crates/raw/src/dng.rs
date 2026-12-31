@@ -67,7 +67,7 @@ pub fn write_linear_dng(
     target: &Path,
 ) -> Result<(), LoadError> {
     let Pixels::Rgb(pixels) = &image.pixels else {
-        return Err(LoadError::Raw("linear colors expected".into()));
+        return Err(LoadError::Raw(tr("linear colors expected").into()));
     };
     let (columns, rows) = (image.width.div_ceil(TILE), image.height.div_ceil(TILE));
     let tiles: Vec<Vec<u8>> = (0..columns * rows)

@@ -265,10 +265,16 @@ impl App {
                 }
                 Answer::Synced { conflicts } => {
                     if conflicts > 0 {
-                        let text = tr!(
-                            "{conflicts} photos were changed in two places. The earlier state is available under “Information”.",
-                            conflicts
-                        );
+                        let text = match conflicts {
+                            1 => tr(
+                                "1 photo was changed in two places. The earlier state is available under “Information”.",
+                            )
+                            .to_owned(),
+                            _ => tr!(
+                                "{conflicts} photos were changed in two places. The earlier state is available under “Information”.",
+                                conflicts
+                            ),
+                        };
                         self.notice = Some((text, false));
                     }
                 }
@@ -278,7 +284,10 @@ impl App {
                     self.notice = Some(match result {
                         Ok(p) => {
                             let added = p.done - p.duplicates - p.failed.len();
-                            let mut text = tr!("{added} photos imported", added);
+                            let mut text = match added {
+                                1 => tr("1 photo imported").to_owned(),
+                                _ => tr!("{added} photos imported", added),
+                            };
                             if p.duplicates > 0 {
                                 text.push_str(&tr!(", {} already present", p.duplicates));
                             }
@@ -470,7 +479,11 @@ impl App {
             Action::ResetEdit => {
                 let targets = self.targets();
                 self.change_edits(&targets, None, &|_| EditState::default());
-                self.notice = Some((tr!("Reset {count} photos, Ctrl + Z undoes it", targets.len()), false));
+                let text = match targets.len() {
+                    1 => tr("Reset 1 photo, Ctrl + Z undoes it").to_owned(),
+                    count => tr!("Reset {count} photos, Ctrl + Z undoes it", count),
+                };
+                self.notice = Some((text, false));
             }
             Action::AddToCatalog => {
                 let source = self.folder.as_ref().map(|f| f.path.clone());
@@ -580,8 +593,10 @@ impl App {
             for version in versions {
                 let age = version.created.elapsed().unwrap_or_default().as_secs();
                 let age = match age {
+                    60..120 => tr("1 minute ago").to_owned(),
                     0..3600 => tr!("{} minutes ago", age / 60),
-                    3600..172_800 => tr!("{} hours ago", age / 3600),
+                    3600..7200 => tr("1 hour ago").to_owned(),
+                    7200..172_800 => tr!("{} hours ago", age / 3600),
                     _ => tr!("{} days ago", age / 86_400),
                 };
                 ui.horizontal(|ui| {
@@ -621,14 +636,21 @@ impl App {
         dialog::show(ctx, tr("Import photos into the catalog"), &mut open, 520.0, |ui| {
             if let Some(progress) = &import.progress {
                 let share = progress.done as f32 / progress.total.max(1) as f32;
-                ui.label(tr!("{} of {} photos", progress.done, progress.total));
+                ui.label(match progress.total {
+                    1 => tr!("{} of 1 photo", progress.done),
+                    total => tr!("{} of {} photos", progress.done, total),
+                });
                 ui.add(egui::ProgressBar::new(share).fill(theme::ACCENT));
                 dialog::hint(ui, tr("You can close this window, the import keeps running."));
                 dialog::buttons(ui, |ui| cancel = ui.button(tr("Cancel import")).clicked());
                 return;
             }
             if !import.failed.is_empty() {
-                ui.colored_label(theme::ERROR, tr!("{} files failed:", import.failed.len()));
+                let text = match import.failed.len() {
+                    1 => tr("1 file failed:").to_owned(),
+                    count => tr!("{} files failed:", count),
+                };
+                ui.colored_label(theme::ERROR, text);
                 ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
                     theme::leave_room_for_scroll_bar(ui, 12.0);
                     for (path, error) in &import.failed {
@@ -747,19 +769,31 @@ impl App {
         let (title, text) = match only_missing {
             true => (
                 tr("Remove missing photos"),
-                tr!(
-                    "Remove {} photos from the catalog whose files are gone from “{name}”?\nTheir ratings, keywords and edits in the catalog are forgotten.",
-                    folder.missing,
-                    name
-                ),
+                match folder.missing {
+                    1 => tr!(
+                        "Remove 1 photo from the catalog whose file is gone from “{name}”?\nIts rating, keywords and edits in the catalog are forgotten.",
+                        name
+                    ),
+                    count => tr!(
+                        "Remove {} photos from the catalog whose files are gone from “{name}”?\nTheir ratings, keywords and edits in the catalog are forgotten.",
+                        count,
+                        name
+                    ),
+                },
             ),
             false => (
                 tr("Remove folder from catalog"),
-                tr!(
-                    "Remove the folder “{name}” with {} photos from the catalog?\nThe files and their edits stay on disk. Their albums are forgotten.",
-                    folder.photos,
-                    name
-                ),
+                match folder.photos {
+                    1 => tr!(
+                        "Remove the folder “{name}” with 1 photo from the catalog?\nThe file and its edits stay on disk. Its albums are forgotten.",
+                        name
+                    ),
+                    count => tr!(
+                        "Remove the folder “{name}” with {} photos from the catalog?\nThe files and their edits stay on disk. Their albums are forgotten.",
+                        name,
+                        count
+                    ),
+                },
             ),
         };
         let (mut open, mut confirmed, mut canceled) = (true, false, false);
@@ -767,10 +801,16 @@ impl App {
             ui.label(text);
             if folder.pending > 0 && !only_missing {
                 ui.add_space(6.0);
-                let warning = tr!(
-                    "The edits of {} photos are only in the catalog so far, because their drive could not be written to. They will be lost.",
-                    folder.pending
-                );
+                let warning = match folder.pending {
+                    1 => tr(
+                        "The edits of 1 photo are only in the catalog so far, because its drive could not be written to. They will be lost.",
+                    )
+                    .to_owned(),
+                    count => tr!(
+                        "The edits of {} photos are only in the catalog so far, because their drive could not be written to. They will be lost.",
+                        count
+                    ),
+                };
                 ui.colored_label(theme::ERROR, warning);
             }
             dialog::buttons(ui, |ui| {
@@ -801,10 +841,16 @@ impl App {
         let (title, text, button) = match (&self.manage.removing, &self.manage.deleting) {
             (Some(photos), _) => (
                 tr("Remove from catalog"),
-                tr!(
-                    "Remove {} photos from the catalog?\nThe files and their edits stay on disk. Their albums are forgotten.",
-                    photos.len()
-                ),
+                match photos.len() {
+                    1 => tr(
+                        "Remove 1 photo from the catalog?\nThe file and its edits stay on disk. Its albums are forgotten.",
+                    )
+                    .to_owned(),
+                    count => tr!(
+                        "Remove {} photos from the catalog?\nThe files and their edits stay on disk. Their albums are forgotten.",
+                        count
+                    ),
+                },
                 tr("Remove"),
             ),
             (None, Some((_, name))) => (

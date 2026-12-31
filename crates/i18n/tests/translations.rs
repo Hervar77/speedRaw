@@ -90,6 +90,51 @@ fn every_text_is_translated() {
     }
 }
 
+/// Texts that go directly into the window without being translated.
+#[test]
+fn no_text_bypasses_the_translation() {
+    // Names of keys and units look the same in every language.
+    const ALLOWED: &[&str] = &["Esc"];
+    const SHOWN_BY: &[&str] = &[
+        "push_str(",
+        "label(",
+        "button(",
+        "heading(",
+        "weak(",
+        "strong(",
+        "colored_label(theme::ERROR,",
+        "on_hover_text(",
+        "hint_text(",
+        "RichText::new(",
+        "set_title(",
+        "notice = Some((",
+    ];
+    let mut files = Vec::new();
+    sources(&root().join("crates/app/src"), &mut files);
+    let mut found = Vec::new();
+    for file in files {
+        let code = std::fs::read_to_string(&file).unwrap();
+        let code = code.split("#[cfg(test)]\nmod tests").next().unwrap();
+        for start in SHOWN_BY {
+            for (i, _) in code.match_indices(start) {
+                let rest = code[i + start.len()..].trim_start().trim_start_matches('&');
+                let Some(text) = literal(rest.strip_prefix("format!(").unwrap_or(rest)) else { continue };
+                let mut plain = text.clone();
+                for name in placeholders(&text) {
+                    plain = plain.replace(&format!("{{{name}}}"), " ");
+                }
+                let is_word = |w: &str| w.chars().count() > 2;
+                if !ALLOWED.contains(&text.as_str()) && plain.split(|c: char| !c.is_alphabetic()).any(is_word)
+                {
+                    let line = code[..i].lines().count();
+                    found.push(format!("{}:{line}: {text}", file.display()));
+                }
+            }
+        }
+    }
+    assert!(found.is_empty(), "not translated: {found:#?}");
+}
+
 #[test]
 fn placeholders_match() {
     for (file, texts) in shipped() {

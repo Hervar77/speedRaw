@@ -254,9 +254,11 @@ impl App {
         if let Some(Chosen::Person(name)) = &chosen {
             let photos = self.ai.crowd.photos.get(name).into_iter().flatten().copied();
             let photos: Vec<usize> = photos.filter(|p| lacks(&self.records[*p], name)).collect();
-            if !photos.is_empty()
-                && ui.button(tr!("Add “{name}” as keyword to {n} photos", name, photos.len())).clicked()
-            {
+            let text = match photos.len() {
+                1 => tr!("Add “{name}” as keyword to 1 photo", name),
+                n => tr!("Add “{name}” as keyword to {n} photos", name, n),
+            };
+            if !photos.is_empty() && ui.button(text).clicked() {
                 self.add_keywords(&[(name.clone(), photos)]);
             }
         }

@@ -2,6 +2,18 @@
 
 Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide haben immer gleich viele Einträge in derselben Reihenfolge.
 
+## In Arbeit
+
+Seit 0.2.31: 5 Korrekturen, das ergibt bisher 0.3.36.
+
+### Behoben
+
+- Unter Windows mit hellem Design war die Titelleiste anfangs hell und ihre Knöpfe waren nicht zu sehen.
+- Die Frage vor dem Entfernen eines Ordners aus dem Katalog vertauschte Name und Anzahl der Fotos.
+- Meldungen über ein einzelnes Foto, eine Minute oder eine Stunde standen in der Mehrzahl.
+- Einige Texte waren nicht übersetzt, zum Beispiel die Namen von Presets in Meldungen.
+- Fotos ohne Datum landeten beim Kopieren in jeder Sprache in einem Ordner mit englischem Namen.
+
 ## 0.2.31 (31.12.2026)
 
 ### Neu

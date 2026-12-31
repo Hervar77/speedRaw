@@ -1509,7 +1509,10 @@ impl App {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 match (self.view, photo.and_then(|p| p.status.as_ref())) {
                     (View::Photo, Some((engine, took))) => {
-                        ui.weak(format!("{engine} · {:.1} ms", took.as_secs_f64() * 1e3));
+                        ui.weak(format!(
+                            "{engine} · {} ms",
+                            decimal(format!("{:.1}", took.as_secs_f64() * 1e3))
+                        ));
                     }
                     (View::Grid, _) if count > 0 => {
                         let size = Slider {

@@ -543,7 +543,11 @@ impl App {
                 ui.checkbox(&mut self.settings.people, tr("Find faces in the background"));
             }
             let removed = self.ai.crowd.dismissed();
-            if removed > 0 && ui.button(tr!("Show {n} removed faces again", removed)).clicked() {
+            let text = match removed {
+                1 => tr("Show 1 removed face again").to_owned(),
+                n => tr!("Show {n} removed faces again", n),
+            };
+            if removed > 0 && ui.button(text).clicked() {
                 self.restore_faces();
             }
             if !self.ai.crowd.is_empty()
@@ -587,7 +591,10 @@ impl App {
 
     fn analyzed(&mut self, ui: &mut Ui) {
         let analyzed = self.ai.prints.iter().flatten().count();
-        let mut text = tr!("{} of {} photos analyzed", analyzed, self.ai.prints.len());
+        let mut text = match self.ai.prints.len() {
+            1 => tr!("{} of 1 photo analyzed", analyzed),
+            total => tr!("{} of {} photos analyzed", analyzed, total),
+        };
         match self.ai.device {
             Some(true) => text += &format!(", {}", tr("on the graphics card")),
             Some(false) => text += &format!(", {}", tr("on the processor")),
@@ -595,7 +602,11 @@ impl App {
         }
         dialog::hint(ui, &text);
         if self.ai.content.failed > 0 {
-            dialog::hint(ui, &tr!("{n} photos could not be read", self.ai.content.failed));
+            let text = match self.ai.content.failed {
+                1 => tr("1 photo could not be read").to_owned(),
+                n => tr!("{n} photos could not be read", n),
+            };
+            dialog::hint(ui, &text);
         }
     }
 

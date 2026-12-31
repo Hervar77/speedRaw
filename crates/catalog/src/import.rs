@@ -187,7 +187,7 @@ pub fn fingerprint(path: &Path) -> io::Result<Hash> {
 fn copy(photo: &PhotoEntry, target: &CopyTo, info: &PhotoInfo) -> io::Result<PhotoEntry> {
     let folder = match (target.by_date, info.taken.as_deref().and_then(date_folder)) {
         (true, Some(date)) => target.folder.join(date),
-        (true, None) => target.folder.join("No date"),
+        (true, None) => target.folder.join(tr("No date")),
         (false, _) => target.folder.clone(),
     };
     std::fs::create_dir_all(&folder)?;

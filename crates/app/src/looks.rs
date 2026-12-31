@@ -167,7 +167,11 @@ impl App {
             return false;
         }
         self.replace_edits(&targets, None, &|path, edit| before.get(path).map_or(edit, |b| &b[0]).clone());
-        self.notice = Some((tr!("Undone for {count} photos", targets.len()), false));
+        let text = match targets.len() {
+            1 => tr("Undone for 1 photo").to_owned(),
+            count => tr!("Undone for {count} photos", count),
+        };
+        self.notice = Some((text, false));
         true
     }
 
@@ -237,7 +241,7 @@ impl App {
             before,
             tried: vec![(100.0, self.edit.clone())],
         });
-        self.report(&tr!("“{}”", preset.name), targets.len());
+        self.report(&tr!("“{}”", tr_name(&preset.name)), targets.len());
     }
 
     /// The preset the photo shows right now and its strength in percent. `None` as soon as anything else

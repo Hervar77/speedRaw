@@ -290,7 +290,10 @@ fn arrange(photos: &[Photo], known: Option<f64>) -> Result<(Camera, Vec<Rotation
             .max_by_key(|(l, _)| l.pairs.len());
         let Some((link, turn)) = next else {
             let missing = (0..photos.len()).filter(|i| rotations[*i].is_none()).count();
-            return failed(rd_i18n::tr!("{n} of the photos do not overlap with the others", missing));
+            return failed(match missing {
+                1 => rd_i18n::tr("One of the photos does not overlap with the others").to_owned(),
+                n => rd_i18n::tr!("{n} of the photos do not overlap with the others", n),
+            });
         };
         let (from, to, turn) = match rotations[link.a] {
             Some(from) => (from, link.b, *turn),

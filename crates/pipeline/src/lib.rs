@@ -107,7 +107,7 @@ impl Engine {
     pub fn name(&self) -> String {
         match &self.gpu {
             Some(gpu) => gpu.name().to_owned(),
-            None => format!("CPU ({} Threads)", rayon::current_num_threads()),
+            None => rd_i18n::tr!("CPU ({} threads)", rayon::current_num_threads()),
         }
     }
 
