@@ -92,7 +92,7 @@
   "download_title": "Download",
   "download": "Download",
   "download_soon": "Bald verfügbar",
-  "download_text": "speedRaw ist kostenlos. Hier bekommst du immer die neueste Version.",
+  "download_text": "speedRaw ist kostenlos. Hier bekommst du immer die neueste Version. Windows und macOS warnen beim Öffnen vor einem unbekannten Entwickler, weil die Installer noch nicht signiert sind.",
   "download_text_soon": "Die erste Version ist in Arbeit. Geplant sind diese Pakete:",
   "system": "System",
   "packages": "Pakete",
@@ -115,14 +115,14 @@
       [
         "Installer (MSI)"
       ],
-      "Noch nicht getestet"
+      "Für Windows 11 mit 64 Bit"
     ],
     [
       "macOS",
       [
         "Disk-Image (DMG)"
       ],
-      "Noch nicht getestet, nur für Apple-Chips"
+      "Nur für Apple-Chips, noch nicht auf einem echten Mac ausprobiert"
     ]
   ],
   "requirements": "Unter Linux brauchst du mindestens Ubuntu 24.04, Debian 13 oder ein ähnlich aktuelles System. Für ältere Systeme ist das Flatpak gedacht. Eine Grafikkarte beschleunigt alles, ist aber kein Muss.",

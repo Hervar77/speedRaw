@@ -18,7 +18,7 @@ from pathlib import Path
 
 # There is something to download. The links always lead to the latest version, so the website does
 # not have to be uploaded again for a new one.
-RELEASED = False
+RELEASED = True
 SOURCE = "https://github.com/Hervar77/speedRaw"
 # The project on GitHub can be seen by everybody.
 PUBLIC = True
