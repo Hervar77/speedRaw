@@ -1,32 +1,127 @@
-# speedRaw
+<p align="center">
+  <img src="packaging/icon/icon.png" width="128" height="128" alt="speedRaw icon: a glowing aperture on a dark tile">
+</p>
 
-A non-destructive raw photo editor in Rust for Windows, Linux and macOS (Apple chips).
+<h1 align="center">speedRaw</h1>
 
-- **Two ways to work:** open folders directly, or manage photos in a catalog with albums (also ones that fill themselves), keywords, search and filters. Photos stay where they are, or are copied from a card and verified.
-- **Editing:** white balance, light, tone curve, color, color mixer, color grading, texture, clarity, dehaze, vignette, grain, sharpening, noise reduction, crop, perspective and automatic alignment.
-- **Local adjustments:** masks from brush, gradients, luminance and color ranges. Healing and cloning.
-- **Lens correction** with profiles from the Lensfun project. Color fringes are measured in the photo itself.
-- **Presets** with adjustable strength, among them looks of analog color, slide and black and white film, copying settings to many photos, and named snapshots.
-- **Formats:** raw files of all common cameras, JPEG, PNG, TIFF, HEIC, AVIF and JPEG XL. Export as JPEG, PNG, 16-bit TIFF or DNG (lossless conversion of raw files).
-- **Panorama:** join overlapping raw photos into one DNG, also several rows. Lens errors, different brightness and moving things are taken care of.
-- **HDR:** merge raw photos with different exposures into one DNG, aligned and without ghosts, and choose the tone mapping (standard, linear, ACES Filmic, AgX).
-- **Fast:** everything runs on the graphics card, or completely on the CPU if there is none.
-- **Keywords and search by content, if you want:** a model that runs on your own computer suggests keywords and finds photos by a description such as “rider in a red jacket”. It is downloaded only when you ask for it in the settings. Recognizing people you have named works the same way.
-- **Removing things, if you want:** paint over wires, signs or passers-by, and a model fills in the background.
-- **AI noise reduction, if you want:** two models for raw photos, chosen for each photo, with adjustable strength.
-- **Automatic masks, if you want:** find the subject, background, sky or any object you click, adjust it on its own, or export the subject on a transparent background.
-- **AI assistants, if you want:** a built-in [MCP server](#ai-assistants-mcp) lets assistants such as Claude develop your photos.
-- **Your files stay yours:** originals are never changed. Edits are stored in XMP files next to the photos (`IMG_1234.CR3.xmp`).
+<h3 align="center">The quick way from raw file to finished photo.</h3>
+
+<p align="center">
+  <b>A fast, non-destructive raw developer and photo library, written in Rust.</b><br>
+  Runs on the graphics card, works without the cloud, and never touches your originals.
+</p>
+
+<p align="center">
+  <img alt="Written in Rust" src="https://img.shields.io/badge/written_in-Rust-e56c30?style=flat-square&logo=rust&logoColor=white">
+  <img alt="Linux, Windows and macOS" src="https://img.shields.io/badge/Linux_%C2%B7_Windows_%C2%B7_macOS-3a3a3d?style=flat-square">
+  <img alt="No telemetry, no account, no cloud" src="https://img.shields.io/badge/no-telemetry_%C2%B7_account_%C2%B7_cloud-3a3a3d?style=flat-square">
+  <img alt="MCP server included" src="https://img.shields.io/badge/MCP-included-3a3a3d?style=flat-square">
+  <a href="LICENSE"><img alt="License: GPL 3.0 or later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-3a3a3d?style=flat-square"></a>
+  <img alt="Status: before the first release" src="https://img.shields.io/badge/status-before_the_first_release-f5a246?style=flat-square">
+</p>
+
+<p align="center">
+  <img src="docs/images/hero.jpg" alt="The Develop view of speedRaw: a mountain lake with its reflection, presets on the left, histogram and light sliders on the right, more photos in the filmstrip" width="100%">
+</p>
+
+<p align="center">
+  <a href="#develop">Develop</a> ·
+  <a href="#film-looks">Film looks</a> ·
+  <a href="#masks">Masks</a> ·
+  <a href="#remove-things">Remove things</a> ·
+  <a href="#hdr-and-panoramas">HDR and panoramas</a> ·
+  <a href="#library">Library</a> ·
+  <a href="#ai-assistants-mcp">AI assistants</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#download">Download</a> ·
+  <a href="#building">Building</a> ·
+  <a href="docs/MANUAL.md">Manual</a> ·
+  <a href="docs/MANUAL.de.md">Handbuch</a>
+</p>
+
+## Develop
+
+Your originals are never changed. Every edit is stored in a small XMP file next to the photo (`IMG_1234.CR3.xmp`), so it moves along with your pictures and can be changed at any time.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### ☀️ Light and color
+Exposure, contrast, highlights, shadows, whites and blacks, set by hand or automatically. White balance with a picker, tone curves, an eight-color mixer and color grading. Tone mapping as standard, linear, ACES Filmic or AgX.
+
+### 🔍 Detail
+Texture, clarity and dehaze, sharpening and noise reduction, vignette and film grain. For high ISO there are two optional AI models that remove noise from raw photos.
+
+</td>
+<td width="50%" valign="top">
+
+### 📐 Geometry and lenses
+Crop, rotate and correct perspective, with automatic alignment. Lens profiles come from the Lensfun project, and color fringes are measured in the photo itself.
+
+### ⏱️ Always a way back
+Compare before and after, go back to any step in the history, and keep several versions of a photo as snapshots. Copy settings to as many photos as you like.
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/compare.jpg" alt="Before and after with a slider in the middle: the edited right half shows more detail in shadows and snow" width="100%">
+  <br>
+  <sub>Before and after in the same place, with a slider you can drag.</sub>
+</p>
+
+**Formats:** raw files of all common cameras, JPEG, PNG, TIFF, HEIC, AVIF and JPEG XL. Export as JPEG, PNG, 16-bit TIFF, or as DNG, which keeps the raw data without loss.
+
+## Film looks
+
+29 presets come with the program, sorted into short groups. Among them are looks of color film, slide film, black and white film and old prints, including their grain. Hover to preview one, click to apply it, and set its strength from 0 to 200 %. They are our own designs made by eye, not measurements of particular films.
+
+<p align="center">
+  <img src="docs/images/looks.jpg" alt="The same mountain valley six times: original, warm portrait film, cinema film for the night, historic slide film, early black and white film, instant picture" width="100%">
+</p>
+
+## Masks
+
+Limit any adjustment to a part of the photo with a brush, linear and radial gradients, or a range of brightness or color. Add, subtract and intersect them as you like. With an optional model, speedRaw finds the subject, the background, the sky, or any object you click.
+
+<p align="center">
+  <img src="docs/images/masks.jpg" alt="A fox in the snow, found automatically: the mask covers it in red down to the fine hairs" width="100%">
+  <br>
+  <sub>One click on <i>Subject</i>. The mask is saved with your edit and also works on computers without the model.</sub>
+</p>
+
+## Remove things
+
+Paint over wires, signs or passers-by, and an optional model fills in the background. The fine detail comes from the surroundings in the same photo. For dust and small spots there are healing and cloning, without any model.
+
+<p align="center">
+  <img src="docs/images/remove.jpg" alt="Before and after: a dead tree trunk in front of a forest has disappeared" width="100%">
+</p>
+
+## HDR and panoramas
+
+- **HDR:** merges 2 to 9 raw photos with different exposures. Handheld series are aligned, and moving things appear only once.
+- **Panorama:** joins 2 to 30 overlapping raw photos, also in several rows. Seams run around moving things, and different brightness is evened out.
+
+Both create a new DNG file that you develop like any other raw photo.
+
+## Library
+
+Work directly in your folders without importing anything, or use the catalog to keep track of everything. Photos stay where they are, or are copied from a card and verified.
+
+<p align="center">
+  <img src="docs/images/library.jpg" alt="The Library with rated photos in a grid, folders, albums, filters and keywords on the left, histogram, rating, keywords with suggestions and capture data on the right" width="100%">
+</p>
+
+- **Sort out quickly** with stars, flags and keywords, all from the keyboard.
+- **Albums that fill themselves:** save a filter as an album, and it always contains every photo that fits.
+- **Search in your own words, if you want:** a model on your computer finds photos of “a rider in a red jacket” and suggests keywords. It can also recognize people you have named.
 
 ## AI assistants (MCP)
 
-`speedraw-mcp` is a server for the [Model Context Protocol](https://modelcontextprotocol.io). It runs locally and without a window, and the assistant starts it itself. An assistant can use it to
-
-- **find** photos in the catalog by date, camera, keyword, rating or album, and read their capture data,
-- **look** at photos, enlarge details, and try settings without saving them,
-- **develop** them completely: all sliders, curves, color grading, presets, automatic values, crop and alignment, masks and repairs,
-- **organize** them with stars, flags, keywords and albums,
-- **export** them as JPEG, PNG, TIFF or DNG.
+`speedraw-mcp` is a server for the [Model Context Protocol](https://modelcontextprotocol.io). It lets assistants such as Claude work with your photos: search, look at them, develop them, organize and export. It runs locally and without a window, and the assistant starts it itself.
 
 You decide what is allowed. Without options it can only look:
 
@@ -45,19 +140,25 @@ Originals are never changed, photos cannot be deleted, and your own edit is kept
 
 ## Privacy
 
-speedRaw has no telemetry and does not send any data anywhere. It needs no account and no cloud. Photos, catalog, edits and crash reports stay on your computer.
+**No telemetry, no account, no cloud.** Photos, catalog, edits and crash reports stay on your computer.
 
-**All AI features run on your own computer.** Only the models have to be fetched once, when you click *Download model* in the settings, from huggingface.co or github.com. This is the only thing the internet is used for. After that keywords, search, people, masks, removing things and noise reduction work completely offline: no photo, no face, no name and no keyword leaves your computer. Faces and names can be deleted completely at any time. The models run in a separate program, `speedraw-ai`. The editor itself contains no network code, and without any model it does everything else just the same.
+**All AI features are optional and run on your own computer.** speedRaw is complete without them. A model is only fetched when you click *Download model* in the settings, once, from huggingface.co or github.com. This is the only thing the internet is used for. After that everything works offline: no photo, no face, no name and no keyword leaves your computer. Faces and names can be deleted completely at any time. The models run in a separate program, `speedraw-ai`, and the editor itself contains no network code.
 
-AI assistants are something else, and only connected if you set them up yourself: an assistant connected through `speedraw-mcp` receives the pictures it looks at and their capture data. If it runs in the cloud, they go to its provider.
+**AI assistants are something else**, and only connected if you set them up yourself: an assistant connected through `speedraw-mcp` receives the pictures it looks at and their capture data. If it runs in the cloud, they go to its provider.
 
-## Manual
+## Download
 
-How to use it: [manual](docs/MANUAL.md), [Handbuch auf Deutsch](docs/MANUAL.de.md).
+The first release is being prepared. Until then you can [build speedRaw yourself](#building).
 
-For Linux there are packages for Debian and Ubuntu, Fedora and openSUSE, and Arch, a Flatpak, an AppImage and a `.tar.gz`. They need Ubuntu 24.04, Debian 13 or anything newer, only the Flatpak also runs on older systems.
+| System | Packages | State |
+|---|---|---|
+| **Linux** | `.deb`, `.rpm`, Arch, Flatpak, AppImage, `.tar.gz` | In daily use during development. Installing is tested on Ubuntu 24.04, Debian 13, Fedora, openSUSE Tumbleweed and Arch |
+| **Windows** | `.msi` | Written, but not tried yet |
+| **macOS** | `.dmg` for Apple chips (M1 or newer) | Written, but not tried yet |
 
-The Linux version is tested. Windows and macOS are supported in the code, but have not been tried yet. Macs need an Apple chip (M1 or newer), Intel processors are not supported.
+The Linux packages need Ubuntu 24.04, Debian 13 or anything newer. The Flatpak brings its own base, so it is meant for older systems too. A graphics card makes everything faster, but is not required.
+
+The manual is part of the program: press <kbd>F1</kbd>. You can also read it here in [English](docs/MANUAL.md) or [German](docs/MANUAL.de.md).
 
 ## Building
 
@@ -67,15 +168,15 @@ You need Rust 1.95 or newer and a C compiler (Linux: gcc or clang, macOS: `xcode
 cargo run --release -p rd-app                      # catalog
 cargo run --release -p rd-app -- /path/to/folder   # folder without the catalog
 cargo run --release -p rd-cli -- photo.cr3 photo.jpg --exposure 0.5
-cargo build --release -p rd-mcp                    # server for AI assistants, see the manual
+cargo build --release -p rd-mcp                    # server for AI assistants
 cargo build --release -p rd-ai-helper              # AI features, has to lie next to the program
 cargo test --workspace
 ```
 
-Installers are described in [docs/RELEASING.md](docs/RELEASING.md), new languages in [docs/TRANSLATING.md](docs/TRANSLATING.md).
-
-`experiments/mask-models` checks whether AI models run on your graphics card. It downloads ONNX Runtime when it is built for the first time.
+Installers are described in [docs/RELEASING.md](docs/RELEASING.md), new languages in [docs/TRANSLATING.md](docs/TRANSLATING.md). `experiments/mask-models` checks whether AI models run on your graphics card. It downloads ONNX Runtime when it is built for the first time.
 
 ## License
 
 GPL-3.0-or-later, see [LICENSE](LICENSE). Libraries and their licenses are listed in [THIRD-PARTY.md](THIRD-PARTY.md). Lens profiles come from the [Lensfun project](https://lensfun.github.io/) (CC BY-SA 3.0).
+
+The photos on this page are in the public domain. Where they come from is listed in [docs/images](docs/images/README.md).
