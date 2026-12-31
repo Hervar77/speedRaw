@@ -51,7 +51,7 @@ pub fn run(package: Package, models: &Path, progress: &dyn Fn(u64, u64)) -> anyh
 fn unpack(archive: &Path, folder: &Path, files: &[Item]) -> anyhow::Result<()> {
     let mut archive = zip::ZipArchive::new(File::open(archive)?)?;
     for item in files {
-        let names: Vec<String> = archive.file_names().map(str::to_owned).collect();
+        let names = archive.file_names().map(|n| Ok(n?.into_owned())).collect::<anyhow::Result<Vec<_>>>()?;
         let name = names.iter().find(|n| n.rsplit('/').next() == Some(item.name));
         let mut packed = archive.by_name(name.with_context(|| item.name)?)?.take(item.size + 1);
         let target = folder.join(item.name);

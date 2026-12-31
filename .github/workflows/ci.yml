@@ -40,5 +40,5 @@ jobs:
         if: runner.os == 'Linux'
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # Also after complaints of clippy, so that one run shows everything.
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --no-fail-fast
         if: ${{ !cancelled() }}

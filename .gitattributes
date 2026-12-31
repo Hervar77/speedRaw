@@ -1,0 +1,3 @@
+# The same files on every system. Windows would otherwise change the line endings, and the list of
+# keywords would no longer fit its fingerprints.
+* text=auto eol=lf
