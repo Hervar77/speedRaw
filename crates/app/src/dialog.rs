@@ -113,14 +113,3 @@ pub fn page(ui: &mut Ui, height: f32, content: impl FnOnce(&mut Ui)) {
         content(ui);
     });
 }
-
-/// Long content that scrolls if the window of the program is too small for it.
-pub fn scrolling(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
-    let height = (ui.ctx().content_rect().height() - 190.0).max(120.0);
-    // Otherwise the window would stay at its small default height.
-    let area = ScrollArea::vertical().max_height(height).min_scrolled_height(height);
-    area.auto_shrink([false, true]).show(ui, |ui| {
-        theme::leave_room_for_scroll_bar(ui, 12.0);
-        content(ui);
-    });
-}

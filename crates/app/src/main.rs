@@ -21,6 +21,7 @@ mod info;
 mod library;
 mod looks;
 mod manage;
+mod manual;
 mod menu;
 mod panel;
 mod people;

@@ -1,6 +1,6 @@
 # Manual
 
-At the top left you switch between the *Library* and *Develop*. The menu at the top right contains commands for opening and importing, the settings, the help and information about the program. Press F1 for a list of all keys. On a Mac, use Cmd instead of Ctrl.
+At the top left you switch between the *Library* and *Develop*. The menu at the top right contains commands for opening and importing, the settings, the help and information about the program. Press F1 for this manual and a list of all keys. On a Mac, use Cmd instead of Ctrl.
 
 ## Getting started
 
@@ -92,7 +92,7 @@ Click on a spot or paint over it. A suitable source is found automatically. Whit
 
 Download a model for it once in the settings under *Artificial intelligence*: the large one (208 MB) for the graphics card or the small one (93 MB) for the processor. Their results are equally good. If you have both, the program takes the one that fits your settings. The result is kept in the `.xmp` file, so a finished photo also looks right on computers without the model.
 
-## Presets, snapshots and history (Shift + P)
+## Presets, snapshots, history
 
 Hover over a preset to preview it. The presets are sorted into groups, a click on the title opens or closes one. *Color film*, *Slide film*, *Old prints* and most of *Black and white* resemble analog film including its grain. They are designs of our own made by eye, not measurements of particular films, and leave your exposure and the other sliders under *Light* alone. After the click a slider *Strength* from 0 to 200 % appears below it until you change something else. *Save as preset* stores the current sliders. *Take snapshot* keeps the current state of a photo so that you can return to it.
 
@@ -108,7 +108,7 @@ PNG can *cut out the subject*: only what the first mask with a subject or object
 
 DNG keeps the original raw data without loss, so it is only available for raw photos. Your edits do not change the picture data. They are stored next to it as an `.xmp` file, which only this program understands.
 
-## Merging exposures to HDR
+## HDR from several exposures
 
 If a scene has more contrast than one photo can hold, take several raw photos with different exposures, for example with the bracketing function of the camera. Select them in the library and click *HDR* in the bar above the photos, or right click and choose *Merge exposures to HDR*.
 
@@ -117,7 +117,7 @@ If a scene has more contrast than one photo can hold, take several raw photos wi
 - Photos taken by hand are moved onto each other. What is missing at the edges is cut off. Where something has moved, only the photo with the middle exposure counts.
 - 2 to 9 raw photos from the same camera and with the same size are possible. JPEGs cannot be merged.
 
-## Joining photos to a panorama
+## Panorama
 
 Select 2 to 30 overlapping raw photos in the library and click *Panorama* in the bar above the photos. The order does not matter, several rows are possible too.
 
@@ -127,7 +127,7 @@ Select 2 to 30 overlapping raw photos in the library and click *Panorama* in the
 - Lens errors are already corrected, so *Lens correction* stays off for this photo. Very large panoramas are reduced to 90 megapixels.
 - For a panorama with a wide range of brightness, merge each exposure series to HDR first and then join the results.
 
-## Keywords and search by content
+## Keywords and picture content
 
 Both work with a model that runs on your computer. In the settings under *Keywords and search by content* click *Download model*. It is fetched once from huggingface.co (972 MB) and works offline afterwards. Without it nothing changes, and *Remove model* deletes it again.
 
@@ -176,7 +176,7 @@ In Claude Code this does the same: `claude mcp add raw-developer -- /path/to/raw
 - **Safety:** originals are never changed, and nothing can be deleted. Before the assistant changes a photo for the first time, your state is kept as a snapshot called *Before AI edit*.
 - **Open window:** press F5 to see the changes. Do not edit the same photo at the same time, the last one to save wins.
 
-## Settings (menu at the top right)
+## Settings
 
 - **Language:** English is the default.
 - **Color profile of the monitor:** usually *From the system* is right. If the colors look wrong, choose the profile of your monitor as a file.

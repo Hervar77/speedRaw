@@ -268,7 +268,7 @@
     "Luminance": "Luminanz",
     "Luminance range": "Helligkeitsbereich",
     "Magenta": "Magenta",
-    "Manual": "Manuell",
+    "Manual": "Handbuch",
     "Manual exposure": "Manuelle Belichtung",
     "Mark areas without detail on/off": "Stellen ohne Zeichnung markieren ein/aus",
     "Mask color": "Farbe der Maske",
@@ -475,7 +475,6 @@
     "Then click the color in the photo": "Danach die Farbe im Foto anklicken",
     "There are no photos here yet": "Hier sind noch keine Fotos",
     "This could not be opened": "Das konnte nicht geöffnet werden",
-    "This help": "Diese Hilfe",
     "Tint": "Tönung",
     "Tint hue": "Farbton der Färbung",
     "Tint strength": "Stärke der Färbung",
@@ -737,6 +736,10 @@
     "Mouse wheel": "Mausrad",
     "Zoom the photo smoothly, hold it down to move the photo": "Foto stufenlos zoomen, gedrückt halten verschiebt es",
     "Switch between fit and 100 % (Space or Z). The mouse wheel zooms smoothly.": "Zwischen eingepasst und 100 % wechseln (Leertaste oder Z). Das Mausrad zoomt stufenlos.",
-    "The mouse wheel zooms. Hold it down and drag to move the photo.": "Das Mausrad zoomt. Halte es gedrückt und ziehe, um das Foto zu verschieben."
+    "The mouse wheel zooms. Hold it down and drag to move the photo.": "Das Mausrad zoomt. Halte es gedrückt und ziehe, um das Foto zu verschieben.",
+    "Keys": "Tasten",
+    "Search the manual": "Handbuch durchsuchen",
+    "Manual and all keys": "Handbuch und alle Tasten",
+    "Nothing found": "Nichts gefunden"
   }
 }

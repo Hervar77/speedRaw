@@ -1,6 +1,6 @@
 # Handbuch
 
-Oben links wechselst du zwischen *Bibliothek* und *Entwickeln*. Im Menü oben rechts findest du die Befehle zum Öffnen und Importieren, Einstellungen, Hilfe und Angaben über das Programm. F1 zeigt alle Tasten. Auf dem Mac gilt Cmd statt Strg. Das Programm startet auf Englisch, Deutsch wählst du dort in den Einstellungen.
+Oben links wechselst du zwischen *Bibliothek* und *Entwickeln*. Im Menü oben rechts findest du die Befehle zum Öffnen und Importieren, Einstellungen, Hilfe und Angaben über das Programm. F1 öffnet dieses Handbuch und die Liste aller Tasten. Auf dem Mac gilt Cmd statt Strg. Das Programm startet auf Englisch, Deutsch wählst du dort in den Einstellungen.
 
 ## Erste Schritte
 
@@ -92,7 +92,7 @@ Auf einen Fleck klicken oder darübermalen. Eine passende Quelle wird automatisc
 
 Dafür lädst du einmal in den Einstellungen unter *Künstliche Intelligenz* ein Modell herunter: das große (208 MB) für die Grafikkarte oder das kleine (93 MB) für den Prozessor. Die Ergebnisse sind gleich gut. Sind beide da, nimmt das Programm das passende zu deiner Einstellung. Das Ergebnis steht in der `.xmp`-Datei, ein fertig retuschiertes Foto sieht deshalb auch auf Rechnern ohne Modell richtig aus.
 
-## Presets, Versionen und Verlauf (Umschalt + P)
+## Presets, Versionen, Verlauf
 
 Fahre über ein Preset, um es im Foto zu sehen. Die Presets sind in Gruppen sortiert, ein Klick auf den Titel klappt eine auf oder zu. *Farbfilm*, *Diafilm*, *Alte Abzüge* und der größte Teil von *Schwarzweiß* erinnern an analoge Filme, samt Korn. Sie sind eigene Entwürfe nach Augenmaß, keine Messungen bestimmter Filme, und lassen deine Belichtung und die übrigen Regler unter *Licht* unberührt. Nach dem Klick erscheint darunter ein Regler *Stärke* von 0 bis 200 %, bis du etwas anderes änderst. *Als Preset speichern* sichert die aktuellen Regler. *Version festhalten* merkt sich den Stand eines Fotos, zu dem du später zurückkehren kannst.
 
@@ -108,7 +108,7 @@ Bei PNG gibt es *Motiv freistellen*: Nur was die erste Maske mit einem Motiv ode
 
 DNG behält die RAW-Daten verlustfrei und ist deshalb nur für RAW-Fotos möglich. Deine Bearbeitung verändert die Bilddaten nicht. Sie liegt als `.xmp`-Datei daneben, die nur dieses Programm versteht.
 
-## Belichtungsreihen zu HDR zusammenführen
+## HDR aus Belichtungsreihen
 
 Hat eine Szene mehr Kontrast, als auf ein Foto passt, nimmst du mehrere RAW-Fotos mit verschiedener Belichtung auf, zum Beispiel mit der Reihenautomatik der Kamera. Wähle sie in der Bibliothek aus und klicke in der Leiste über den Fotos auf *HDR*, oder klicke rechts und wähle *Belichtungsreihe zu HDR zusammenführen*.
 
@@ -117,7 +117,7 @@ Hat eine Szene mehr Kontrast, als auf ein Foto passt, nimmst du mehrere RAW-Foto
 - Aus der Hand aufgenommene Fotos werden übereinandergelegt. Was am Rand fehlt, wird abgeschnitten. Wo sich etwas bewegt hat, zählt nur das Foto mit der mittleren Belichtung.
 - Möglich sind 2 bis 9 RAW-Fotos derselben Kamera in gleicher Größe. JPEGs lassen sich nicht zusammenführen.
 
-## Fotos zu einem Panorama zusammensetzen
+## Panorama
 
 Wähle in der Bibliothek 2 bis 30 überlappende RAW-Fotos und klicke in der Leiste über den Fotos auf *Panorama*. Die Reihenfolge ist egal, auch mehrere Reihen übereinander sind möglich.
 
@@ -127,7 +127,7 @@ Wähle in der Bibliothek 2 bis 30 überlappende RAW-Fotos und klicke in der Leis
 - Objektivfehler sind schon korrigiert, deshalb bleibt die *Objektivkorrektur* bei diesem Foto aus. Sehr große Panoramen werden auf 90 Megapixel verkleinert.
 - Für ein Panorama mit großem Helligkeitsumfang führst du zuerst jede Belichtungsreihe zu HDR zusammen und setzt danach die Ergebnisse zusammen.
 
-## Stichwortvorschläge und Suche nach Bildinhalt
+## Stichwörter und Bildinhalt
 
 Beides arbeitet mit einem Modell, das auf deinem Rechner läuft. Klicke in den Einstellungen unter *Stichwörter und Suche nach Bildinhalt* auf *Modell herunterladen*. Es wird einmalig von huggingface.co geladen (972 MB) und funktioniert danach ohne Internet. Ohne das Modell ändert sich nichts, und *Modell entfernen* löscht es wieder.
 
@@ -176,7 +176,7 @@ In Claude Code geht dasselbe mit: `claude mcp add raw-developer -- /pfad/zu/raw-
 - **Sicherheit:** Originale werden nie verändert, und löschen lässt sich nichts. Bevor der Assistent ein Foto zum ersten Mal ändert, wird dein Stand als Version *Vor KI-Bearbeitung* festgehalten.
 - **Offenes Fenster:** F5 zeigt die Änderungen. Bearbeite nicht gleichzeitig dasselbe Foto, wer zuletzt speichert, gewinnt.
 
-## Einstellungen (Menü oben rechts)
+## Einstellungen
 
 - **Sprache:** voreingestellt ist Englisch.
 - **Farbprofil des Monitors:** Meist passt *Vom System*. Wirken die Farben falsch, wähle das Profil deines Monitors als Datei.

@@ -28,7 +28,6 @@ use crate::compare::Compare;
 use crate::crash::{self, Guard, Last};
 use crate::crop;
 use crate::denoising::Denoising;
-use crate::dialog;
 use crate::export_dialog::ExportDialog;
 use crate::filter::{Counts, Filter};
 use crate::folder::{Folder, FolderLoader, Message, Origin, RecordResult, read_record};
@@ -37,6 +36,7 @@ use crate::info::Details;
 use crate::library::{Ask, Library};
 use crate::looks::Looks;
 use crate::manage::{self, Manage, Purpose};
+use crate::manual::Help;
 use crate::menu::{About, menu_id};
 use crate::panel::section;
 use crate::removing::Removing;
@@ -63,7 +63,7 @@ pub const SIDE_WIDTH: f32 = 250.0;
 /// Height of the bar above the photos.
 const ACTION_ROW: f32 = 44.0;
 
-const SHORTCUTS: &[(&str, &str)] = &[
+pub const SHORTCUTS: &[(&str, &str)] = &[
     (mark("Arrow keys, Page Up/Down, Home, End"), mark("Select photo")),
     (mark("Enter or D"), mark("Develop photo")),
     (mark("G or Esc"), mark("Back to the library")),
@@ -95,7 +95,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("F", mark("Filmstrip on/off")),
     ("F5", mark("Reload folder or sync catalog")),
     (mark("Ctrl + O"), mark("Open folder")),
-    ("F1", mark("This help")),
+    ("F1", mark("Manual and all keys")),
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -301,7 +301,7 @@ pub struct App {
     pub reopening: Option<session::Reopening>,
     /// For screenshots and measurements. Nothing is remembered then.
     pub test_run: bool,
-    pub help_open: bool,
+    pub help: Help,
     pub about: About,
     pub export: ExportDialog,
 
@@ -420,7 +420,7 @@ impl App {
             last_folder: None,
             reopening: None,
             test_run: args.is_test_run(),
-            help_open: false,
+            help: Help::default(),
             about: About::default(),
             export: ExportDialog::default(),
             start_view: args.view,
@@ -664,7 +664,7 @@ impl App {
                     }
                     Some(StartView::Menu) => egui::Popup::open_id(ctx, menu_id()),
                     Some(StartView::About) => self.about.open = true,
-                    Some(StartView::Help) => self.help_open = true,
+                    Some(StartView::Help) => self.help.open = true,
                     Some(StartView::Export) => self.export.open = true,
                     Some(StartView::CopySettings) => self.choose_copy(),
                     Some(StartView::NewAlbum) => self.act(browser::Action::NewAlbum),
@@ -1056,8 +1056,8 @@ impl App {
                 // Closes the open menu or window, nothing else.
                 return;
             }
-            if self.help_open || self.about.open || self.settings_open {
-                (self.help_open, self.about.open, self.settings_open) = (false, false, false);
+            if self.help.open || self.about.open || self.settings_open {
+                (self.help.open, self.about.open, self.settings_open) = (false, false, false);
                 pressed(Modifiers::NONE, Key::Escape);
             }
         }
@@ -1065,7 +1065,7 @@ impl App {
             self.pick(&ctx, Purpose::Open, true);
         }
         if pressed(Modifiers::NONE, Key::F1) {
-            self.help_open = !self.help_open;
+            self.help.open = !self.help.open;
         }
         if pressed(Modifiers::COMMAND, Key::Comma) {
             self.settings_open = !self.settings_open;
@@ -1561,22 +1561,6 @@ impl App {
         }
     }
 
-    fn help(&mut self, ctx: &egui::Context) {
-        dialog::show(ctx, tr("Help"), &mut self.help_open, 620.0, |ui| {
-            dialog::scrolling(ui, |ui| {
-                egui::Grid::new("keys").num_columns(2).spacing([32.0, 10.0]).show(ui, |ui| {
-                    for (keys, action) in SHORTCUTS {
-                        // Single letters are on the keyboard as they are, "E" is not the east.
-                        let keys = if keys.len() > 1 { tr(keys) } else { keys };
-                        ui.label(RichText::new(keys).strong());
-                        ui.weak(tr(action));
-                        ui.end_row();
-                    }
-                });
-            });
-        });
-    }
-
     /// Shows the open photo and all edited thumbnails with the new setting.
     pub fn lens_correction_changed(&mut self) {
         for index in 0..self.photos().len() {
@@ -1727,7 +1711,7 @@ impl eframe::App for App {
         egui::CentralPanel::default()
             .frame(Frame::new().fill(theme::CANVAS).corner_radius(CornerRadius::ZERO))
             .show(ui, |ui| if in_photo { self.photo_view(ui) } else { self.grid_view(ui) });
-        self.help(&ctx);
+        self.help_window(&ctx);
         self.dialogs(&ctx);
         self.export_window(&ctx);
         self.settings_window(&ctx);
@@ -2120,13 +2104,32 @@ mod tests {
         image::RgbImage::new(60, 40).save(dir.path().join("a.jpg")).unwrap();
         let mut harness = start(dir.path());
         assert!(SHORTCUTS.iter().any(|(keys, _)| *keys == "E"));
-        for (entry, content) in [("Help", "Back to the library"), ("About the program", rd_core::COPYRIGHT)] {
+        for (entry, content) in [
+            ("Keys", "Back to the library"),
+            ("Manual", "Search the manual"),
+            ("About the program", rd_core::COPYRIGHT),
+        ] {
             harness.get_by_label("Menu").click();
             steps(&mut harness, 5);
             harness.get_by_label_contains(entry).click();
             steps(&mut harness, 5);
-            assert!(harness.query_by_label(content).is_some(), "{entry}");
-            harness.state_mut().help_open = false;
+            if entry == "Manual" {
+                // The chapters lead to their text, and the search to the chapter.
+                harness.get_by_label("Export (Ctrl + E)").click();
+                steps(&mut harness, 3);
+                assert!(harness.query_by_label_contains("Existing files are never overwritten").is_some());
+                harness.get_by_role(egui::accesskit::Role::TextInput).focus();
+                steps(&mut harness, 2);
+                harness.event(egui::Event::Text("yunet xyz".into()));
+                steps(&mut harness, 3);
+                assert!(
+                    harness.query_by_label(content).is_none()
+                        && harness.query_by_label("Nothing found").is_some()
+                );
+            } else {
+                assert!(harness.query_by_label(content).is_some(), "{entry}");
+            }
+            harness.state_mut().help.open = false;
             steps(&mut harness, 20);
         }
         press(&mut harness, Key::Escape);

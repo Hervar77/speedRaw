@@ -9,6 +9,7 @@ use rd_i18n::tr;
 use crate::app::App;
 use crate::dialog;
 use crate::manage::Purpose;
+use crate::manual::Page;
 use crate::theme;
 use crate::widgets::{Icon, icon_button};
 
@@ -53,8 +54,11 @@ impl App {
             if entry(ui, tr("Settings"), tr("Ctrl + ,")) {
                 self.settings_open = true;
             }
-            if entry(ui, tr("Help"), "F1") {
-                self.help_open = true;
+            if entry(ui, tr("Manual"), "F1") {
+                (self.help.open, self.help.page) = (true, Page::Manual);
+            }
+            if entry(ui, tr("Keys"), "") {
+                (self.help.open, self.help.page) = (true, Page::Keys);
             }
             ui.separator();
             if entry(ui, tr("About the program"), "") {
