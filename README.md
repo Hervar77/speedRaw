@@ -14,10 +14,12 @@
 <p align="center">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written_in-Rust-e56c30?style=flat-square&logo=rust&logoColor=white">
   <img alt="Linux, Windows and macOS" src="https://img.shields.io/badge/Linux_%C2%B7_Windows_%C2%B7_macOS-3a3a3d?style=flat-square">
-  <img alt="No telemetry, no account, no cloud" src="https://img.shields.io/badge/no-telemetry_%C2%B7_account_%C2%B7_cloud-3a3a3d?style=flat-square">
-  <img alt="MCP server included" src="https://img.shields.io/badge/MCP-included-3a3a3d?style=flat-square">
   <a href="LICENSE"><img alt="License: GPL 3.0 or later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-3a3a3d?style=flat-square"></a>
   <img alt="Status: before the first release" src="https://img.shields.io/badge/status-before_the_first_release-f5a246?style=flat-square">
+  <br>
+  <img alt="AI: optional, runs on your own computer" src="https://img.shields.io/badge/AI-optional_%C2%B7_runs_locally-e56c30?style=flat-square">
+  <img alt="MCP server included" src="https://img.shields.io/badge/MCP-included-3a3a3d?style=flat-square">
+  <img alt="No telemetry, no account, no cloud" src="https://img.shields.io/badge/no-telemetry_%C2%B7_account_%C2%B7_cloud-3a3a3d?style=flat-square">
 </p>
 
 <p align="center">
