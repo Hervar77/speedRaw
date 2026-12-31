@@ -75,11 +75,11 @@ CREATE INDEX photo_keywords_keyword ON photo_keywords(keyword_id);
 ALTER TABLE photos ADD COLUMN recognized INTEGER NOT NULL DEFAULT 0;
 ",
     "
--- Conditions as JSON of albums that fill themselves, NULL for the others
-ALTER TABLE albums ADD COLUMN rule TEXT;
+ALTER TABLE photos DROP COLUMN recognized;
 ",
     "
-ALTER TABLE photos DROP COLUMN recognized;
+-- Conditions as JSON of albums that fill themselves, NULL for the others
+ALTER TABLE albums ADD COLUMN rule TEXT;
 ",
 ];
 
@@ -717,4 +717,36 @@ fn set_keywords(db: &Transaction, id: i64, keywords: &[String]) -> rusqlite::Res
         .execute(params![id, keyword])?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Catalogs out there have run the first ones already. A new one belongs at the end, with its
+    /// fingerprint here. The others never change.
+    #[test]
+    fn migrations_are_only_appended() {
+        let known = ["f443d66581f05745", "68e5b1d9e2a4699f", "3f7ad408277fdf61", "8f414236511943c2"];
+        let found: Vec<String> =
+            MIGRATIONS.iter().map(|m| blake3::hash(m.as_bytes()).to_hex()[..16].to_owned()).collect();
+        assert_eq!(found, known);
+    }
+
+    #[test]
+    fn catalogs_of_every_version_can_be_opened() {
+        for version in 1..=MIGRATIONS.len() {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("catalog.sqlite");
+            let db = Connection::open(&path).unwrap();
+            MIGRATIONS[..version].iter().for_each(|m| db.execute_batch(m).unwrap());
+            db.execute("INSERT INTO albums (name) VALUES ('Kept')", []).unwrap();
+            db.pragma_update(None, "user_version", version as i64).unwrap();
+            drop(db);
+            let mut catalog = Catalog::open(&path).unwrap();
+            assert_eq!(catalog.albums().unwrap()[0].name, "Kept");
+            assert!(catalog.photos(Scope::All).unwrap().is_empty());
+            catalog.create_filling_album("New", &Rule::default()).unwrap();
+        }
+    }
 }
