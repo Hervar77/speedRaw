@@ -28,7 +28,7 @@ use crate::masks::Masks;
 
 use crate::model::{Photos, Texts, environment};
 
-/// Belongs to RawDeveloper, which starts it when needed.
+/// Belongs to speedRaw, which starts it when needed.
 #[derive(Parser)]
 #[command(version)]
 struct Args {

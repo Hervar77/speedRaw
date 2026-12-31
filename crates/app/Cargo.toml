@@ -7,7 +7,7 @@ publish.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "raw-developer"
+name = "speedraw"
 path = "src/main.rs"
 
 [dependencies]

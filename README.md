@@ -1,4 +1,4 @@
-# RawDeveloper
+# speedRaw
 
 A non-destructive raw photo editor in Rust for Windows, Linux and macOS (Apple chips).
 
@@ -20,7 +20,7 @@ A non-destructive raw photo editor in Rust for Windows, Linux and macOS (Apple c
 
 ## AI assistants (MCP)
 
-`raw-developer-mcp` is a server for the [Model Context Protocol](https://modelcontextprotocol.io). It runs locally and without a window, and the assistant starts it itself. An assistant can use it to
+`speedraw-mcp` is a server for the [Model Context Protocol](https://modelcontextprotocol.io). It runs locally and without a window, and the assistant starts it itself. An assistant can use it to
 
 - **find** photos in the catalog by date, camera, keyword, rating or album, and read their capture data,
 - **look** at photos, enlarge details, and try settings without saving them,
@@ -33,8 +33,8 @@ You decide what is allowed. Without options it can only look:
 ```json
 {
   "mcpServers": {
-    "raw-developer": {
-      "command": "/path/to/raw-developer-mcp",
+    "speedraw": {
+      "command": "/path/to/speedraw-mcp",
       "args": ["--allow-edit", "--export-folder", "/home/you/Pictures/AI"]
     }
   }
@@ -45,11 +45,11 @@ Originals are never changed, photos cannot be deleted, and your own edit is kept
 
 ## Privacy
 
-RawDeveloper has no telemetry and does not send any data anywhere. It needs no account and no cloud. Photos, catalog, edits and crash reports stay on your computer.
+speedRaw has no telemetry and does not send any data anywhere. It needs no account and no cloud. Photos, catalog, edits and crash reports stay on your computer.
 
-**All AI features run on your own computer.** Only the models have to be fetched once, when you click *Download model* in the settings, from huggingface.co or github.com. This is the only thing the internet is used for. After that keywords, search, people, masks, removing things and noise reduction work completely offline: no photo, no face, no name and no keyword leaves your computer. Faces and names can be deleted completely at any time. The models run in a separate program, `raw-developer-ai`. The editor itself contains no network code, and without any model it does everything else just the same.
+**All AI features run on your own computer.** Only the models have to be fetched once, when you click *Download model* in the settings, from huggingface.co or github.com. This is the only thing the internet is used for. After that keywords, search, people, masks, removing things and noise reduction work completely offline: no photo, no face, no name and no keyword leaves your computer. Faces and names can be deleted completely at any time. The models run in a separate program, `speedraw-ai`. The editor itself contains no network code, and without any model it does everything else just the same.
 
-AI assistants are something else, and only connected if you set them up yourself: an assistant connected through `raw-developer-mcp` receives the pictures it looks at and their capture data. If it runs in the cloud, they go to its provider.
+AI assistants are something else, and only connected if you set them up yourself: an assistant connected through `speedraw-mcp` receives the pictures it looks at and their capture data. If it runs in the cloud, they go to its provider.
 
 ## Manual
 

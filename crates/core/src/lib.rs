@@ -31,11 +31,11 @@ pub use source::{
 };
 
 /// Name of the program as shown to the user. The installers in `packaging/` repeat it.
-pub const APP_NAME: &str = "RawDeveloper";
+pub const APP_NAME: &str = "speedRaw";
 /// Shown in the program. The installer for Windows repeats the name.
 pub const COPYRIGHT: &str = "Copyright © 2026-2027 by Tobias Frie";
 /// Folder name for settings, catalog and cache. Also identifies the window to the desktop.
-pub const APP_FOLDER: &str = "raw-developer";
+pub const APP_FOLDER: &str = "speedraw";
 
 /// XYZ (D65) to linear Rec.2020, the working color space.
 pub const XYZ_TO_REC2020: Mat3 = [

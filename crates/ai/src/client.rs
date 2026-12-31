@@ -17,7 +17,7 @@ impl Helper {
     /// The helper lies next to the program. `None` if it was not installed, or does not exist for
     /// this system.
     pub fn program() -> Option<PathBuf> {
-        let name = format!("raw-developer-ai{}", std::env::consts::EXE_SUFFIX);
+        let name = format!("speedraw-ai{}", std::env::consts::EXE_SUFFIX);
         let path = std::env::current_exe().ok()?.with_file_name(name);
         path.is_file().then_some(path)
     }

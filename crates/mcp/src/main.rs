@@ -54,7 +54,7 @@ async fn main() -> anyhow::Result<()> {
     };
     let library = Library::open(catalog.as_deref(), config.as_deref(), access)?;
     // Standard output belongs to the protocol.
-    eprintln!("raw-developer-mcp: ready");
+    eprintln!("speedraw-mcp: ready");
     Server::new(library).serve(rmcp::transport::stdio()).await?.waiting().await?;
     Ok(())
 }

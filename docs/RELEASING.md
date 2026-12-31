@@ -16,7 +16,7 @@ By hand (*Actions > Release > Run workflow*) it also builds for a single system.
 - `packaging/linux/pack.sh` only makes the packages. GitHub first runs it with placeholders, because building the programs takes more than 20 minutes.
 - `packaging/linux/test-all.sh` installs the packages on fresh systems with Ubuntu, Debian, Fedora, openSUSE and Arch, and starts all programs. It needs docker.
 - The dependencies are in `packaging/linux/nfpm.yaml`. Most libraries are only opened when needed, so no tool finds them by itself.
-- The Flatpak may read and write all of your files, because edits are stored next to the photos. It keeps its catalog and settings in `~/.var/app/io.github.hervar77.RawDeveloper`, apart from those of the other packages. Raise `runtime` in `flatpak.sh` once a year.
+- The Flatpak may read and write all of your files, because edits are stored next to the photos. It keeps its catalog and settings in `~/.var/app/org.speedraw.speedRaw`, apart from those of the other packages. Raise `runtime` in `flatpak.sh` once a year.
 
 ### Other systems
 
@@ -24,7 +24,7 @@ The scripts for macOS and Windows have been written but not run yet.
 
 ### The program for AI features
 
-`raw-developer-ai` lies next to the program in every installer, without any models.
+`speedraw-ai` lies next to the program in every installer, without any models.
 
 - **Windows:** ONNX Runtime comes ready-made and expects the shared Visual C++ runtime. The script therefore builds this program separately and adds the runtime files from Visual Studio, as Microsoft allows for its licensed users. They are not updated by Windows, so build with a current Visual Studio.
 - **macOS:** the app is only built for Macs with Apple chips. The script stops on other Macs and prints the oldest macOS the program runs on. If it is newer than in `packaging/macos/Info.plist`, only the AI features need it.

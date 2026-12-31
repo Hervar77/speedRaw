@@ -19,7 +19,7 @@ English is the language of the source code and the default. Every other language
 
 ## Trying a translation without building
 
-Save the file as `<code>.json`, for example `fr.json`, in the folder `languages` inside the settings folder (Linux: `~/.config/raw-developer/languages`). Restart the program and choose the language in the settings.
+Save the file as `<code>.json`, for example `fr.json`, in the folder `languages` inside the settings folder (Linux: `~/.config/speedraw/languages`). Restart the program and choose the language in the settings.
 
 ## Adding a language to the program
 

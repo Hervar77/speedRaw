@@ -1,5 +1,5 @@
 # Packages for Debian/Ubuntu, Fedora/openSUSE and Arch. Used by pack.sh, which fills in what is between @.
-name: raw-developer
+name: speedraw
 arch: "@ARCH@"
 platform: linux
 version: "@VERSION@"
@@ -9,7 +9,7 @@ section: graphics
 priority: optional
 maintainer: Tobias Frie <Hervar77@users.noreply.github.com>
 license: GPL-3.0-or-later
-homepage: https://github.com/Hervar77/raw-developer
+homepage: https://speedraw.org
 description: |
   Organize and develop raw photos
   Non-destructive raw photo editor with library, masks, healing, HDR and
@@ -18,22 +18,22 @@ description: |
 contents:
   # The programs find each other and the library for graphics cards in their own folder.
   - src: "@STAGE@/bin/"
-    dst: /usr/lib/raw-developer/
+    dst: /usr/lib/speedraw/
     type: tree
-  - src: /usr/lib/raw-developer/raw-developer
-    dst: /usr/bin/raw-developer
+  - src: /usr/lib/speedraw/speedraw
+    dst: /usr/bin/speedraw
     type: symlink
-  - src: /usr/lib/raw-developer/raw-developer-cli
-    dst: /usr/bin/raw-developer-cli
+  - src: /usr/lib/speedraw/speedraw-cli
+    dst: /usr/bin/speedraw-cli
     type: symlink
-  - src: /usr/lib/raw-developer/raw-developer-mcp
-    dst: /usr/bin/raw-developer-mcp
+  - src: /usr/lib/speedraw/speedraw-mcp
+    dst: /usr/bin/speedraw-mcp
     type: symlink
   - src: "@STAGE@/share/"
     dst: /usr/share/
     type: tree
   - src: LICENSE
-    dst: /usr/share/doc/raw-developer/copyright
+    dst: /usr/share/doc/speedraw/copyright
     packager: deb
 
 # Most of these are only opened when they are needed, so no tool would find them by itself.

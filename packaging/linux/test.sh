@@ -15,15 +15,15 @@ else
     pacman -Syu --noconfirm --quiet >/dev/null
     pacman -U --noconfirm ./dist/*.pkg.tar.zst
 fi
-test -f /usr/share/applications/raw-developer.desktop
+test -f /usr/share/applications/speedraw.desktop
 if [ "${1:-}" = install ]; then
-    ls -l /usr/bin/raw-developer*
+    ls -l /usr/bin/speedraw*
     exit
 fi
-raw-developer --help >/dev/null
-raw-developer-mcp --help >/dev/null
-raw-developer-cli packaging/icon/icon.png /tmp/icon.jpg --backend cpu
+speedraw --help >/dev/null
+speedraw-mcp --help >/dev/null
+speedraw-cli packaging/icon/icon.png /tmp/icon.jpg --backend cpu
 test -s /tmp/icon.jpg
 # Ends together with its input, by then the libraries for the models have been loaded.
-/usr/lib/raw-developer/raw-developer-ai --models /tmp --cpu </dev/null
+/usr/lib/speedraw/speedraw-ai --models /tmp --cpu </dev/null
 echo "works on $(. /etc/os-release; echo "$PRETTY_NAME")"

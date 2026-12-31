@@ -1,7 +1,7 @@
 //! Keywords and search by content, people, masks and noise reduction.
 //!
 //! A model turns photos and texts into fingerprints that are similar if both mean the same. It runs
-//! in a program of its own, `raw-developer-ai`: the only part of the project that uses the network,
+//! in a program of its own, `speedraw-ai`: the only part of the project that uses the network,
 //! and only to download the model once. A faulty graphics driver cannot take the editor down either.
 
 mod client;

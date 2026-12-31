@@ -148,20 +148,20 @@ Das Programm kann Gesichter finden und Personen wiedererkennen, die du benannt h
 
 ## KI-Assistenten (MCP)
 
-Ein Assistent, der das Model Context Protocol beherrscht, zum Beispiel Claude, kann mit deinen Fotos arbeiten: suchen, bewerten, Stichwörter vergeben, mit Reglern, Presets, Zuschnitt, Masken und Reparaturen komplett entwickeln, das Ergebnis ansehen und exportieren. Das Programm `raw-developer-mcp` gehört zum Paket und braucht kein Fenster. Der Assistent startet es selbst, du trägst es nur in seinen Einstellungen ein:
+Ein Assistent, der das Model Context Protocol beherrscht, zum Beispiel Claude, kann mit deinen Fotos arbeiten: suchen, bewerten, Stichwörter vergeben, mit Reglern, Presets, Zuschnitt, Masken und Reparaturen komplett entwickeln, das Ergebnis ansehen und exportieren. Das Programm `speedraw-mcp` gehört zum Paket und braucht kein Fenster. Der Assistent startet es selbst, du trägst es nur in seinen Einstellungen ein:
 
 ```json
 {
   "mcpServers": {
-    "raw-developer": {
-      "command": "/pfad/zu/raw-developer-mcp",
+    "speedraw": {
+      "command": "/pfad/zu/speedraw-mcp",
       "args": ["--allow-edit", "--export-folder", "/home/du/Bilder/KI"]
     }
   }
 }
 ```
 
-In Claude Code geht dasselbe mit: `claude mcp add raw-developer -- /pfad/zu/raw-developer-mcp --allow-edit`
+In Claude Code geht dasselbe mit: `claude mcp add speedraw -- /pfad/zu/speedraw-mcp --allow-edit`
 
 | Option | Wirkung |
 |---|---|
@@ -191,11 +191,11 @@ Das Programm merkt sich außerdem sein Fenster (Größe, Position, maximiert ode
 | Was | Wo |
 |---|---|
 | Bearbeitungen, Bewertungen, Stichwörter | `.xmp`-Datei neben jedem Foto |
-| Katalog, Absturzberichte | Linux `~/.local/share/raw-developer`, macOS `~/Library/Application Support/raw-developer`, Windows `%APPDATA%\raw-developer` |
-| Einstellungen, Presets | Linux `~/.config/raw-developer`, macOS und Windows wie oben |
+| Katalog, Absturzberichte | Linux `~/.local/share/speedraw`, macOS `~/Library/Application Support/speedraw`, Windows `%APPDATA%\speedraw` |
+| Einstellungen, Presets | Linux `~/.config/speedraw`, macOS und Windows wie oben |
 | Vorschaubilder | Cache-Ordner des Systems, jederzeit löschbar |
 
-Das Flatpak hat eigene Ordner: `~/.var/app/io.github.hervar77.RawDeveloper` mit `data`, `config` und `cache`.
+Das Flatpak hat eigene Ordner: `~/.var/app/org.speedraw.speedRaw` mit `data`, `config` und `cache`.
 
 Ist ein Ordner schreibgeschützt, bleiben Bearbeitungen im Datenordner des Programms und wandern neben das Foto, sobald das geht. Sichere die `.xmp`-Dateien zusammen mit deinen Fotos.
 

@@ -1,6 +1,6 @@
 # Architektur- und Etappenplan
 
-Stand: 2026-12-28. Name: „RawDeveloper“.
+Stand: 2026-12-28. Name: „speedRaw“ (speedraw.org), bis zum 2026-12-31 „RawDeveloper“.
 
 ## 1. Ziel
 
@@ -257,7 +257,7 @@ Farbmischer, Color Grading, Struktur/Klarheit/Dunst, Schärfen, Rauschminderung,
 - **Automatik:** RAWs bekommen Schärfe 40 und Farbrauschen 25. Bearbeitungen aus älteren Fassungen (`process_version` 1) bleiben davon unberührt.
 - **Farbmischer und Color Grading** arbeiten in Oklab. Der Mischer wirkt vor der Sättigung und steuert so auch Schwarzweiß.
 - **Körnung und Vignette** hängen an der vollen Bildgröße, Ansicht und Export sehen gleich aus.
-- **Presets** sind einzelne JSON-Dateien im Einstellungsordner (`raw-developer/presets`). Eigene sind in Gruppen eingebaut (`crates/presets/src/built_in.rs`), darunter seit dem 2026-12-31 Film-Looks nach Augenmaß mit neutralen Namen.
+- **Presets** sind einzelne JSON-Dateien im Einstellungsordner (`speedraw/presets`). Eigene sind in Gruppen eingebaut (`crates/presets/src/built_in.rs`), darunter seit dem 2026-12-31 Film-Looks nach Augenmaß mit neutralen Namen.
 - **Übertragen** mit Strg + Umschalt + C und V, im Raster auf alle gewählten Fotos, mit Auswahl der Reglergruppen.
 - **Versionen** stehen im Sidecar (`lrc:Snapshots`) und im Katalog.
 - **Vorschaubilder** entstehen ohne Detailstufe, bei 512 Pixeln ist davon nichts zu sehen.

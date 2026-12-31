@@ -25,7 +25,7 @@ pub fn run(package: Package, models: &Path, progress: &dyn Fn(u64, u64)) -> anyh
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(20)))
         .https_only(true)
-        .user_agent("raw-developer")
+        .user_agent("speedraw")
         .build()
         .into();
     if let Some(archive) = package.archive() {

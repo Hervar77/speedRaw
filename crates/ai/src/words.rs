@@ -2,7 +2,7 @@
 //!
 //! `keywords.txt` is the list, `keywords.bin` contains its fingerprints, so that suggestions work
 //! without the part of the model for texts. After changing the list run
-//! `raw-developer-ai --models <folder> --keywords crates/ai/src`.
+//! `speedraw-ai --models <folder> --keywords crates/ai/src`.
 
 use crate::{Fingerprint, LENGTH};
 

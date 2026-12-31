@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 #[test]
 fn speaks_only_the_protocol() {
     let dir = tempfile::tempdir().unwrap();
-    let mut server = Command::new(env!("CARGO_BIN_EXE_raw-developer-mcp"))
+    let mut server = Command::new(env!("CARGO_BIN_EXE_speedraw-mcp"))
         .args(["--no-catalog", "--folder"])
         .arg(dir.path())
         .stdin(Stdio::piped())
@@ -18,7 +18,7 @@ fn speaks_only_the_protocol() {
     let hello = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#;
     writeln!(input, "{hello}").unwrap();
     let answer: serde_json::Value = serde_json::from_str(&lines.next().unwrap().unwrap()).unwrap();
-    assert_eq!(answer["result"]["serverInfo"]["name"], "raw-developer");
+    assert_eq!(answer["result"]["serverInfo"]["name"], "speedraw");
     writeln!(input, r#"{{"jsonrpc":"2.0","method":"notifications/initialized"}}"#).unwrap();
     writeln!(input, r#"{{"jsonrpc":"2.0","id":2,"method":"tools/list"}}"#).unwrap();
     let answer: serde_json::Value = serde_json::from_str(&lines.next().unwrap().unwrap()).unwrap();

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds dist/raw-developer-<version>-macos-arm64.dmg on a Mac with an Apple chip. Macs with Intel
+# Builds dist/speedraw-<version>-macos-arm64.dmg on a Mac with an Apple chip. Macs with Intel
 # processors are not supported.
 #
 # Signing is optional and controlled by environment variables:
@@ -9,7 +9,7 @@
 set -eu
 cd "$(dirname "$0")/../.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-name="raw-developer-$version-macos-arm64"
+name="speedraw-$version-macos-arm64"
 target=aarch64-apple-darwin
 # Also stops in a terminal or with a Rust that only runs through Rosetta.
 if [ "$(uname -m)" != arm64 ] || ! rustc -vV | grep -q "^host: $target\$"; then
@@ -23,13 +23,13 @@ separator=$(printf '\037')
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/home${separator}--remap-path-prefix=$PWD=/src"
 cargo build --profile dist --locked -p rd-app -p rd-mcp
 cargo build --profile dist --locked -p rd-ai-helper
-ai="libwebgpu_dawn.dylib raw-developer-ai"
+ai="libwebgpu_dawn.dylib speedraw-ai"
 
 stage="target/package/macos"
-app="$stage/RawDeveloper.app"
+app="$stage/speedRaw.app"
 rm -rf "$stage"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp target/dist/raw-developer target/dist/raw-developer-mcp "$app/Contents/MacOS/"
+cp target/dist/speedraw target/dist/speedraw-mcp "$app/Contents/MacOS/"
 for part in $ai; do
     # The library is a link into the cache of the build.
     cp -L "target/dist/$part" "$app/Contents/MacOS/"
@@ -50,12 +50,12 @@ iconutil -c icns "$iconset" -o "$app/Contents/Resources/icon.icns"
 
 if [ -n "${SIGN_IDENTITY:-}" ]; then
     # Libraries first, the app as a whole last.
-    for part in $ai raw-developer-mcp; do
+    for part in $ai speedraw-mcp; do
         codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$app/Contents/MacOS/$part"
     done
     codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$app"
 else
-    for part in $ai raw-developer-mcp; do
+    for part in $ai speedraw-mcp; do
         codesign --force --sign - "$app/Contents/MacOS/$part"
     done
     codesign --force --sign - "$app"
@@ -75,12 +75,12 @@ for part in $ai; do
     echo "$part: oldest macOS$(otool -l "$file" | awk '$1 == "minos" {print " " $2; exit}')"
 done
 # Ends by itself without any requests.
-echo | "$app/Contents/MacOS/raw-developer-ai" --models target/package --cpu
+echo | "$app/Contents/MacOS/speedraw-ai" --models target/package --cpu
 
 ln -s /Applications "$stage/Applications"
 mkdir -p dist
 rm -f "dist/$name.dmg"
-hdiutil create -volname "RawDeveloper" -srcfolder "$stage" -format UDZO "dist/$name.dmg"
+hdiutil create -volname "speedRaw" -srcfolder "$stage" -format UDZO "dist/$name.dmg"
 if [ -n "${SIGN_IDENTITY:-}" ] && [ -n "${NOTARY_PROFILE:-}" ]; then
     codesign --timestamp --sign "$SIGN_IDENTITY" "dist/$name.dmg"
     xcrun notarytool submit "dist/$name.dmg" --keychain-profile "$NOTARY_PROFILE" --wait

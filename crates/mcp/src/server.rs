@@ -983,7 +983,7 @@ impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
         let mut config = ServerConfig::new(ServerCapabilities::builder().enable_tools().build());
         config.server_info =
-            Implementation::new("raw-developer", env!("CARGO_PKG_VERSION")).with_title(rd_core::APP_NAME);
+            Implementation::new("speedraw", env!("CARGO_PKG_VERSION")).with_title(rd_core::APP_NAME);
         config.with_instructions(INSTRUCTIONS)
     }
 }

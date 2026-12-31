@@ -7,22 +7,22 @@ programs=$(realpath "$1")
 cd "$(dirname "$0")/../.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 arch=$(uname -m)
-name="raw-developer-$version-linux-$arch"
+name="speedraw-$version-linux-$arch"
 
 stage="target/package/$name"
 rm -rf "$stage"
 share="$stage/share"
 mkdir -p "$stage/bin" "$share/applications" "$share/metainfo" "$share/icons/hicolor/256x256/apps" \
-    "$share/icons/hicolor/scalable/apps" "$share/doc/raw-developer"
-for program in raw-developer raw-developer-cli raw-developer-mcp raw-developer-ai libwebgpu_dawn.so; do
+    "$share/icons/hicolor/scalable/apps" "$share/doc/speedraw"
+for program in speedraw speedraw-cli speedraw-mcp speedraw-ai libwebgpu_dawn.so; do
     install -m 755 "$programs/$program" "$stage/bin/"
 done
-install -m 644 packaging/linux/raw-developer.desktop "$share/applications/"
-sed "s/@VERSION@/$version/; s/@DATE@/$(git log -1 --format=%cs)/" packaging/linux/raw-developer.metainfo.xml \
-    > "$share/metainfo/raw-developer.metainfo.xml"
-install -m 644 packaging/icon/icon.png "$share/icons/hicolor/256x256/apps/raw-developer.png"
-install -m 644 packaging/icon/icon.svg "$share/icons/hicolor/scalable/apps/raw-developer.svg"
-install -m 644 LICENSE THIRD-PARTY.md README.md docs/MANUAL.md docs/MANUAL.de.md "$share/doc/raw-developer/"
+install -m 644 packaging/linux/speedraw.desktop "$share/applications/"
+sed "s/@VERSION@/$version/; s/@DATE@/$(git log -1 --format=%cs)/" packaging/linux/speedraw.metainfo.xml \
+    > "$share/metainfo/speedraw.metainfo.xml"
+install -m 644 packaging/icon/icon.png "$share/icons/hicolor/256x256/apps/speedraw.png"
+install -m 644 packaging/icon/icon.svg "$share/icons/hicolor/scalable/apps/speedraw.svg"
+install -m 644 LICENSE THIRD-PARTY.md README.md docs/MANUAL.md docs/MANUAL.de.md "$share/doc/speedraw/"
 
 mkdir -p dist
 tar -C target/package --owner=0 --group=0 -czf "dist/$name.tar.gz" "$name"
@@ -46,9 +46,9 @@ if [ -n "$tool" ]; then
     rm -rf "$appdir"
     mkdir -p "$appdir"
     cp -r "$stage" "$appdir/usr"
-    cp packaging/linux/raw-developer.desktop "$appdir/"
-    cp packaging/icon/icon.svg "$appdir/raw-developer.svg"
-    ln -s usr/bin/raw-developer "$appdir/AppRun"
+    cp packaging/linux/speedraw.desktop "$appdir/"
+    cp packaging/icon/icon.svg "$appdir/speedraw.svg"
+    ln -s usr/bin/speedraw "$appdir/AppRun"
     # Runs without FUSE too, as on build servers.
     ARCH=$arch APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --no-appstream "$appdir" "dist/$name.AppImage"
     echo "dist/$name.AppImage"

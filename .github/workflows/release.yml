@@ -42,7 +42,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           mkdir "$RUNNER_TEMP/fake"
-          for program in raw-developer raw-developer-cli raw-developer-mcp raw-developer-ai libwebgpu_dawn.so; do
+          for program in speedraw speedraw-cli speedraw-mcp speedraw-ai libwebgpu_dawn.so; do
             cp /bin/true "$RUNNER_TEMP/fake/$program"
           done
           packaging/linux/pack.sh "$RUNNER_TEMP/fake"
@@ -59,8 +59,8 @@ jobs:
           $msi = (Get-ChildItem dist\*.msi).FullName
           $setup = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v install.log" -Wait -PassThru
           if ($setup.ExitCode -ne 0) { Get-Content install.log -Tail 60; throw "Installer failed" }
-          "" | & "$env:ProgramFiles\RawDeveloper\raw-developer-ai.exe" --models $env:RUNNER_TEMP --cpu
-          if ($LASTEXITCODE -ne 0) { throw "raw-developer-ai.exe does not start" }
+          "" | & "$env:ProgramFiles\speedRaw\speedraw-ai.exe" --models $env:RUNNER_TEMP --cpu
+          if ($LASTEXITCODE -ne 0) { throw "speedraw-ai.exe does not start" }
       # Also after a failed test, to find out why.
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

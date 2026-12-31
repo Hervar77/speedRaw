@@ -1,11 +1,11 @@
-# Builds dist\raw-developer-<version>-windows-x64.msi. Needs the WiX Toolset 3.
+# Builds dist\speedraw-<version>-windows-x64.msi. Needs the WiX Toolset 3.
 #
 # Signing is optional: SIGN_THUMBPRINT selects a code signing certificate from the certificate
 # store. Without it Windows SmartScreen warns at the first start.
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..\..")
 $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches.Groups[1].Value
-$name = "raw-developer-$version-windows-x64"
+$name = "speedraw-$version-windows-x64"
 
 function Invoke-Checked($program, $arguments) {
     & $program @arguments
@@ -23,9 +23,9 @@ function Add-Signature($file) {
 $env:RUSTFLAGS = "-C target-feature=+crt-static"
 Invoke-Checked cargo @("build", "--profile", "dist", "--locked", "-p", "rd-app", "-p", "rd-cli",
     "-p", "rd-mcp")
-Add-Signature "target\dist\raw-developer.exe"
-Add-Signature "target\dist\raw-developer-cli.exe"
-Add-Signature "target\dist\raw-developer-mcp.exe"
+Add-Signature "target\dist\speedraw.exe"
+Add-Signature "target\dist\speedraw-cli.exe"
+Add-Signature "target\dist\speedraw-mcp.exe"
 
 # The program for AI features. ONNX Runtime comes ready-made and expects the shared Visual C++
 # runtime, so it is built separately without the setting above and gets the runtime as files.
@@ -34,8 +34,8 @@ Invoke-Checked cargo @("build", "--profile", "dist", "--locked", "-p", "rd-ai-he
 $ai = "target\package\ai"
 if (Test-Path $ai) { Remove-Item -Recurse -Force $ai }
 New-Item -ItemType Directory -Force dist, $ai | Out-Null
-Copy-Item "target\ai\dist\raw-developer-ai.exe" $ai
-Add-Signature "$ai\raw-developer-ai.exe"
+Copy-Item "target\ai\dist\speedraw-ai.exe" $ai
+Add-Signature "$ai\speedraw-ai.exe"
 # The build of ONNX Runtime places its libraries next to the program.
 $libraries = @(Get-ChildItem "target\ai\dist\*.dll")
 if ($libraries.Name -notcontains "webgpu_dawn.dll") { throw "webgpu_dawn.dll is missing" }
@@ -68,8 +68,8 @@ foreach ($file in Get-ChildItem $ai) {
     }
 }
 # Ends by itself without any requests.
-"" | & "$ai\raw-developer-ai.exe" --models "target\package" --cpu
-if ($LASTEXITCODE -ne 0) { throw "raw-developer-ai.exe does not start" }
+"" | & "$ai\speedraw-ai.exe" --models "target\package" --cpu
+if ($LASTEXITCODE -ne 0) { throw "speedraw-ai.exe does not start" }
 
 # Which libraries there are depends on the version of ONNX Runtime, so the list is written here.
 $components = @(Get-ChildItem $ai -File) | ForEach-Object { $i = 0 } {

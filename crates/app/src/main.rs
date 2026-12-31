@@ -98,7 +98,7 @@ enum StartView {
 }
 
 #[derive(Clone, Parser)]
-#[command(about = "Raw developer")]
+#[command(about = "Organize and develop raw photos")]
 struct Args {
     /// Folder or photo to open at startup
     path: Option<PathBuf>,
@@ -193,7 +193,7 @@ fn run_with(args: Args, renderer: eframe::Renderer, guard: Rc<RefCell<Option<Gua
         persist_window: !args.is_test_run(),
         // Test runs neither read nor change what the user sees next time.
         persistence_path: if args.is_test_run() {
-            Some(std::env::temp_dir().join("raw-developer-test.ron"))
+            Some(std::env::temp_dir().join("speedraw-test.ron"))
         } else {
             session::file()
         },

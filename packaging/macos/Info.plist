@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>RawDeveloper</string>
-    <key>CFBundleDisplayName</key><string>RawDeveloper</string>
-    <key>CFBundleIdentifier</key><string>io.github.raw-developer</string>
-    <key>CFBundleExecutable</key><string>raw-developer</string>
+    <key>CFBundleName</key><string>speedRaw</string>
+    <key>CFBundleDisplayName</key><string>speedRaw</string>
+    <key>CFBundleIdentifier</key><string>org.speedraw.speedRaw</string>
+    <key>CFBundleExecutable</key><string>speedraw</string>
     <key>CFBundleIconFile</key><string>icon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>@VERSION@</string>
