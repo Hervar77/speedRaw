@@ -1,11 +1,12 @@
 //! Bar above the grid with the most common commands for the selected photos.
 
-use eframe::egui::{self, Id, ScrollArea, Ui};
+use eframe::egui::{self, Id, Ui};
 use rd_export::{hdr, panorama};
 use rd_i18n::tr;
 
 use crate::app::App;
 use crate::browser::{Action, can_merge, projections};
+use crate::looks::preset_menu;
 use crate::saver::Merge;
 use crate::widgets::{Icon, icon_button};
 
@@ -37,14 +38,9 @@ impl App {
                 }
                 ui.separator();
                 ui.menu_button(tr("Apply preset"), |ui| {
-                    ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
-                        for (i, name) in self.looks.names().iter().enumerate() {
-                            if ui.button(name).clicked() {
-                                action = Some(Action::Preset(i));
-                                ui.close();
-                            }
-                        }
-                    });
+                    if let Some(i) = preset_menu(ui, &self.looks.names()) {
+                        action = Some(Action::Preset(i));
+                    }
                 });
                 let mut command = |ui: &mut Ui, enabled: bool, text: &str, hint: &str, chosen: Action| {
                     if ui.add_enabled(enabled, egui::Button::new(text)).on_hover_text(hint).clicked() {

@@ -14,6 +14,7 @@ use rd_export::{hdr, panorama};
 use rd_library::PhotoEntry;
 use rd_sidecar::Flag;
 
+use crate::looks::preset_menu;
 use crate::saver::Merge;
 use crate::theme;
 use crate::thumbs::{Thumb, Thumbs};
@@ -69,7 +70,8 @@ pub enum Action {
 /// Everything needed for drawing. `shown` holds indices into `photos` in display order.
 pub struct Items<'a> {
     /// Names for the context menu.
-    pub presets: &'a [String],
+    /// Groups with their names.
+    pub presets: &'a [(String, Vec<String>)],
     pub can_paste: bool,
     pub photos: &'a [PhotoEntry],
     pub shown: &'a [usize],
@@ -287,6 +289,12 @@ pub fn can_merge<'a>(photos: impl Iterator<Item = &'a PhotoEntry> + Clone, most:
 }
 
 fn menu(ui: &mut Ui, items: &Items) -> Option<Action> {
+    let mut preset = None;
+    let action = commands(ui, items, &mut preset);
+    preset.map(Action::Preset).or(action)
+}
+
+fn commands(ui: &mut Ui, items: &Items, preset: &mut Option<usize>) -> Option<Action> {
     let mut action = None;
     let mut entry = |ui: &mut Ui, text: &str, chosen: Action| {
         if ui.button(text).clicked() {
@@ -314,11 +322,9 @@ fn menu(ui: &mut Ui, items: &Items) -> Option<Action> {
         entry(ui, tr("Paste settings"), Action::PasteEdit);
     }
     ui.menu_button(tr("Apply preset"), |ui| {
-        ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
-            for (i, name) in items.presets.iter().enumerate() {
-                entry(ui, name, Action::Preset(i));
-            }
-        });
+        if let Some(i) = preset_menu(ui, items.presets) {
+            *preset = Some(i);
+        }
     });
     entry(ui, tr("Reset edits"), Action::ResetEdit);
     ui.separator();

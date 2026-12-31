@@ -94,7 +94,7 @@ Dafür lädst du einmal in den Einstellungen unter *Künstliche Intelligenz* ein
 
 ## Presets, Versionen und Verlauf (Umschalt + P)
 
-Fahre über ein Preset, um es im Foto zu sehen. Nach dem Klick erscheint darunter ein Regler *Stärke* von 0 bis 200 %, bis du etwas anderes änderst. *Als Preset speichern* sichert die aktuellen Regler. *Version festhalten* merkt sich den Stand eines Fotos, zu dem du später zurückkehren kannst.
+Fahre über ein Preset, um es im Foto zu sehen. Die Presets sind in Gruppen sortiert, ein Klick auf den Titel klappt eine auf oder zu. *Farbfilm*, *Diafilm*, *Alte Abzüge* und der größte Teil von *Schwarzweiß* erinnern an analoge Filme, samt Korn. Sie sind eigene Entwürfe nach Augenmaß, keine Messungen bestimmter Filme, und lassen deine Belichtung und die übrigen Regler unter *Licht* unberührt. Nach dem Klick erscheint darunter ein Regler *Stärke* von 0 bis 200 %, bis du etwas anderes änderst. *Als Preset speichern* sichert die aktuellen Regler. *Version festhalten* merkt sich den Stand eines Fotos, zu dem du später zurückkehren kannst.
 
 Der *Verlauf* zeigt jeden Schritt seit dem Öffnen des Fotos, den neuesten oben. Ein Klick springt dorthin. Die späteren Schritte bleiben, bis du etwas änderst. Beim Beenden wird der Verlauf vergessen, die Bearbeitung natürlich nicht. Soll ein Stand bleiben, halte ihn als Version fest.
 

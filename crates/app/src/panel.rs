@@ -98,8 +98,13 @@ pub fn section(ui: &mut Ui, title: &str, content: impl FnOnce(&mut Ui)) {
 
 /// `key` identifies the group if its title changes or appears twice.
 pub fn section_as(ui: &mut Ui, key: &str, title: &str, content: impl FnOnce(&mut Ui)) {
+    group(ui, key, title, true, content);
+}
+
+/// Group that is only expanded at first if wanted.
+pub fn group(ui: &mut Ui, key: &str, title: &str, open_at_first: bool, content: impl FnOnce(&mut Ui)) {
     let id = ui.make_persistent_id(("group", key));
-    let open = was_open(ui, key).unwrap_or(true);
+    let open = was_open(ui, key).unwrap_or(open_at_first);
     let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, open);
     let response = bar(ui, title, Some(state.openness(ui.ctx())));
     if response.clicked() {

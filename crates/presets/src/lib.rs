@@ -1,11 +1,14 @@
 //! Presets: stored slider values to apply to other photos. Your own ones are individual JSON files
 //! in the settings folder, so they can be passed on.
 
-use rd_i18n::{mark, tr};
+mod built_in;
+
+pub use built_in::{Group, built_in, groups};
+use rd_i18n::tr;
 use std::io::{self, Write};
 use std::path::PathBuf;
 
-use rd_core::{EditState, Grading, Grain, NoiseEdit, Parts, Sharpening, Tint, Vignette};
+use rd_core::{EditState, Parts};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -82,100 +85,6 @@ impl Collection {
     }
 }
 
-/// Presets that ship with the program, all designed independently.
-pub fn built_in() -> Vec<Preset> {
-    let look = Parts { light: true, curve: true, color: true, effects: true, ..Parts::NONE };
-    let color = Parts { color: true, ..Parts::NONE };
-    let make = |name: &str, parts: Parts, edit: EditState| Preset { name: name.into(), parts, edit };
-    let plain = EditState::default;
-    let tint = |hue, saturation| Tint { hue, saturation, luminance: 0.0 };
-
-    let mut gray = EditState { saturation: -100.0, contrast: 12.0, ..plain() };
-    gray.mixer.luminance = [10.0, 15.0, 10.0, -5.0, -10.0, -25.0, 0.0, 0.0];
-    let mut strong_gray = EditState {
-        saturation: -100.0,
-        contrast: 35.0,
-        clarity: 30.0,
-        blacks: -20.0,
-        whites: 15.0,
-        grain: Grain { amount: 25.0, size: 30.0 },
-        ..plain()
-    };
-    strong_gray.mixer.luminance = [25.0, 20.0, 15.0, -20.0, -30.0, -60.0, -20.0, 0.0];
-    let mut landscape = EditState {
-        clarity: 20.0,
-        texture: 20.0,
-        dehaze: 12.0,
-        vibrance: 25.0,
-        highlights: -30.0,
-        shadows: 20.0,
-        ..plain()
-    };
-    landscape.mixer.luminance[5] = -20.0;
-    landscape.mixer.saturation[3] = 10.0;
-    let mut matte = EditState { contrast: -10.0, vibrance: -10.0, ..plain() };
-    matte.curves.master = vec![[0.0, 0.08], [0.25, 0.24], [0.75, 0.77], [1.0, 0.96]];
-    matte.grading =
-        Grading { shadows: tint(240.0, 12.0), highlights: tint(75.0, 10.0), ..Grading::default() };
-
-    vec![
-        make(mark("Vivid"), look, EditState { contrast: 20.0, vibrance: 35.0, clarity: 12.0, ..plain() }),
-        make(
-            mark("Soft"),
-            look,
-            EditState { contrast: -15.0, highlights: -25.0, shadows: 25.0, clarity: -10.0, ..plain() },
-        ),
-        make(mark("Landscape"), look, landscape),
-        make(
-            mark("Portrait"),
-            look,
-            EditState {
-                texture: -25.0,
-                clarity: -10.0,
-                shadows: 15.0,
-                highlights: -15.0,
-                vibrance: 8.0,
-                ..plain()
-            },
-        ),
-        make(mark("Matte"), look, matte),
-        make(mark("Black and white"), look, gray),
-        make(mark("Black and white, strong"), look, strong_gray),
-        make(
-            mark("Warm light"),
-            color,
-            EditState {
-                grading: Grading {
-                    midtones: tint(65.0, 15.0),
-                    highlights: tint(80.0, 30.0),
-                    ..Grading::default()
-                },
-                vibrance: 10.0,
-                ..plain()
-            },
-        ),
-        make(
-            mark("Cool shadows"),
-            color,
-            EditState { grading: Grading { shadows: tint(245.0, 35.0), ..Grading::default() }, ..plain() },
-        ),
-        make(
-            mark("High ISO"),
-            Parts { detail: true, ..Parts::NONE },
-            EditState {
-                noise: NoiseEdit { luminance: 45.0, detail: 50.0, color: Some(40.0), ai: None },
-                sharpening: Sharpening { amount: Some(40.0), masking: 30.0, ..Sharpening::default() },
-                ..plain()
-            },
-        ),
-        make(
-            mark("Dark corners"),
-            Parts { effects: true, ..Parts::NONE },
-            EditState { vignette: Vignette { amount: -35.0, ..Vignette::default() }, ..plain() },
-        ),
-    ]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -201,6 +110,29 @@ mod tests {
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1, "nothing outside the folder");
         collection.delete(&preset.name).unwrap();
         assert_eq!(collection.load().len(), 1);
+    }
+
+    #[test]
+    fn groups_are_short_and_names_unique() {
+        let groups = groups();
+        assert!(groups.iter().all(|g| (2..=8).contains(&g.presets.len())));
+        let mut names: Vec<String> = built_in().into_iter().map(|p| p.name).collect();
+        let count = names.len();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), count);
+    }
+
+    #[test]
+    fn film_keeps_the_light_the_user_has_set() {
+        let edit = EditState { exposure: 0.7, highlights: -40.0, ..Default::default() };
+        for group in &groups()[3..] {
+            for preset in &group.presets {
+                let new = preset.apply(&edit);
+                assert_eq!((new.exposure, new.highlights), (0.7, -40.0), "{}", preset.name);
+                assert_ne!(preset.apply_with(&edit, 0.5), new);
+            }
+        }
     }
 
     #[test]

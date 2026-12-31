@@ -6,14 +6,14 @@ use std::path::PathBuf;
 use eframe::egui::{self, Key, ScrollArea, Ui};
 use rd_core::{EditState, MAX_STRENGTH, Parts};
 use rd_i18n::{tr, tr_name};
-use rd_presets::{Collection, Preset, built_in};
+use rd_presets::{Collection, Group, Preset, groups};
 use rd_sidecar::Snapshot;
 
 use crate::app::{App, Saved};
 use crate::develop::{Changes, positive};
 use crate::dialog;
 use crate::manage::name_field;
-use crate::panel::section;
+use crate::panel::{group, section};
 use crate::sidebar::list;
 use crate::theme;
 use crate::widgets::Slider;
@@ -37,7 +37,7 @@ struct Applied {
 pub struct Looks {
     pub collection: Collection,
     own: Vec<Preset>,
-    built_in: Vec<Preset>,
+    built_in: Vec<Group>,
     /// Copied settings.
     pub copied: Option<(EditState, Parts)>,
     /// Most recently chosen groups, also apply next time.
@@ -60,7 +60,7 @@ impl Looks {
         Self {
             own: collection.load(),
             collection,
-            built_in: built_in(),
+            built_in: groups(),
             copied: None,
             parts: Parts::default(),
             choosing: None,
@@ -70,16 +70,42 @@ impl Looks {
         }
     }
 
-    /// Names of all presets in the order of [`Self::all`], built-in ones translated.
-    pub fn names(&self) -> Vec<String> {
-        let own = self.own.iter().map(|p| p.name.clone());
-        own.chain(self.built_in.iter().map(|p| tr_name(&p.name))).collect()
+    /// Titles of the groups with the names of their presets, in the order of [`Self::all`].
+    pub fn names(&self) -> Names {
+        let own = self.own.iter().map(|p| p.name.clone()).collect();
+        let others = self
+            .built_in
+            .iter()
+            .map(|g| (tr_name(g.name), g.presets.iter().map(|p| tr_name(&p.name)).collect()));
+        let all = std::iter::once((tr("Your presets").to_owned(), own)).chain(others);
+        all.filter(|(_, names): &(String, Vec<String>)| !names.is_empty()).collect()
     }
 
     /// Own ones first.
     pub fn all(&self) -> impl Iterator<Item = &Preset> {
-        self.own.iter().chain(&self.built_in)
+        self.own.iter().chain(self.built_in.iter().flat_map(|g| &g.presets))
     }
+}
+
+pub type Names = Vec<(String, Vec<String>)>;
+
+/// Menu with a submenu for every group. Returns the position in [`Looks::all`] of the chosen preset.
+pub fn preset_menu(ui: &mut Ui, groups: &[(String, Vec<String>)]) -> Option<usize> {
+    let (mut chosen, mut first) = (None, 0);
+    for (title, names) in groups {
+        ui.menu_button(title, |ui| {
+            ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
+                for (i, name) in names.iter().enumerate() {
+                    if ui.button(name).clicked() {
+                        chosen = Some(first + i);
+                        ui.close();
+                    }
+                }
+            });
+        });
+        first += names.len();
+    }
+    chosen
 }
 
 fn part_boxes(ui: &mut Ui, parts: &mut Parts) {
@@ -318,9 +344,12 @@ impl App {
 
     fn preset_section(&mut self, ui: &mut Ui) {
         let (mut apply, mut delete) = (None, None);
-        for own in [true, false] {
-            let presets = if own { self.looks.own.clone() } else { self.looks.built_in.clone() };
-            section(ui, if own { tr("Your presets") } else { tr("Presets") }, |ui| {
+        let own = (true, "Your presets", self.looks.own.clone());
+        let others = self.looks.built_in.iter().map(|g| (false, g.name, g.presets.clone()));
+        let all: Vec<_> = std::iter::once(own).chain(others).collect();
+        for (i, (own, title, presets)) in all.into_iter().enumerate() {
+            // Only the first ones are open at the beginning, the lists would be too long otherwise.
+            group(ui, title, &tr_name(title), i < 2, |ui| {
                 if own && presets.is_empty() {
                     ui.weak(tr("None yet. “Save as preset” creates one from the current sliders."));
                 }

@@ -94,7 +94,7 @@ Download a model for it once in the settings under *Artificial intelligence*: th
 
 ## Presets, snapshots and history (Shift + P)
 
-Hover over a preset to preview it. After the click a slider *Strength* from 0 to 200 % appears below it until you change something else. *Save as preset* stores the current sliders. *Take snapshot* keeps the current state of a photo so that you can return to it.
+Hover over a preset to preview it. The presets are sorted into groups, a click on the title opens or closes one. *Color film*, *Slide film*, *Old prints* and most of *Black and white* resemble analog film including its grain. They are designs of our own made by eye, not measurements of particular films, and leave your exposure and the other sliders under *Light* alone. After the click a slider *Strength* from 0 to 200 % appears below it until you change something else. *Save as preset* stores the current sliders. *Take snapshot* keeps the current state of a photo so that you can return to it.
 
 The *history* lists every step since the photo was opened, the latest at the top. Click a step to go there. The later ones stay until you change something. The history is forgotten when you quit, your edits are not. Take a snapshot of a state you want to keep.
 

@@ -2523,6 +2523,17 @@ mod tests {
         assert_eq!(harness.state().edit, EditState::default());
         command(&mut harness, choose, Key::Z);
 
+        // The other groups are closed until they are needed. The menus count through all of them.
+        assert!(harness.query_by_label("Reportage").is_none());
+        harness.get_by_label("Black and white").click_accesskit();
+        steps(&mut harness, 30);
+        assert!(harness.query_by_label("Reportage").is_some());
+        harness.get_by_label("Black and white").click_accesskit();
+        steps(&mut harness, 30);
+        let names: Vec<String> = harness.state().looks.names().into_iter().flat_map(|g| g.1).collect();
+        let presets: Vec<String> = harness.state().looks.all().map(|p| p.name.clone()).collect();
+        assert_eq!(names, presets);
+
         // Take a snapshot, keep editing, return.
         harness.get_by_label("Take snapshot").click_accesskit();
         harness.step();
