@@ -92,6 +92,6 @@ $wix = if ($env:WIX) { Join-Path $env:WIX "bin\" } else { "" }
 Invoke-Checked "${wix}candle.exe" @("-arch", "x64", "-dVersion=$version", "-out", "target\package\main.wixobj",
     "packaging\windows\main.wxs")
 Invoke-Checked "${wix}candle.exe" @("-arch", "x64", "-out", "target\package\ai.wixobj", "target\package\ai.wxs")
-Invoke-Checked "${wix}light.exe" @("-out", $installer, "target\package\main.wixobj", "target\package\ai.wixobj")
+Invoke-Checked "${wix}light.exe" @("-spdb", "-out", $installer, "target\package\main.wixobj", "target\package\ai.wixobj")
 Add-Signature $installer
 Write-Output $installer

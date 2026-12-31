@@ -4,7 +4,8 @@
   <Product Id="*" Name="speedRaw" Language="1033" Version="$(var.Version)"
            Manufacturer="Tobias Frie" UpgradeCode="6B0E0E7B-6C0C-4B7C-9C39-2D6A7C1E5F34">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" />
-    <MajorUpgrade DowngradeErrorMessage="A newer version is already installed." />
+    <!-- Same version: for trying out builds before a release. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version is already installed." />
     <MediaTemplate EmbedCab="yes" />
     <Icon Id="AppIcon" SourceFile="packaging\icon\icon.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
