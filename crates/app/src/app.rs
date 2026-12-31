@@ -3015,6 +3015,9 @@ mod tests {
         harness.state_mut().ask(Ask::CreateAlbum { name: "Best".into(), photos: ids });
         wait(&mut harness, "album", |a| a.manage.overview.albums.iter().any(|b| b.photos == 2));
         wait(&mut harness, "keyword", |a| a.manage.overview.keywords == ["Tournament"]);
+        // Also without any other change to the catalog.
+        harness.state_mut().change_targets(|r| r.add_keyword("Riding"));
+        wait(&mut harness, "new keyword", |a| a.manage.overview.keywords == ["Riding", "Tournament"]);
         assert!(photos.join("a.jpg.xmp").exists() && !photos.join("b.jpg.xmp").exists());
 
         // Search and filter hide photos, navigation stays within the rest.

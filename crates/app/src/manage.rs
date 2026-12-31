@@ -98,6 +98,8 @@ pub struct Manage {
     /// Folder to remove from the catalog, `true` for its missing photos only.
     pub dropping: Option<(FolderInfo, bool)>,
     keyword: String,
+    /// Photos with keywords the overview does not know yet are being saved.
+    new_keywords: bool,
     versions: Option<(i64, Vec<rd_catalog::Version>)>,
     /// A text field is active, letters are not commands then.
     pub typing: bool,
@@ -235,9 +237,13 @@ impl App {
                     if self.recent.get(&photo) == Some(&record) {
                         self.recent.remove(&photo);
                     }
+                    let overview = &self.manage.overview;
+                    self.manage.new_keywords |=
+                        record.keywords.iter().any(|k| !overview.keywords.contains(k));
                     // Other photos may belong to the albums that fill themselves now.
-                    if self.recent.is_empty() && self.manage.overview.albums.iter().any(|a| a.rule.is_some())
-                    {
+                    let filling = overview.albums.iter().any(|a| a.rule.is_some());
+                    if self.recent.is_empty() && (filling || self.manage.new_keywords) {
+                        self.manage.new_keywords = false;
                         self.ask(Ask::Overview);
                     }
                 }

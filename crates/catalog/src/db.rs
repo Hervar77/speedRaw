@@ -177,9 +177,10 @@ fn snapshots_from(text: Option<String>) -> Vec<Snapshot> {
     text.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
 }
 
-/// Paths that are not valid Unicode cannot be stored in the catalog.
-pub(crate) fn path_text(path: &Path) -> Option<&str> {
-    path.to_str()
+/// Paths that are not valid Unicode cannot be stored in the catalog. The same folder always gives the
+/// same text, on Windows also with `/` instead of `\`.
+pub(crate) fn path_text(path: &Path) -> Option<String> {
+    path.components().collect::<PathBuf>().into_os_string().into_string().ok()
 }
 
 impl Catalog {
@@ -439,7 +440,7 @@ impl Catalog {
             };
             transaction
                 .prepare_cached("INSERT OR IGNORE INTO folders (path) VALUES (?1)")?
-                .execute([folder])?;
+                .execute([&folder])?;
             let folder: i64 = transaction
                 .prepare_cached("SELECT id FROM folders WHERE path = ?1")?
                 .query_row([folder], |r| r.get(0))?;
@@ -634,7 +635,7 @@ impl Catalog {
                 return Err(Error::Refused(tr!("{}: path cannot be represented", new.display())));
             };
             let taken: Option<i64> = transaction
-                .query_row("SELECT id FROM folders WHERE path = ?1", [text], |r| r.get(0))
+                .query_row("SELECT id FROM folders WHERE path = ?1", [&text], |r| r.get(0))
                 .optional()?;
             if taken.is_some_and(|id| id != folder.id) {
                 return Err(Error::Refused(tr!("{} is already in the catalog", new.display())));

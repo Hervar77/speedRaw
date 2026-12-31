@@ -36,3 +36,5 @@ Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide hab
 - Beim Wechsel zu *Entfernen (KI)* wurden vorhandene Reparaturen umgewandelt.
 - Direkt nach einer Reparatur ließ sich die Pinselgröße nicht mit Umschalt und Mausrad ändern.
 - Die manuelle Belichtung hieß auf Deutsch „Handbuch“ statt „Manuell“.
+- Neue Stichwörter fehlten in der Übersicht, bis sich im Katalog etwas anderes änderte.
+- Unter Windows ließen sich HDR-Fotos und Panoramen nicht speichern.

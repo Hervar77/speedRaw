@@ -4,7 +4,7 @@ What is new for the people who use speedRaw. Every entry counts one for the last
 
 ## Not released yet
 
-Since 0.1.0: 18 new features and 9 fixes, which makes 0.2.27 so far. Version 0.1.0 was never published.
+Since 0.1.0: 18 new features and 11 fixes, which makes 0.2.29 so far. Version 0.1.0 was never published.
 
 ### New
 
@@ -38,3 +38,5 @@ Since 0.1.0: 18 new features and 9 fixes, which makes 0.2.27 so far. Version 0.1
 - Switching to *Remove (AI)* turned existing repairs into removals.
 - Shift and mouse wheel did not change the size right after a repair.
 - In German, manual exposure was called "Handbuch" instead of "Manuell".
+- New keywords were missing in the overview until something else changed.
+- On Windows, HDR photos and panoramas could not be saved.

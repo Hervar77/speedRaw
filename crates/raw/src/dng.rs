@@ -132,7 +132,8 @@ pub fn write_linear_dng(
         dng.close().map_err(|e| text(&e))
     };
     camera::catch_quietly(write).map_err(|_| LoadError::Crashed)?.map_err(LoadError::Raw)?;
-    File::open(target)?.sync_all()?;
+    // Windows only does this for files that may be written.
+    File::options().write(true).open(target)?.sync_all()?;
     let written = camera::catch_quietly(|| camera::load(target)).map_err(|_| LoadError::Crashed)??;
     if same_picture(image, &written) {
         Ok(())

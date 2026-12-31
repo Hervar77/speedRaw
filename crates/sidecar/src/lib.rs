@@ -321,7 +321,8 @@ mod tests {
 
     fn setup() -> (tempfile::TempDir, PathBuf, Store) {
         let dir = tempfile::tempdir().unwrap();
-        let photo = dir.path().join("IMG & Co <1>.CR3");
+        // Windows does not allow all of them.
+        let photo = dir.path().join(if cfg!(windows) { "IMG & Co '1'.CR3" } else { "IMG & Co <1>.CR3" });
         std::fs::write(&photo, b"raw").unwrap();
         let store = Store::new(Some(dir.path().join("fallback")));
         (dir, photo, store)
