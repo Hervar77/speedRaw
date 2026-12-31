@@ -1,0 +1,15 @@
+# Settings for the web server (Apache).
+AddDefaultCharset utf-8
+AddType image/webp .webp
+AddType font/woff2 .woff2
+Options -Indexes
+ErrorDocument 404 /404.html
+
+<IfModule mod_headers.c>
+  Header set Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "no-referrer"
+  <FilesMatch "\.(webp|woff2|svg)$">
+    Header set Cache-Control "max-age=604800"
+  </FilesMatch>
+</IfModule>

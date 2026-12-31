@@ -1,0 +1,5 @@
+{
+  "owner": ["Vorname Nachname", "Straße Nr.", "PLZ Ort", "Deutschland"],
+  "email": "info@speedraw.org",
+  "log_days": {"de": "7 Tagen", "en": "7 days"}
+}

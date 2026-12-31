@@ -37,6 +37,17 @@ The scripts for macOS and Windows have been written but not run yet.
 3. **Licenses:** run `packaging/third_party.py` after changing dependencies.
 4. **Patents:** HEIC uses HEVC, which is covered by patents in some countries. Clarify this before selling the program.
 
+## Website
+
+`website/build.py` creates speedraw.org in `target/website`, in English and German, with the manual from `docs/`. It needs nothing but Python. `--serve` shows a draft on this computer.
+
+1. Fill in `website/owner.json` with name, address and how long the web server keeps its logs (see `owner.example.json`). The file stays on your computer and is not part of the repository.
+2. Set `VERSION` and `PUBLIC` at the top of `website/build.py` as soon as there is a release that everybody can download.
+3. Run `website/build.py --publish`. It stops if anything is missing.
+4. Upload everything in `target/website`, including the hidden file `.htaccess`.
+
+The website loads nothing from other servers and uses no cookies. Keep it that way, the privacy policy says so.
+
 ## Signing
 
 Without a signature Windows and macOS warn at the first start. You need your own certificates. The scripts only read these variables, nothing is stored in the repository:

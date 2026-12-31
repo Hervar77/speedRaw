@@ -3,3 +3,6 @@
 /*-source.zip*
 /.claude/
 __pycache__/
+
+# Name and address for the website, see website/owner.example.json
+/website/owner.json

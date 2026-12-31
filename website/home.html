@@ -1,0 +1,80 @@
+<section class="hero">
+  <h1>{{headline}}</h1>
+  <div>
+    <p class="lead">{{lead}}</p>
+    <p class="actions">{{download_button}}<a class="button quiet" href="#looks">{{see_more}}</a></p>
+  </div>
+</section>
+
+<figure class="compare" data-before="{{histogram_before}}" data-after="{{histogram_after}}">
+  <div class="stage">
+    <img src="/assets/after.webp" width="2000" height="1125" alt="{{compare_alt}}" fetchpriority="high">
+    <img class="before" src="/assets/before.webp" width="2000" height="1125" alt="">
+    <span class="tag left">{{before}}</span><span class="tag right">{{after}}</span>
+    <svg class="histogram" viewBox="0 0 128 56" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+    <span class="handle" aria-hidden="true"></span>
+    <input type="range" min="0" max="100" value="50" step="0.5" aria-label="{{compare_label}}">
+  </div>
+  <figcaption>{{compare_caption}}</figcaption>
+</figure>
+
+<section class="facts" aria-label="{{facts}}">
+  {{fact_items}}
+</section>
+
+<section id="looks" class="looks">
+  <div class="text">
+    <h2>{{looks_title}}</h2>
+    <p>{{looks_text}}</p>
+    <div class="choices" role="group" aria-label="{{looks_title}}">
+      {{look_buttons}}
+    </div>
+    <p class="note">{{looks_note}}</p>
+  </div>
+  <img class="look" src="/assets/look-0.webp" width="1400" height="875" alt="{{looks_alt}}" loading="lazy">
+</section>
+
+<section class="shot">
+  <h2>{{masks_title}}</h2>
+  <p>{{masks_text}}</p>
+  <img src="/assets/masks-{{lang}}.webp" width="1360" height="860" alt="{{masks_alt}}" loading="lazy">
+</section>
+
+<section class="remove">
+  <div class="text">
+    <h2>{{remove_title}}</h2>
+    <p>{{remove_text}}</p>
+  </div>
+  <img src="/assets/remove-{{lang}}.webp" width="1824" height="{{remove_height}}" alt="{{remove_alt}}" loading="lazy">
+</section>
+
+<section class="shot">
+  <h2>{{library_title}}</h2>
+  <p>{{library_text}}</p>
+  <img src="/assets/library-{{lang}}.webp" width="1360" height="860" alt="{{library_alt}}" loading="lazy">
+</section>
+
+<section class="more">
+  <h2>{{more_title}}</h2>
+  <dl>
+    {{more_items}}
+  </dl>
+</section>
+
+<section class="promise" id="privacy">
+  <h2>{{promise_title}}</h2>
+  <p>{{promise_text}}</p>
+  <p>{{promise_ai}}</p>
+</section>
+
+<section id="download" class="download">
+  <h2>{{download_title}}</h2>
+  <p>{{download_text}}</p>
+  <table>
+    <thead><tr><th scope="col">{{system}}</th><th scope="col">{{packages}}</th><th scope="col">{{state}}</th></tr></thead>
+    <tbody>
+      {{download_rows}}
+    </tbody>
+  </table>
+  <p class="note">{{requirements}}</p>
+</section>

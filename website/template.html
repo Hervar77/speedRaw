@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#18181a">
+<link rel="canonical" href="https://speedraw.org{{path}}">
+{{alternates}}
+<meta property="og:title" content="speedRaw">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="https://speedraw.org/assets/after.webp">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+<header class="top">
+  <a class="brand" href="{{home}}"><img src="/assets/icon.svg" width="34" height="34" alt="">speedRaw</a>
+  <nav aria-label="{{menu}}">
+    {{menu_links}}
+  </nav>
+  <a class="language" href="{{other_path}}" hreflang="{{other_lang}}" lang="{{other_lang}}">{{other_name}}</a>
+</header>
+<main id="main">
+{{body}}
+</main>
+<footer>
+  <p>© 2026–2027 Tobias Frie. {{footer_license}}</p>
+  <p>{{footer_photos}}</p>
+  <nav aria-label="{{legal}}"><a href="{{imprint_path}}">{{imprint}}</a><a href="{{privacy_path}}">{{privacy_title}}</a></nav>
+</footer>
+</body>
+</html>
