@@ -74,6 +74,11 @@ impl Queue {
         Some(paths)
     }
 
+    /// Whoever had the photos is gone.
+    fn take_back(&mut self) {
+        self.waiting.extend(self.handed.drain().map(|(_, place)| place));
+    }
+
     /// Answers for a folder that is no longer open are not known.
     fn answered(&mut self, photo: &Path, good: bool) -> Option<usize> {
         let place = self.handed.remove(photo)?;
@@ -135,11 +140,14 @@ impl Ai {
         }
     }
 
-    /// Models run on something else from now on. A download is not interrupted for that.
+    /// Models run on something else from now on. A download or search is not interrupted for that,
+    /// photos are handed over again.
     pub fn use_gpu(&mut self, on: bool) {
         self.gpu = on;
-        if !self.is_busy() {
+        if !self.searching && !self.is_loading() {
             self.helper = None;
+            self.content.take_back();
+            self.faces.take_back();
         }
     }
 
@@ -668,5 +676,21 @@ impl Ai {
 
     pub fn pretend_search(&mut self, number: u64) {
         (self.asked, self.searching) = (number, true);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Otherwise the photos the old program had would stay unanswered forever.
+    #[test]
+    fn photos_are_handed_over_again() {
+        let mut ai = Ai::default();
+        ai.content.waiting = vec![1];
+        ai.content.handed = [(PathBuf::from("a"), 2), (PathBuf::from("b"), 3)].into();
+        ai.use_gpu(false);
+        ai.content.waiting.sort_unstable();
+        assert_eq!((ai.content.waiting.as_slice(), ai.content.handed.len()), (&[1, 2, 3][..], 0));
     }
 }

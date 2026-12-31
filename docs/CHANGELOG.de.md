@@ -38,3 +38,5 @@ Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide hab
 - Die manuelle Belichtung hieß auf Deutsch „Handbuch“ statt „Manuell“.
 - Neue Stichwörter fehlten in der Übersicht, bis sich im Katalog etwas anderes änderte.
 - Unter Windows ließen sich HDR-Fotos und Panoramen nicht speichern.
+- Auf Rechnern ohne echte Grafikkarte, zum Beispiel in virtuellen Maschinen, kam die Auswertung der Fotos nicht voran.
+- Unter Windows und macOS standen Logo und Name oben im Fenster doppelt.

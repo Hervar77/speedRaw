@@ -390,7 +390,8 @@ impl App {
             mixer_color: 0,
             grading_range: 0,
             tools: Tools::default(),
-            ai: Ai::new(&ctx, settings.use_gpu),
+            // Not on a simulated graphics card either, as in virtual machines.
+            ai: Ai::new(&ctx, use_gpu),
             smart: Smart::default(),
             removing: Removing::default(),
             settings,
@@ -1236,10 +1237,14 @@ impl App {
                 chrome.left_buttons(ui);
                 ui.add_space(6.0);
             }
-            ui.add_space(2.0);
-            self.program_icon(ui, 28.0);
-            ui.add(egui::Label::new(RichText::new(TITLE).size(theme::TITLE_SIZE).strong()).selectable(false));
-            ui.add_space(14.0);
+            // Other systems already show both in the title bar of the window.
+            if self.chrome.is_some() {
+                ui.add_space(2.0);
+                self.program_icon(ui, 28.0);
+                let name = RichText::new(TITLE).size(theme::TITLE_SIZE).strong();
+                ui.add(egui::Label::new(name).selectable(false));
+                ui.add_space(14.0);
+            }
             let has_photos = !self.shown.is_empty();
             let module = |text: &str| RichText::new(text).size(theme::TITLE_SIZE);
             let library = self.view == View::Grid;

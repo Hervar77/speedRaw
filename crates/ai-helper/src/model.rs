@@ -1,6 +1,7 @@
 //! Both parts of SigLIP 2 with ONNX Runtime.
 
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, anyhow, ensure};
 use image::RgbImage;
@@ -64,7 +65,8 @@ fn compute(session: &mut Session, pictures: &[RgbImage]) -> anyhow::Result<Vec<F
     split(outputs["pooler_output"].try_extract_tensor::<f32>()?.1, pictures.len())
 }
 
-/// Some graphics drivers compute nonsense, so the graphics card has to agree with the processor.
+/// Some graphics drivers compute nonsense, so the graphics card has to agree with the processor. Some
+/// only simulate a graphics card and are much slower.
 fn checked(environment: &Environment, file: &Path, cpu: &mut Session) -> anyhow::Result<Session> {
     let mut fast = session(environment, file, true)?;
     let probe = |seed: u32| {
@@ -73,9 +75,15 @@ fn checked(environment: &Environment, file: &Path, cpu: &mut Session) -> anyhow:
         })
     };
     let probes: Vec<RgbImage> = (1..=4).map(probe).collect();
+    let start = Instant::now();
     let right = compute(cpu, &probes)?;
-    for _ in 0..4 {
+    let usual = start.elapsed();
+    for round in 0..4 {
+        let start = Instant::now();
         let found = compute(&mut fast, &probes)?;
+        // The first time also prepares everything.
+        let limit = if round == 0 { usual * 4 + Duration::from_secs(10) } else { usual * 3 };
+        ensure!(start.elapsed() < limit, "slower than the processor");
         let worst = found.iter().zip(&right).map(|(a, b)| a.similarity(b)).fold(1.0, f32::min);
         ensure!(worst > 0.99, "results differ from the processor, similarity {worst}");
     }
