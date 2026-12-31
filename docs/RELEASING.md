@@ -20,7 +20,7 @@ By hand (*Actions > Release > Run workflow*) it also builds for a single system.
 
 ### Other systems
 
-The scripts for macOS and Windows have been written but not run yet.
+The scripts for macOS and Windows run on GitHub. The Windows installer has been tried in a virtual machine without a graphics card, the app for macOS not yet on a real Mac.
 
 ### The program for AI features
 

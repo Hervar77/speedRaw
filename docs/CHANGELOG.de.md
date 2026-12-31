@@ -2,7 +2,7 @@
 
 Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide haben immer gleich viele Einträge in derselben Reihenfolge.
 
-## In Arbeit
+## 0.2.31 (31.12.2026)
 
 ### Neu
 

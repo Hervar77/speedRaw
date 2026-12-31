@@ -2,9 +2,9 @@
 
 What is new for the people who use speedRaw. Every entry counts one for the last part of the version number, see [docs/RELEASING.md](docs/RELEASING.md). Work on the website, the packaging scripts or the code itself is not listed.
 
-## Not released yet
+## 0.2.31 (2026-12-31)
 
-Since 0.1.0: 18 new features and 13 fixes, which makes 0.2.31 so far. Version 0.1.0 was never published.
+The first published version, with 18 new features and 13 fixes since 0.1.0, which was never published.
 
 ### New
 

@@ -131,8 +131,8 @@ The first release is being prepared. Until then you can [build speedRaw yourself
 | System | Packages | State |
 |---|---|---|
 | **Linux** | `.deb`, `.rpm`, Arch, Flatpak, AppImage, `.tar.gz` | In daily use during development. Installing is tested on Ubuntu 24.04, Debian 13, Fedora, openSUSE Tumbleweed and Arch |
-| **Windows** | `.msi` | Written, but not tried yet |
-| **macOS** | `.dmg` for Apple chips (M1 or newer) | Written, but not tried yet |
+| **Windows** | `.msi` | Tried on Windows 11 |
+| **macOS** | `.dmg` for Apple chips (M1 or newer) | Builds, all tests pass, but nobody has tried the app yet |
 
 The Linux packages need Ubuntu 24.04, Debian 13 or anything newer. The Flatpak brings its own base, so it is meant for older systems too. A graphics card makes everything faster, but is not required.
 

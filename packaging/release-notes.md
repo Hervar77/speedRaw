@@ -13,6 +13,8 @@
 
 The AppImage and the tar.gz need a system about as new as Ubuntu 24.04. The Flatpak also runs on older ones.
 
+The app for macOS passes all automatic tests, but nobody has tried it on a real Mac yet. Please [report](https://github.com/Hervar77/speedRaw/issues) what does not work.
+
 ## Warnings on Windows and macOS
 
 The installers are not signed yet, so both systems warn about an unknown developer.
