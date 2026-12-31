@@ -37,7 +37,7 @@ jobs:
           echo "494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15  $RUNNER_TEMP/nfpm.tar.gz" | sha256sum -c
           tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/nfpm.tar.gz" nfpm
           echo "NFPM=$RUNNER_TEMP/nfpm" >> "$GITHUB_ENV"
-          sudo apt-get update && sudo apt-get install -y flatpak
+          sudo apt-get update && sudo apt-get install -y flatpak librsvg2-common
       - name: Try the packages with placeholders, long before the programs are ready
         if: runner.os == 'Linux'
         run: |
