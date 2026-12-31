@@ -7,6 +7,7 @@ use rayon::prelude::*;
 use rd_core::{Point, Rect, Spot, SpotMode, distance_to_path};
 
 use crate::PipelineError;
+use crate::fill;
 use crate::stroke;
 
 type Rgb = [f32; 3];
@@ -53,7 +54,7 @@ impl Applied {
 }
 
 /// Points and radius in pixels of the whole sensor image.
-fn to_pixels(region: Rect, points: &[Point], radius: f32) -> Option<(Vec<Point>, f32)> {
+pub fn to_pixels(region: Rect, points: &[Point], radius: f32) -> Option<(Vec<Point>, f32)> {
     let unit = region.width.max(region.height) as f32;
     let points: Vec<Point> =
         points.iter().map(|p| [p[0] * unit + region.x as f32, p[1] * unit + region.y as f32]).collect();
@@ -69,6 +70,9 @@ fn ring(radius: f32) -> f32 {
 
 fn apply(canvas: &mut impl Canvas, region: Rect, spot: &Spot) -> Result<Option<Before>, PipelineError> {
     let Some((points, radius)) = to_pixels(region, &spot.points, spot.radius) else { return Ok(None) };
+    if spot.mode == SpotMode::Remove {
+        return remove(canvas, region, spot);
+    }
     let size = canvas.size();
     let Some(area) = stroke::bounds(&points, radius + ring(radius), size) else { return Ok(None) };
     let unit = region.width.max(region.height) as f32;
@@ -86,7 +90,7 @@ fn apply(canvas: &mut impl Canvas, region: Rect, spot: &Spot) -> Result<Option<B
     let source = canvas.read(from)?;
     let field = stroke::field(&points, radius, area);
     let new = match spot.mode {
-        SpotMode::Clone => source,
+        SpotMode::Clone | SpotMode::Remove => source,
         SpotMode::Heal => heal(&old, &source, &field, [area.width, area.height]),
     };
     let opacity = (spot.opacity / 100.0).clamp(0.0, 1.0);
@@ -98,6 +102,21 @@ fn apply(canvas: &mut impl Canvas, region: Rect, spot: &Spot) -> Result<Option<B
             let a = if *distance < 1.0 { opacity * stroke::falloff(*distance, spot.feather) } else { 0.0 };
             if a > 0.0 { std::array::from_fn(|c| old[c] + (new[c] - old[c]) * a) } else { *old }
         })
+        .collect();
+    canvas.write(area, &mixed)?;
+    Ok(Some((area, old)))
+}
+
+/// Without an answer of the model the photo stays as it is.
+fn remove(canvas: &mut impl Canvas, region: Rect, spot: &Spot) -> Result<Option<Before>, PipelineError> {
+    let Some((area, new, weights)) = fill::fill(canvas, region, spot)? else { return Ok(None) };
+    let old = canvas.read(area)?;
+    let opacity = (spot.opacity / 100.0).clamp(0.0, 1.0);
+    let mixed: Vec<Rgb> = old
+        .par_iter()
+        .zip(&new)
+        .zip(&weights)
+        .map(|((old, new), weight)| std::array::from_fn(|c| old[c] + (new[c] - old[c]) * weight * opacity))
         .collect();
     canvas.write(area, &mixed)?;
     Ok(Some((area, old)))

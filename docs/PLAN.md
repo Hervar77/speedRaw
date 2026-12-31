@@ -113,7 +113,7 @@ Umgesetzt in Etappe 7, aber diese Festlegungen gelten ab Etappe 0, damit nichts 
 |---|---|---|
 | Entrauschen | Ersetzt Schritte 2 und 3: Sensordaten hinein, lineares Bild heraus | Stärke und Modellversion; Ergebnis im Cache, neu berechenbar |
 | Masken (Motiv, Himmel, Person, Objekt) | Liefert eine Maske wie Pinsel oder Verlauf für Schritt 10 | Maske komprimiert im Sidecar |
-| Retusche (Entfernen, Füllen) | Nach Schritt 5, vor den Farbreglern | Maske im Sidecar, erzeugte Pixel in Begleitdatei neben dem Bild |
+| Retusche (Entfernen, Füllen) | Nach Schritt 5, vor den Farbreglern | Maske und kleine Vorlage des Modells im Sidecar, feine Pixel aus der Umgebung |
 
 - **Masken** sind im Bearbeitungsmodell eine Liste kombinierbarer Quellen. KI ist dort nur eine weitere Quelle und mit dem Pinsel korrigierbar.
 - **Reproduzierbar:** Erzeugte Masken und Pixel werden gespeichert, nicht bei jedem Öffnen neu berechnet. Ein neues Modell verändert alte Bearbeitungen nicht.
@@ -295,7 +295,7 @@ Installer (MSI, DMG, AppImage/Flatpak), Signierung, Monitorprofile auf allen Pla
 ### Etappe 7: KI und Zusammenfügen
 KI-Entrauschen, KI-Masken (Motiv, Himmel, Person, Objekt), KI-Retusche, alles lokal auf der GPU, ersatzweise auf der CPU; HDR und Panorama. Modelle nur mit passender Lizenz.
 
-**Stand 2026-12-29:** Stichwortvorschläge, Suche nach Bildinhalt, Personen und Masken sind umgesetzt und unter Linux geprüft. Belichtungsreihen lassen sich seit dem 2026-12-30 zu HDR zusammenführen (`crates/export/src/hdr.rs`, Ausrichten in `align.rs`), geprüft mit Reihen, die aus echten RAW-Fotos nachgestellt wurden. KI-Entrauschen mit RawNIND und Okeinla ist seit dem 2026-12-30 eingebaut (`crates/ai/src/denoise.rs`, `crates/ai-helper/src/denoise.rs`). Panoramen gibt es seit dem 2026-12-31 (`crates/export/src/panorama`). Offen ist die KI-Retusche. Die Installer für Windows und macOS nehmen das KI-Programm auf, sind aber noch nie gebaut worden.
+**Stand 2026-12-29:** Stichwortvorschläge, Suche nach Bildinhalt, Personen und Masken sind umgesetzt und unter Linux geprüft. Belichtungsreihen lassen sich seit dem 2026-12-30 zu HDR zusammenführen (`crates/export/src/hdr.rs`, Ausrichten in `align.rs`), geprüft mit Reihen, die aus echten RAW-Fotos nachgestellt wurden. KI-Entrauschen mit RawNIND und Okeinla ist seit dem 2026-12-30 eingebaut (`crates/ai/src/denoise.rs`, `crates/ai-helper/src/denoise.rs`). Panoramen gibt es seit dem 2026-12-31 (`crates/export/src/panorama`). Dinge entfernen mit LaMa geht seit dem 2026-12-31 (`crates/pipeline/src/fill.rs`, `crates/ai-helper/src/fill.rs`): Das Modell liefert eine Vorlage mit 512 × 512 Pixeln, die Einzelheiten werden in voller Auflösung aus der Umgebung geholt. Die kleine Fassung läuft auf dem Prozessor, die große auf der Grafikkarte. Die Installer für Windows und macOS nehmen das KI-Programm auf, sind aber noch nie gebaut worden.
 
 - **Eigenes Programm** (`ai-helper`): Nur dort stecken ONNX Runtime und Netzwerkcode. Modelle kommen erst auf Klick, mit Prüfsumme. Ergebnisse der GPU werden vor der Nutzung mit der CPU verglichen.
 - **Masken:** Motiv mit BiRefNet lite, Himmel mit skyseg, beide auf der CPU (rund 4 und 0,3 Sekunden). Objekte mit SAM 2.1 small, nach dem ersten Klick unter einer halben Sekunde. Das Modell sieht das ganze Foto aufrecht, unbearbeitet und mit 1536 Pixeln langer Kante. Danach werden die Kanten am Foto ausgerichtet.

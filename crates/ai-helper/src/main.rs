@@ -4,6 +4,7 @@
 mod denoise;
 mod download;
 mod faces;
+mod fill;
 mod masks;
 mod model;
 
@@ -52,6 +53,8 @@ struct Queue {
     photos: VecDeque<PathBuf>,
     faces: VecDeque<PathBuf>,
     downloads: VecDeque<Package>,
+    prepare_fill: bool,
+    holes: VecDeque<(u64, String, String)>,
     noisy: VecDeque<(PathBuf, DenoiseModel, PathBuf)>,
     ended: bool,
 }
@@ -71,6 +74,8 @@ impl Shared {
 enum Work {
     Download(Package),
     Denoise(PathBuf, DenoiseModel, PathBuf),
+    Fill(u64, String, String),
+    PrepareFill,
     Mask(u64, u64, String, Wanted),
     Texts(u64, Vec<String>),
     Photos(Vec<PathBuf>),
@@ -91,6 +96,8 @@ fn listen(shared: &Shared) {
         let mut queue = shared.lock();
         match request {
             Request::Download { package } => queue.downloads.push_back(package),
+            Request::PrepareFill => queue.prepare_fill = true,
+            Request::Fill { id, picture, mask } => queue.holes.push_back((id, picture, mask)),
             Request::Denoise { photo, model, target } => queue.noisy.push_back((photo, model, target)),
             Request::Faces { photos } => queue.faces.extend(photos),
             Request::Photos { photos } => queue.photos.extend(photos),
@@ -118,6 +125,12 @@ fn next(shared: &Shared) -> Option<Work> {
         }
         if let Some(package) = queue.downloads.pop_front() {
             return Some(Work::Download(package));
+        }
+        if let Some((id, picture, mask)) = queue.holes.pop_front() {
+            return Some(Work::Fill(id, picture, mask));
+        }
+        if std::mem::take(&mut queue.prepare_fill) {
+            return Some(Work::PrepareFill);
         }
         if let Some((photo, model, target)) = queue.noisy.pop_front() {
             return Some(Work::Denoise(photo, model, target));
@@ -189,6 +202,14 @@ fn mask(model: &mut Masks, key: u64, picture: &str, wanted: &Wanted) -> anyhow::
     Ok(STANDARD.encode(file.into_inner()))
 }
 
+fn imagine(model: &mut fill::Fill, picture: &str, mask: &str) -> anyhow::Result<String> {
+    let read = |text: &str| anyhow::Ok(image::load_from_memory(&STANDARD.decode(text)?)?);
+    let found = model.run(&read(picture)?.into_rgb8(), &read(mask)?.into_luma8())?;
+    let mut file = std::io::Cursor::new(Vec::new());
+    found.write_to(&mut file, image::ImageFormat::Png)?;
+    Ok(STANDARD.encode(file.into_inner()))
+}
+
 /// Loaded when first needed.
 fn loaded<T>(place: &mut Option<T>, load: impl FnOnce() -> anyhow::Result<T>) -> anyhow::Result<&mut T> {
     match place {
@@ -202,6 +223,7 @@ fn work(shared: &Shared, args: &Args) -> anyhow::Result<()> {
     let cache = Cache::in_user_dir();
     let (mut photos, mut texts, mut faces) = (None::<Photos>, None::<Texts>, None::<Faces>);
     let mut masks = None::<Masks>;
+    let mut fill = None::<fill::Fill>;
     let mut denoise = denoise::Denoise::new(&environment, &args.models, !args.cpu);
     let words = Words::load();
     let search = Package::Search.folder(&args.models);
@@ -212,6 +234,18 @@ fn work(shared: &Shared, args: &Args) -> anyhow::Result<()> {
                 match download::run(package, &args.models, &progress) {
                     Ok(()) => emit(&Event::Ready { package }),
                     Err(e) => emit(&Event::Failed { error: format!("{e:#}") }),
+                }
+            }
+            Work::PrepareFill => {
+                // Whatever goes wrong is reported as soon as the model is really needed.
+                let _ = loaded(&mut fill, || fill::Fill::load(&environment, &args.models, !args.cpu));
+            }
+            Work::Fill(id, picture, mask) => {
+                let done = loaded(&mut fill, || fill::Fill::load(&environment, &args.models, !args.cpu))
+                    .and_then(|model| imagine(model, &picture, &mask));
+                match done {
+                    Ok(picture) => emit(&Event::Filled { id, picture }),
+                    Err(e) => emit(&Event::FillFailed { id, error: format!("{e:#}") }),
                 }
             }
             Work::Denoise(photo, model, target) => match denoise.run(&photo, model, &target) {

@@ -19,7 +19,7 @@ pub use geometry::{
     Geometry, Plane, WarpGrid, best_crop, crop_corners, crop_fits, fit_crop, oriented_size, project,
 };
 pub use local::{
-    Combine, LocalAdjust, MAX_MASKS, Mask, MaskPart, MaskPicture, Motif, Point, Shape, Spot, SpotMode,
+    Combine, Fill, LocalAdjust, MAX_MASKS, Mask, MaskPart, MaskPicture, Motif, Point, Shape, Spot, SpotMode,
     Stroke, distance_to_path, distance_to_segment,
 };
 pub use lut::Lut;

@@ -21,6 +21,11 @@ pub enum Request {
     Faces { photos: Vec<PathBuf> },
     /// Forgets photos that have not been started yet.
     Stop,
+    /// Loads the model for [`Request::Fill`] in advance, which takes a few seconds. No answer.
+    PrepareFill,
+    /// Imagines what is behind the white area of the mask. PNGs in Base64, 512 x 512 pixels. Answered
+    /// with [`Event::Filled`] or [`Event::FillFailed`].
+    Fill { id: u64, picture: String, mask: String },
     /// Writes the photo without noise to `target`, see [`crate::denoise::MARK`]. Answered with
     /// [`Event::Denoised`] or [`Event::DenoiseFailed`].
     Denoise { photo: PathBuf, model: DenoiseModel, target: PathBuf },
@@ -84,6 +89,15 @@ pub enum Event {
     },
     /// For example because there is no sky.
     MaskFailed {
+        id: u64,
+        error: String,
+    },
+    /// PNG in Base64.
+    Filled {
+        id: u64,
+        picture: String,
+    },
+    FillFailed {
         id: u64,
         error: String,
     },

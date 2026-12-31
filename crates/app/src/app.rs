@@ -39,6 +39,7 @@ use crate::looks::Looks;
 use crate::manage::{self, Manage, Purpose};
 use crate::menu::{About, menu_id};
 use crate::panel::section;
+use crate::removing::Removing;
 use crate::saver::{Done, Saver, Task};
 use crate::screen::Screen;
 use crate::selftest::{self, Screenshot, ScrollTest};
@@ -260,6 +261,7 @@ pub struct App {
     pub tools: Tools,
     pub ai: Ai,
     pub smart: Smart,
+    pub removing: Removing,
     pub settings: Settings,
     pub settings_open: bool,
     pub settings_page: Page,
@@ -390,6 +392,7 @@ impl App {
             tools: Tools::default(),
             ai: Ai::new(&ctx, settings.use_gpu),
             smart: Smart::default(),
+            removing: Removing::default(),
             settings,
             settings_open: false,
             settings_page: Page::General,
@@ -735,6 +738,7 @@ impl App {
         });
         self.tools.forget_photo();
         self.forget_smart();
+        self.removing.cancel();
     }
 
     /// Stored data of the selected photo.
@@ -983,6 +987,7 @@ impl App {
                 Event::Automatic(found) => self.automatic_found(found),
                 Event::PickedColor(sample) => self.picked_color(sample),
                 Event::Placed(spot) => self.placed_spot(spot),
+                Event::Question(id, question) => self.spot_question(id, question),
                 Event::Upright(upright) => self.upright_ready(*upright),
                 Event::Aligned(found) => {
                     let Some(crop) = self.crop.as_mut() else { continue };
@@ -1310,6 +1315,7 @@ impl App {
         self.settings.use_gpu = on;
         let engine = self.gpu.clone().filter(|_| on).unwrap_or_else(Engine::cpu);
         self.worker.send(Command::UseEngine(engine));
+        self.ai.use_gpu(on);
         let denoiser = self.denoiser.clone();
         // Waits for work that is running.
         std::thread::spawn(move || denoiser.use_gpu(on));
@@ -1587,7 +1593,7 @@ impl App {
         if self.is_denoising() {
             return false;
         }
-        if self.ai.is_busy() || self.smart.is_busy() {
+        if self.ai.is_busy() || self.smart.is_busy() || self.removing.is_busy() {
             return false;
         }
         if self.loading {
@@ -2310,6 +2316,67 @@ mod tests {
         harness.get_by_label("Clear filter").click_accesskit();
         steps(&mut harness, 2);
         assert_eq!(harness.state().shown.len(), 3);
+    }
+
+    /// Something painted over is imagined by a model, and again after it was moved.
+    #[test]
+    fn things_are_removed_from_the_photo() {
+        use base64::Engine;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::from_pixel(900, 600, image::Rgb([120, 140, 90]))
+            .save(dir.path().join("a.jpg"))
+            .unwrap();
+        let mut harness = start(dir.path());
+        harness.state_mut().ai.pretend(vec![None]);
+        wait(&mut harness, "photo", |a| a.photo.as_ref().is_some_and(|p| p.geometry.is_some()));
+        let spot = |x: f32| rd_core::Spot {
+            mode: rd_core::SpotMode::Remove,
+            points: vec![[x, 0.3]],
+            radius: 0.04,
+            ..harness_heal()
+        };
+        // The helper answers with something blue.
+        let mut file = std::io::Cursor::new(Vec::new());
+        let blue = image::RgbImage::from_pixel(512, 512, image::Rgb([20, 40, 200]));
+        blue.write_to(&mut file, image::ImageFormat::Png).unwrap();
+        let picture = base64::engine::general_purpose::STANDARD.encode(file.into_inner());
+        let answer = |harness: &mut Harness<'_, App>| {
+            wait(harness, "question", |a| a.removing.waits_for_answer().is_some());
+            let id = harness.state().removing.waits_for_answer().unwrap();
+            // An older answer does not count.
+            for id in [id + 7, id] {
+                let event = rd_ai::Event::Filled { id, picture: picture.clone() };
+                harness.state_mut().ai_event(event, &mut Vec::new());
+            }
+            steps(harness, 2);
+        };
+        // Two at once are worked on one after another.
+        harness.state_mut().remove_spot(spot(0.3), None);
+        harness.state_mut().remove_spot(spot(0.6), None);
+        answer(&mut harness);
+        assert_eq!(harness.state().edit.spots.len(), 1);
+        answer(&mut harness);
+        let spots = harness.state().edit.spots.clone();
+        assert!(
+            spots.len() == 2 && spots.iter().all(|s| s.fill.is_some()) && !harness.state().removing.is_busy()
+        );
+        // Somewhere else it has to be imagined again, in the same place of the list.
+        let mut moved = spots[0].clone();
+        moved.points[0][0] = 0.4;
+        harness.state_mut().edit.spots[0] = moved.clone();
+        harness.state_mut().remove_spot(moved, Some(0));
+        answer(&mut harness);
+        let new = &harness.state().edit.spots;
+        assert!(new.len() == 2 && new[0].points[0][0] == 0.4 && new[0].fill != spots[0].fill);
+        // Whatever goes wrong is said, and nothing keeps waiting.
+        harness.state_mut().remove_spot(spot(0.5), None);
+        let failed = rd_ai::Event::FillFailed { id: 9, error: "no memory".into() };
+        harness.state_mut().ai_event(failed, &mut Vec::new());
+        assert!(!harness.state().removing.is_busy() && harness.state().notice.as_ref().is_some_and(|n| n.1));
+    }
+
+    fn harness_heal() -> rd_core::Spot {
+        crate::tools::Tools::default().heal
     }
 
     /// Faces that belong together are offered for naming, and the name becomes a suggestion.

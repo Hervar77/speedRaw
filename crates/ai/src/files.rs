@@ -25,6 +25,9 @@ pub enum Package {
     Faces,
     /// Masks: BiRefNet, MIT, sky segmentation, MIT, and SAM 2.1, Apache-2.0.
     Masks,
+    /// Removing things: LaMa, Apache-2.0. The small version only runs on the processor.
+    Fill,
+    FillFast,
     /// Noise reduction: RawNIND by Benoit Brummer, GPL-3.0.
     Rawnind,
     /// Noise reduction: Okeinla by Ayeda Okambawa, GPL-3.0.
@@ -136,6 +139,22 @@ pub const BAYER: &str = "model_bayer.onnx";
 /// For photos that already have all colors in every pixel.
 pub const LINEAR: &str = "model_linear.onnx";
 
+pub const FILL: &str = "lama.onnx";
+
+const FILL_FILES: &[File] = &[File {
+    name: FILL,
+    source: "opencv/inpainting_lama/resolve/aee6d22f0a13e5e35af1c9a1c3afd62841fc6f3f/inpainting_lama_2025jan.onnx",
+    size: 92_591_623,
+    sha256: "7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2",
+}];
+
+const FILL_FAST_FILES: &[File] = &[File {
+    name: FILL,
+    source: "Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx",
+    size: 208_044_816,
+    sha256: "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
+}];
+
 const RAWNIND_FILES: &[File] = &[
     File {
         name: BAYER,
@@ -159,13 +178,16 @@ const OKEINLA_FILES: &[File] = &[File {
 }];
 
 impl Package {
-    pub const ALL: [Self; 5] = [Self::Search, Self::Faces, Self::Masks, Self::Rawnind, Self::Okeinla];
+    pub const ALL: [Self; 7] =
+        [Self::Search, Self::Faces, Self::Masks, Self::Fill, Self::FillFast, Self::Rawnind, Self::Okeinla];
 
     pub fn files(self) -> &'static [File] {
         match self {
             Self::Search => SEARCH_FILES,
             Self::Faces => FACE_FILES,
             Self::Masks => MASK_FILES,
+            Self::Fill => FILL_FILES,
+            Self::FillFast => FILL_FAST_FILES,
             Self::Rawnind => RAWNIND_FILES,
             Self::Okeinla => OKEINLA_FILES,
         }
@@ -186,6 +208,8 @@ impl Package {
             Self::Search => crate::MODEL,
             Self::Faces => "faces",
             Self::Masks => "masks",
+            Self::Fill => "fill",
+            Self::FillFast => "fill-fast",
             Self::Rawnind => "denoise-rawnind",
             Self::Okeinla => "denoise-okeinla",
         })

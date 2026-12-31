@@ -23,7 +23,7 @@ The Linux build has been tested. The scripts for macOS and Windows have been wri
 ## Before publishing
 
 1. **Name:** check that nobody else uses it for similar software. In the source code it is only in `APP_NAME` and `APP_FOLDER` (`crates/core/src/lib.rs`). The files in `packaging/` repeat it.
-2. **Version:** raise `version` in `Cargo.toml`.
+2. **Version:** raise `version` in `Cargo.toml`. It has three parts, such as `1.4.12`: the middle one goes up by one with every release, the last one by the number of new features and fixes since the last version. The last one is never reset, so three changes after `0.1.12` make `0.2.15`. The first one is only changed on purpose.
 3. **Licenses:** run `packaging/third_party.py` after changing dependencies.
 4. **Patents:** HEIC uses HEVC, which is covered by patents in some countries. Clarify this before selling the program.
 

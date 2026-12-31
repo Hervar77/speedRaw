@@ -558,6 +558,7 @@ impl Repair {
             feather: checked("feather", self.feather.unwrap_or(40.0), PERCENT)?,
             opacity: 100.0,
             offset,
+            fill: None,
         })
     }
 }

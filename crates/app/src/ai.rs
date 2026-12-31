@@ -135,6 +135,14 @@ impl Ai {
         }
     }
 
+    /// Models run on something else from now on. A download is not interrupted for that.
+    pub fn use_gpu(&mut self, on: bool) {
+        self.gpu = on;
+        if !self.is_busy() {
+            self.helper = None;
+        }
+    }
+
     pub fn model(&self, package: Package) -> Model {
         self.states.get(&package).cloned().unwrap_or_default()
     }
@@ -320,7 +328,11 @@ impl App {
         if !new.is_empty() && self.ai.progress().is_none() {
             self.search_again();
         }
-        if !self.ai.is_busy() && !self.smart.is_busy() && self.ai.used.is_some_and(|t| t.elapsed() > IDLE) {
+        if !self.ai.is_busy()
+            && !self.smart.is_busy()
+            && !self.removing.is_busy()
+            && self.ai.used.is_some_and(|t| t.elapsed() > IDLE)
+        {
             self.ai.helper = None;
             self.ai.used = None;
         }
@@ -374,16 +386,20 @@ impl App {
             }
             Event::Mask { id, mask } => self.mask_found(id, &mask),
             Event::MaskFailed { error, .. } => self.smart_failed(&error),
+            Event::Filled { id, picture } => self.spot_filled(id, &picture),
+            Event::FillFailed { error, .. } => self.spot_failed(&error),
             // The noise reduction has a helper of its own.
             Event::Denoised | Event::DenoiseFailed { .. } => {}
             Event::Failed { error } => {
                 ai.fail(error);
                 self.smart.cancel();
+                self.removing.cancel();
             }
             Event::Ended => {
                 if ai.helper.is_some() {
                     ai.fail(tr("The AI program has ended unexpectedly").into());
                     self.smart.cancel();
+                    self.removing.cancel();
                 }
             }
         }
@@ -535,6 +551,10 @@ impl App {
         dialog::group(ui, tr("Masks"), |ui| {
             dialog::hint(ui, tr("Finds subject, background, sky and single objects for masks."));
             self.package_settings(ui, Package::Masks);
+        });
+        dialog::group(ui, tr("Remove things"), |ui| {
+            dialog::hint(ui, tr("Lets people, wires or other things disappear. Choose it under “Heal”."));
+            self.removing_packages(ui);
         });
         dialog::group(ui, tr("AI noise reduction"), |ui| {
             dialog::hint(

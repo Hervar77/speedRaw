@@ -24,6 +24,7 @@ mod manage;
 mod menu;
 mod panel;
 mod people;
+mod removing;
 mod saver;
 mod screen;
 mod selftest;

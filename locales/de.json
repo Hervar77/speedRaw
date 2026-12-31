@@ -379,7 +379,6 @@
     "Rejected": "Abgelehnt",
     "Reload folder or sync catalog": "Ordner neu einlesen oder Katalog abgleichen",
     "Remove": "Entfernen",
-    "Remove all": "Alle entfernen",
     "Remove chromatic aberration": "Chromatische Aberration entfernen",
     "Remove folder from catalog": "Ordner aus dem Katalog entfernen",
     "Remove from catalog": "Aus dem Katalog entfernen",
@@ -688,6 +687,17 @@
     "{n} of the photos do not overlap with the others": "{n} der Fotos überlappen sich nicht mit den anderen",
     "The photos do not fit together. Was the camera moved instead of turned?": "Die Fotos passen nicht zusammen. Wurde die Kamera verschoben statt gedreht?",
     "The view is too wide for this projection, choose another one": "Der Blick ist zu weit für diese Projektion, wähle eine andere",
-    "Only raw photos can be joined": "Nur RAW-Fotos lassen sich zusammensetzen"
+    "Only raw photos can be joined": "Nur RAW-Fotos lassen sich zusammensetzen",
+    "Remove things": "Dinge entfernen",
+    "Lets people, wires or other things disappear. Choose it under “Heal”.": "Lässt Personen, Leitungen oder anderes verschwinden. Du findest es unter „Reparieren“.",
+    "Remove (AI)": "Entfernen (KI)",
+    "A model imagines what is behind it": "Ein Modell stellt sich vor, was dahinter ist",
+    "Paint generously over what is to disappear, its shadow included. Drag or resize the marked area to try again.": "Male großzügig über alles, was verschwinden soll, auch über den Schatten. Verschiebe oder vergrößere die Markierung, um es neu zu versuchen.",
+    "Removing …": "Wird entfernt …",
+    "This could not be removed: {error}": "Das ließ sich nicht entfernen: {error}",
+    "Needs a model that is downloaded once. Everything is computed on this computer.": "Braucht ein Modell, das einmal heruntergeladen wird. Alles wird auf diesem Rechner berechnet.",
+    "Small model for the processor, about 2 seconds": "Kleines Modell für den Prozessor, etwa 2 Sekunden",
+    "Large model for the graphics card, well below a second": "Großes Modell für die Grafikkarte, deutlich unter einer Sekunde",
+    "Delete all": "Alle löschen"
   }
 }

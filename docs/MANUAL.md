@@ -86,6 +86,10 @@ The program can also find areas by itself. To use this, click *Download model* o
 
 Click on a spot or paint over it. A suitable source is found automatically. White marks the spot, orange its source. Drag either of them if the result does not fit. *Heal* adapts brightness and color, *Clone* copies without changes.
 
+*Remove (AI)* makes things disappear that do not belong in the picture, such as wires, signs or people in the background. A model imagines what is behind them, the fine details come from the surroundings in the same photo. Paint generously over everything that has to go, its shadow included: the model continues whatever is left at the edge. It works best for small things in front of a calm background, large areas easily become blurred. If you move or enlarge the marked area, it is computed again.
+
+Download a model for it once in the settings under *Artificial intelligence*: the large one (208 MB) for the graphics card or the small one (93 MB) for the processor. Their results are equally good. If you have both, the program takes the one that fits your settings. The result is kept in the `.xmp` file, so a finished photo also looks right on computers without the model.
+
 ## Presets, snapshots and history (Shift + P)
 
 Hover over a preset to preview it. *Save as preset* stores the current sliders. *Take snapshot* keeps the current state of a photo so that you can return to it.

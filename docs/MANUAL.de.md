@@ -86,6 +86,10 @@ Das Programm kann Bereiche auch selbst finden. Klicke dafür einmal unter *Neue 
 
 Auf einen Fleck klicken oder darübermalen. Eine passende Quelle wird automatisch gesucht. Weiß ist die Stelle, orange die Quelle. Passt es nicht, ziehst du eine von beiden. *Reparieren* gleicht Helligkeit und Farbe an, *Klonen* kopiert unverändert.
 
+*Entfernen (KI)* lässt Dinge verschwinden, die nicht ins Bild gehören, etwa Leitungen, Schilder oder Personen im Hintergrund. Ein Modell stellt sich vor, was dahinter ist, die feinen Einzelheiten kommen aus der Umgebung im selben Foto. Male großzügig über alles, was weg soll, auch über den Schatten: Was am Rand stehen bleibt, zieht das Modell sonst weiter. Am besten klappt es bei kleinen Dingen vor ruhigem Hintergrund, große Flächen werden leicht verschwommen. Verschiebst oder vergrößerst du die Markierung, wird neu gerechnet.
+
+Dafür lädst du einmal in den Einstellungen unter *Künstliche Intelligenz* ein Modell herunter: das große (208 MB) für die Grafikkarte oder das kleine (93 MB) für den Prozessor. Die Ergebnisse sind gleich gut. Sind beide da, nimmt das Programm das passende zu deiner Einstellung. Das Ergebnis steht in der `.xmp`-Datei, ein fertig retuschiertes Foto sieht deshalb auch auf Rechnern ohne Modell richtig aus.
+
 ## Presets, Versionen und Verlauf (Umschalt + P)
 
 Fahre über ein Preset, um es im Foto zu sehen. *Als Preset speichern* sichert die aktuellen Regler. *Version festhalten* merkt sich den Stand eines Fotos, zu dem du später zurückkehren kannst.

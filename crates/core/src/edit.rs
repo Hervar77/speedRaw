@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{Mask, Spot};
+use crate::{Mask, Spot, SpotMode};
 
 /// Version of the image math. Raise it as soon as the same sliders produce a different picture.
 /// Files with a higher version are never touched.
-pub const PROCESS_VERSION: u32 = 6;
+pub const PROCESS_VERSION: u32 = 7;
 
 /// All slider values of a photo. Never contains pixels. Sliders without a note run from -100 to
 /// +100.
@@ -443,7 +443,8 @@ impl EditState {
             new.masks = from.masks.clone();
         }
         if parts.spots {
-            new.spots = from.spots.clone();
+            // What was imagined for one photo does not fit another one.
+            new.spots = from.spots.iter().filter(|s| s.mode != SpotMode::Remove).cloned().collect();
         }
         new
     }

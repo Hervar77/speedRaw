@@ -19,6 +19,7 @@ and [Dawn](https://dawn.googlesource.com/dawn) (BSD-3-Clause). On Windows Micros
 [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (MIT),
 [SAM 2.1](https://github.com/facebookresearch/sam2) by Meta (Apache-2.0),
 [skyseg](https://huggingface.co/JianyuanWang/skyseg) (MIT),
+[LaMa](https://github.com/advimman/lama) (Apache-2.0) as converted by OpenCV and Carve,
 [RawNIND](https://github.com/trougnouf/rawnind_jddc) by Benoit Brummer (GPL-3.0) and
 [Okeinla](https://github.com/AyedaOk/okeinla) by Ayeda Okambawa (GPL-3.0, with parts of NAFNet, MIT), both as
 converted by [darktable](https://github.com/darktable-org/darktable-ai).

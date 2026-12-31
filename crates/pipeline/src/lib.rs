@@ -6,6 +6,7 @@
 mod auto;
 mod cpu;
 mod detail;
+pub mod fill;
 mod gpu;
 mod local;
 mod mask;
@@ -208,6 +209,21 @@ impl Base {
                 retouch::find_source(&gpu::GpuCanvas { context, texture }, image.crop, spot)
             }
             Full::Cpu(pixels) => retouch::find_source(&CpuCanvas { size, pixels }, image.crop, spot),
+        }
+    }
+
+    /// Prepares a spot for the model that fills it, see [`fill`].
+    pub fn question(
+        &mut self,
+        image: &SourceImage,
+        spot: &Spot,
+    ) -> Result<Option<fill::Question>, PipelineError> {
+        let size = [image.width, image.height];
+        match &mut self.full {
+            Full::Gpu(context, texture) => {
+                fill::question(&gpu::GpuCanvas { context, texture }, image.crop, spot)
+            }
+            Full::Cpu(pixels) => fill::question(&CpuCanvas { size, pixels }, image.crop, spot),
         }
     }
 

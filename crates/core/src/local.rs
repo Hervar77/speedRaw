@@ -103,7 +103,7 @@ pub enum Motif {
     Object,
 }
 
-/// Gray PNG in Base64. Shared, because an edit is copied for every step of the history.
+/// Small picture in Base64, for masks a gray PNG. Shared, because an edit is copied for every step of the history.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "String", into = "String")]
 pub struct MaskPicture(pub Arc<str>);
@@ -172,6 +172,23 @@ pub struct Spot {
     pub opacity: f32,
     /// Displacement from the spot to its source.
     pub offset: Point,
+    /// For [`SpotMode::Remove`], as soon as the model has answered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill: Option<Fill>,
+}
+
+/// What a model imagines behind something that is to disappear. Stored with the photo, so that it
+/// always looks the same and the model is not needed any more.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Fill {
+    /// Left, top, width and height of the surroundings, in the same units as the points.
+    pub area: [f32; 4],
+    /// Which part of these surroundings, 512 x 512 pixels large, the picture shows.
+    pub part: [u16; 4],
+    /// Brightness was multiplied by this.
+    pub gain: f32,
+    /// JPEG in Base64.
+    pub picture: MaskPicture,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -180,6 +197,8 @@ pub enum SpotMode {
     #[default]
     Heal,
     Clone,
+    /// Filled by a model with what might be behind it.
+    Remove,
 }
 
 /// Distance of a point from a polyline.

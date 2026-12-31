@@ -13,6 +13,7 @@ use rd_core::{
     SourceImage, Spot, WhiteBalance,
 };
 use rd_i18n::tr;
+use rd_pipeline::fill::Question;
 use rd_pipeline::{
     Base, Engine, Histogram, Light, Overlay, Picture, PipelineError, Prepared, Rgba8Image, histogram,
 };
@@ -82,6 +83,12 @@ pub enum Command {
     Upright(EditState),
     /// Finds a suitable source for a new repair.
     PlaceSpot(Spot),
+    /// Prepares a spot for the model that removes it. `before` are the repairs below it.
+    Question {
+        id: u64,
+        spot: Spot,
+        before: Vec<Spot>,
+    },
     /// Finds lines in the photo and aligns it accordingly.
     Align {
         edit: EditState,
@@ -147,6 +154,8 @@ pub enum Event {
     PickedColor([f32; 2]),
     Upright(Box<Upright>),
     Placed(Spot),
+    /// Answer to [`Command::Question`], `None` if the spot lies outside of the photo.
+    Question(u64, Option<Box<Question>>),
     /// The edit needs the photo without noise, computed by this model.
     Noisy(DenoiseModel),
     /// `None` if there are no clear lines.
@@ -488,7 +497,7 @@ fn serve(
         // Skip outdated slider values and photos, only the latest state counts.
         let (mut open, mut render, mut switch, mut pick, mut align) = (None, None, None, None, None);
         let (mut color, mut spots, mut automatic, mut upright) = (None, Vec::new(), None, None);
-        let mut clean = None;
+        let (mut clean, mut questions) = (None, Vec::new());
         for command in std::iter::once(first).chain(commands.try_iter()) {
             match command {
                 Command::Open { id, path, request } => {
@@ -497,6 +506,7 @@ fn serve(
                     (pick, align, color, automatic, upright) = (None, None, None, None, None);
                     clean = None;
                     spots.clear();
+                    questions.clear();
                 }
                 Command::Render(request) => render = Some(request),
                 Command::UseEngine(engine) => switch = Some(engine),
@@ -506,6 +516,7 @@ fn serve(
                 Command::Automatic { edit, kind } => automatic = Some((edit, kind)),
                 Command::Upright(edit) => upright = Some(edit),
                 Command::PlaceSpot(spot) => spots.push(spot),
+                Command::Question { id, spot, before } => questions.push((id, spot, before)),
                 Command::Align { edit, mode } => align = Some((edit, mode)),
             }
         }
@@ -591,6 +602,19 @@ fn serve(
                     spot.offset = offset;
                     emit(*current, Event::Placed(spot));
                 }
+                Err(e) => emit(*current, Event::Failed(e.to_string())),
+            }
+        }
+        for (id, spot, before) in questions {
+            let shown = photo.aligned.0.spots.clone();
+            let found = photo
+                .base
+                .retouch(&photo.source, &before)
+                .and_then(|()| photo.base.question(&photo.source, &spot));
+            // Whatever is shown has to stay as it is.
+            let restored = photo.base.retouch(&photo.source, &shown);
+            match found.and_then(|q| restored.map(|()| q)) {
+                Ok(question) => emit(*current, Event::Question(id, question.map(Box::new))),
                 Err(e) => emit(*current, Event::Failed(e.to_string())),
             }
         }
@@ -716,6 +740,7 @@ mod tests {
             feather: 40.0,
             opacity: 100.0,
             offset: [0.1, 0.0],
+            fill: None,
         };
         let without = request.clone();
         request.edit.spots = vec![spot];

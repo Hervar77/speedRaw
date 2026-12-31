@@ -674,6 +674,7 @@ fn masked() -> EditState {
         feather: 40.0,
         opacity: 90.0,
         offset,
+        fill: None,
     };
     let spots = vec![
         spot(SpotMode::Heal, &[[0.3, 0.3]], [0.2, 0.1]),
@@ -822,8 +823,15 @@ fn healing_removes_a_spot_and_can_be_undone() {
         };
         let before = render(&base);
         let (points, radius) = (vec![[0.5, 1.0 / 3.0]], 0.035);
-        let mut spot =
-            Spot { mode: SpotMode::Heal, points, radius, feather: 20.0, opacity: 100.0, offset: [0.0; 2] };
+        let mut spot = Spot {
+            mode: SpotMode::Heal,
+            points,
+            radius,
+            feather: 20.0,
+            opacity: 100.0,
+            offset: [0.0; 2],
+            fill: None,
+        };
         spot.offset = base.find_source(&source, &spot).unwrap();
         assert!(spot.offset[0].hypot(spot.offset[1]) > radius * 2.0);
         base.retouch(&source, std::slice::from_ref(&spot)).unwrap();
