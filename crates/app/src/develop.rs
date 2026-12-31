@@ -770,7 +770,14 @@ impl App {
                 && ui.input_mut(|i| {
                     i.consume_key(Modifiers::NONE, Key::Space) | i.consume_key(Modifiers::NONE, Key::Z)
                 });
-            if clicked.is_some() || toggle {
+            if std::mem::take(&mut self.zoom.switch) {
+                if self.zoom.is_full(pixel) {
+                    self.zoom.reset();
+                } else {
+                    let now = full(&self.zoom);
+                    self.zoom.set_scale(now, image, pixel, pixel, area.center());
+                }
+            } else if clicked.is_some() || toggle {
                 let anchor = clicked.or(response.hover_pos().map(place)).unwrap_or(area.center());
                 if self.zoom.is_fit() {
                     self.zoom.set_scale(fit_area, image, pixel, pixel, anchor);
@@ -778,11 +785,32 @@ impl App {
                     self.zoom.reset();
                 }
             }
+            // Shift and mouse wheel change the brush size there.
+            let resizing = tool && ui.input(|i| i.modifiers.shift);
             let (factor, scroll) = ui.input(|i| {
+                for event in &i.events {
+                    if let egui::Event::MouseWheel { unit, source, .. } = event {
+                        self.zoom.wheel = match source {
+                            egui::MouseWheelSource::Wheel => true,
+                            // Most systems do not say, but a wheel turns by whole lines there.
+                            egui::MouseWheelSource::Unknown => *unit != egui::MouseWheelUnit::Point,
+                            _ => false,
+                        };
+                    }
+                }
+                let mut scroll = i.smooth_scroll_delta();
+                if !response.hovered() || resizing {
+                    scroll = egui::Vec2::ZERO;
+                }
                 let keys = i.num_presses(Key::Plus) as i32 + i.num_presses(Key::Equals) as i32
                     - i.num_presses(Key::Minus) as i32;
                 let wheel = if response.hovered() { i.zoom_delta() } else { 1.0 };
-                (wheel * 1.25f32.powi(keys), i.smooth_scroll_delta())
+                let mut factor = wheel * 1.25f32.powi(keys);
+                if self.zoom.wheel {
+                    factor *= (scroll.y / 200.0).exp();
+                    scroll = egui::Vec2::ZERO;
+                }
+                (factor, scroll)
             });
             if factor != 1.0 {
                 let area = full(&self.zoom);
@@ -796,11 +824,7 @@ impl App {
             }
             let grabbed = !tool || response.dragged_by(egui::PointerButton::Middle);
             let dragged = if grabbed { response.drag_delta() } else { egui::Vec2::ZERO };
-            // Shift and mouse wheel change the brush size there.
-            let resizing = tool && ui.input(|i| i.modifiers.shift);
-            let scrolled = if response.hovered() && !resizing { scroll } else { egui::Vec2::ZERO };
-            let moved = dragged + scrolled;
-            self.zoom.pan(area, image, moved);
+            self.zoom.pan(area, image, dragged + scroll);
         }
         let cursor = match (self.picking, self.zoom.is_fit(), response.dragged()) {
             _ if tool => self.tools.cursor(),

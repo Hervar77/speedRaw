@@ -136,6 +136,16 @@ impl App {
                     }
                 }
             });
+            ui.separator();
+            ui.add_enabled_ui(free, |ui| {
+                // Also while a tool needs the clicks into the photo.
+                let button = egui::Button::selectable(
+                    self.zoom.is_full(1.0 / ui.ctx().pixels_per_point()),
+                    tr("100 %"),
+                );
+                let hint = tr("Switch between fit and 100 % (Space or Z). The mouse wheel zooms smoothly.");
+                self.zoom.switch |= ui.add(button).on_hover_text(hint).clicked();
+            });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if icon_button(ui, Icon::PanelRight, tr("Right panel on/off"), self.panel_open).clicked() {
                     self.panel_open = !self.panel_open;

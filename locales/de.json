@@ -124,7 +124,6 @@
     "Ctrl + Z undoes it": "Strg + Z macht es rückgängig",
     "Ctrl + Z, Ctrl + Shift + Z": "Strg + Z, Strg + Umschalt + Z",
     "Ctrl + click, Shift + click, Ctrl + A": "Strg + Klick, Umschalt + Klick, Strg + A",
-    "Ctrl + mouse wheel": "Strg + Mausrad",
     "Custom white balance": "Eigener Wert",
     "DNG keeps the original raw data without loss. Your edits are stored next to it as an .xmp file. Only for raw photos.": "DNG behält die RAW-Daten verlustfrei. Deine Bearbeitung liegt als .xmp-Datei daneben. Nur für RAW-Fotos.",
     "Dark corners": "Dunkle Ecken",
@@ -514,7 +513,6 @@
     "You can choose another folder on the left.": "Links kannst du einen anderen Ordner wählen.",
     "You can close this window, the import keeps running.": "Das Fenster kann geschlossen werden, der Import läuft weiter.",
     "Your presets": "Eigene Presets",
-    "Zoom smoothly": "Stufenlos zoomen",
     "Zoom, in the library size of the thumbnails": "Zoom, in der Bibliothek Größe der Vorschaubilder",
     "active sensor area lies outside the picture": "aktive Sensorfläche liegt außerhalb des Bildes",
     "at least": "ab",
@@ -734,6 +732,11 @@
     "Faded print": "Verblasster Abzug",
     "Instant picture": "Sofortbild",
     "Cross-developed": "Cross-Entwicklung",
-    "Black and white, neutral": "Schwarzweiß, neutral"
+    "Black and white, neutral": "Schwarzweiß, neutral",
+    "100 %": "100 %",
+    "Mouse wheel": "Mausrad",
+    "Zoom the photo smoothly, hold it down to move the photo": "Foto stufenlos zoomen, gedrückt halten verschiebt es",
+    "Switch between fit and 100 % (Space or Z). The mouse wheel zooms smoothly.": "Zwischen eingepasst und 100 % wechseln (Leertaste oder Z). Das Mausrad zoomt stufenlos.",
+    "The mouse wheel zooms. Hold it down and drag to move the photo.": "Das Mausrad zoomt. Halte es gedrückt und ziehe, um das Foto zu verschieben."
   }
 }

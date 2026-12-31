@@ -1048,6 +1048,8 @@ impl App {
             } else {
                 tr("Click on a spot or paint over it. A suitable source is found automatically.")
             });
+            ui.add_space(4.0);
+            ui.weak(tr("The mouse wheel zooms. Hold it down and drag to move the photo."));
             ui.add_space(8.0);
             let mut clear = false;
             ui.horizontal(|ui| {

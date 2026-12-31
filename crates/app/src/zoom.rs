@@ -9,11 +9,15 @@ pub struct Zoom {
     /// Picture position in the middle of the view, 0..1. Kept while browsing, even for other
     /// picture sizes.
     center: Vec2,
+    /// The button for switching between fit and 100 % was clicked.
+    pub switch: bool,
+    /// The last scrolling came from a mouse wheel, which zooms. Touchpads move the photo.
+    pub wheel: bool,
 }
 
 impl Default for Zoom {
     fn default() -> Self {
-        Self { scale: None, center: vec2(0.5, 0.5) }
+        Self { scale: None, center: vec2(0.5, 0.5), switch: false, wheel: false }
     }
 }
 
@@ -22,8 +26,13 @@ impl Zoom {
         self.scale.is_none()
     }
 
+    /// Whether one pixel of the picture is one of the screen.
+    pub fn is_full(&self, pixel: f32) -> bool {
+        self.scale.is_some_and(|s| (s / pixel - 1.0).abs() < 0.005)
+    }
+
     pub fn reset(&mut self) {
-        *self = Self::default();
+        *self = Self { wheel: self.wheel, ..Self::default() };
     }
 
     /// Does not enlarge small pictures beyond `max`.

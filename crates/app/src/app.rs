@@ -91,7 +91,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     (mark("Space or Z"), mark("Switch between fit and 100 %")),
     (mark("Ctrl + ,"), mark("Settings")),
     (mark("+ and -"), mark("Zoom, in the library size of the thumbnails")),
-    (mark("Ctrl + mouse wheel"), mark("Zoom smoothly")),
+    (mark("Mouse wheel"), mark("Zoom the photo smoothly, hold it down to move the photo")),
     ("F", mark("Filmstrip on/off")),
     ("F5", mark("Reload folder or sync catalog")),
     (mark("Ctrl + O"), mark("Open folder")),
@@ -2378,6 +2378,66 @@ mod tests {
         let failed = rd_ai::Event::FillFailed { id: 9, error: "no memory".into() };
         harness.state_mut().ai_event(failed, &mut Vec::new());
         assert!(!harness.state().removing.is_busy() && harness.state().notice.as_ref().is_some_and(|n| n.1));
+    }
+
+    /// The tools need the clicks, so there have to be other ways.
+    #[test]
+    fn photos_can_be_zoomed_while_repairing() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::from_pixel(3000, 2000, image::Rgb([99, 99, 99]))
+            .save(dir.path().join("a.jpg"))
+            .unwrap();
+        let mut harness = start(dir.path());
+        wait(&mut harness, "photo", |a| a.photo.as_ref().is_some_and(|p| p.geometry.is_some()));
+        harness.state_mut().tab = Tab::Heal;
+        steps(&mut harness, 3);
+        let full = |a: &App| a.zoom.is_full(1.0);
+        harness.get_by_label("100 %").click();
+        steps(&mut harness, 3);
+        assert!(full(harness.state()));
+        harness.get_by_label("100 %").click();
+        steps(&mut harness, 3);
+        assert!(harness.state().zoom.is_fit());
+        let scroll = |harness: &mut Harness<'_, App>, unit, delta, modifiers| {
+            let phase = egui::TouchPhase::Move;
+            let source = egui::MouseWheelSource::Unknown;
+            harness.event(egui::Event::ModifiersChanged(modifiers));
+            harness.event(egui::Event::MouseWheel { unit, delta, phase, source, modifiers });
+            steps(harness, 30);
+            harness.event(egui::Event::ModifiersChanged(Modifiers::NONE));
+        };
+        let (line, point) = (egui::MouseWheelUnit::Line, egui::MouseWheelUnit::Point);
+        mouse(&mut harness, egui::pos2(500.0, 400.0), None);
+        // A touchpad only moves, and there is nothing to move yet.
+        scroll(&mut harness, point, vec2(0.0, 90.0), Modifiers::NONE);
+        assert!(harness.state().zoom.is_fit());
+        // Together with shift the wheel is for the size of the tool.
+        let radius = harness.state().tools.heal.radius;
+        scroll(&mut harness, line, vec2(0.0, 2.0), Modifiers::SHIFT);
+        assert!(harness.state().zoom.is_fit() && harness.state().tools.heal.radius > radius);
+        scroll(&mut harness, line, vec2(0.0, 5.0), Modifiers::NONE);
+        assert!(!harness.state().zoom.is_fit());
+        // Zoomed in, the touchpad moves the photo, and so does the pressed wheel.
+        let area = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 400.0));
+        let shown = |a: &App| a.zoom.image_rect(area, vec2(3000.0, 2000.0), 1.0);
+        let before = shown(harness.state());
+        scroll(&mut harness, point, vec2(0.0, 90.0), Modifiers::NONE);
+        let after = shown(harness.state());
+        assert!((after.size() - before.size()).length() < 0.1 && after.min.y > before.min.y + 10.0);
+        let mut pos = egui::pos2(500.0, 400.0);
+        let button = egui::PointerButton::Middle;
+        for pressed in [true, false] {
+            harness.event(egui::Event::PointerButton { pos, button, pressed, modifiers: Modifiers::NONE });
+            harness.step();
+            for _ in 0..3 {
+                pos.x -= 20.0;
+                mouse(&mut harness, pos, None);
+            }
+        }
+        assert!(shown(harness.state()).min.x < after.min.x - 20.0);
+        scroll(&mut harness, line, vec2(0.0, -20.0), Modifiers::NONE);
+        assert!(harness.state().zoom.is_fit() && harness.state().edit.spots.is_empty());
     }
 
     /// Choosing the other tool is for whatever comes next, not for what is already there.
