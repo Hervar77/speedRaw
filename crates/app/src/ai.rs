@@ -606,7 +606,9 @@ impl App {
             Model::Loading(done) => {
                 let total = package.size();
                 let text = tr!("{done} of {total} MB", megabytes(done), megabytes(total));
-                ui.add(ProgressBar::new(done as f32 / total as f32).text(text).desired_width(320.0));
+                // The side panel is narrower than the settings.
+                let width = ui.available_width().min(320.0);
+                ui.add(ProgressBar::new(done as f32 / total as f32).text(text).desired_width(width));
                 if ui.button(tr("Cancel download")).clicked() {
                     // Continues where it stopped next time.
                     self.ai.helper = None;
@@ -658,6 +660,10 @@ impl Ai {
         self.fitting = photos.iter().map(|p| p.as_ref().map(|p| fitting(p.1))).collect();
         self.prints = photos.into_iter().map(|p| p.map(|p| p.0)).collect();
         self.words = Some(words);
+    }
+
+    pub fn pretend_loading(&mut self) {
+        self.states = Package::ALL.map(|p| (p, Model::Loading(p.size() / 5))).into();
     }
 
     pub fn pretend_search(&mut self, number: u64) {

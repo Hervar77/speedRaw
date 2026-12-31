@@ -2380,6 +2380,27 @@ mod tests {
         assert!(!harness.state().removing.is_busy() && harness.state().notice.as_ref().is_some_and(|n| n.1));
     }
 
+    /// The photo would cover part of the panel if anything in it was too wide.
+    #[test]
+    fn downloads_fit_into_the_side_panel() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::from_pixel(300, 200, image::Rgb([9, 9, 9])).save(dir.path().join("a.jpg")).unwrap();
+        let mut harness = start(dir.path());
+        wait(&mut harness, "photo", |a| a.photo.as_ref().is_some_and(|p| p.geometry.is_some()));
+        // The bar above the photo ends where the panel begins.
+        let end = |harness: &Harness<'_, App>| harness.get_by_label("Export …").rect().right();
+        let before = end(&harness);
+        harness.state_mut().tools.heal.mode = rd_core::SpotMode::Remove;
+        for tab in [Tab::Heal, Tab::Masks] {
+            harness.state_mut().tab = tab;
+            harness.state_mut().ai.pretend_loading();
+            steps(&mut harness, 5);
+            assert!(harness.query_all_by_label("Cancel download").count() > 0);
+            assert_eq!(end(&harness), before);
+        }
+    }
+
     fn harness_heal() -> rd_core::Spot {
         crate::tools::Tools::default().heal
     }
