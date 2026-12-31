@@ -125,7 +125,9 @@ def build(publish):
         paths = PATHS[lang]
         links = [(paths["home"] + "#looks", t["features"]), (paths["manual"], t["manual"])]
         links.append((paths["home"] + "#download", t["download"]))
-        if PUBLIC:
+        # Others would only see an error there as long as the project is private.
+        github = PUBLIC or not publish
+        if github:
             links.append((SOURCE, "GitHub"))
         common = t | {
             "lang": lang,
@@ -156,6 +158,7 @@ def build(publish):
         )
         body = fill(home, common | {
             "download_button": button or soon,
+            "github_button": f'<a class="button quiet" href="{SOURCE}">GitHub</a>' if github else "",
             "download_text": t["download_text"] if VERSION else t["download_text_soon"],
             "histogram_before": ",".join(map(str, histogram["before"])),
             "histogram_after": ",".join(map(str, histogram["after"])),
@@ -193,6 +196,8 @@ def build(publish):
     write("robots.txt", "User-agent: *\nDisallow:\n" if publish else "User-agent: *\nDisallow: /\n")
     size = sum(f.stat().st_size for f in TARGET.rglob("*") if f.is_file())
     print(f"{TARGET.relative_to(ROOT)}: {size / 1e6:.1f} MB" + (f", still missing: {', '.join(missing)}" if missing else ""))
+    if publish and not PUBLIC:
+        print("without links to GitHub, because PUBLIC is still False")
 
 
 if __name__ == "__main__":
