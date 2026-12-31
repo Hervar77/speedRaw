@@ -2438,6 +2438,24 @@ mod tests {
         assert!(shown(harness.state()).min.x < after.min.x - 20.0);
         scroll(&mut harness, line, vec2(0.0, -20.0), Modifiers::NONE);
         assert!(harness.state().zoom.is_fit() && harness.state().edit.spots.is_empty());
+        // Also right after a repair, which is selected then: this is for the next one.
+        let place = egui::pos2(500.0, 400.0);
+        click(&mut harness, place);
+        wait(&mut harness, "repair", |a| a.edit.spots.len() == 1);
+        steps(&mut harness, 2);
+        assert_eq!(harness.state().tools.spot, Some(0));
+        let radius = harness.state().edit.spots[0].radius;
+        scroll(&mut harness, line, vec2(0.0, 3.0), Modifiers::SHIFT);
+        assert!(harness.state().tools.heal.radius > radius * 1.2);
+        assert_eq!(harness.state().edit.spots[0].radius, radius);
+        // The brush for masks.
+        harness.state_mut().tab = Tab::Masks;
+        harness.state_mut().edit.masks = selftest::masks();
+        harness.state_mut().tools.mask = Some(0);
+        steps(&mut harness, 3);
+        let radius = harness.state().tools.radius;
+        scroll(&mut harness, line, vec2(0.0, 3.0), Modifiers::SHIFT);
+        assert!(harness.state().tools.radius > radius * 1.2 && harness.state().zoom.is_fit());
     }
 
     /// Choosing the other tool is for whatever comes next, not for what is already there.

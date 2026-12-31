@@ -426,6 +426,10 @@ impl App {
         let over = response.contains_pointer();
         if resize != 0.0 && over {
             let factor = (resize / 250.0).exp();
+            if map.sensor && self.tools.grab.is_none() {
+                // This is for the next spot. The selected one keeps its size, and would impose it here.
+                self.tools.spot = None;
+            }
             let size = if map.sensor { &mut self.tools.heal.radius } else { &mut self.tools.radius };
             *size = (*size * factor).clamp(0.002, 0.3);
         }

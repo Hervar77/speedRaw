@@ -86,7 +86,7 @@ The program can also find areas by itself. To use this, click *Download model* o
 
 ## Healing (H)
 
-Click on a spot or paint over it. A suitable source is found automatically. White marks the spot, orange its source. Drag either of them if the result does not fit. *Heal* adapts brightness and color, *Clone* copies without changes.
+Click on a spot or paint over it. A suitable source is found automatically. White marks the spot, orange its source. Drag either of them if the result does not fit. *Heal* adapts brightness and color, *Clone* copies without changes. Shift and the mouse wheel change the size for the next spot, the slider *Size* also that of a selected one.
 
 *Remove (AI)* makes things disappear that do not belong in the picture, such as wires, signs or people in the background. A model imagines what is behind them, the fine details come from the surroundings in the same photo. Paint generously over everything that has to go, its shadow included: the model continues whatever is left at the edge. It works best for small things in front of a calm background, large areas easily become blurred. If you move or enlarge the marked area, it is computed again. Existing repairs stay as they are when you switch to *Remove (AI)*. They are only shown faintly then, and can be clicked again after switching back.
 

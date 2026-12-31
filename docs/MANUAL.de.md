@@ -86,7 +86,7 @@ Das Programm kann Bereiche auch selbst finden. Klicke dafür einmal unter *Neue 
 
 ## Reparieren (H)
 
-Auf einen Fleck klicken oder darübermalen. Eine passende Quelle wird automatisch gesucht. Weiß ist die Stelle, orange die Quelle. Passt es nicht, ziehst du eine von beiden. *Reparieren* gleicht Helligkeit und Farbe an, *Klonen* kopiert unverändert.
+Auf einen Fleck klicken oder darübermalen. Eine passende Quelle wird automatisch gesucht. Weiß ist die Stelle, orange die Quelle. Passt es nicht, ziehst du eine von beiden. *Reparieren* gleicht Helligkeit und Farbe an, *Klonen* kopiert unverändert. Umschalt und Mausrad ändern die Größe für die nächste Stelle, der Regler *Größe* auch die einer markierten.
 
 *Entfernen (KI)* lässt Dinge verschwinden, die nicht ins Bild gehören, etwa Leitungen, Schilder oder Personen im Hintergrund. Ein Modell stellt sich vor, was dahinter ist, die feinen Einzelheiten kommen aus der Umgebung im selben Foto. Male großzügig über alles, was weg soll, auch über den Schatten: Was am Rand stehen bleibt, zieht das Modell sonst weiter. Am besten klappt es bei kleinen Dingen vor ruhigem Hintergrund, große Flächen werden leicht verschwommen. Verschiebst oder vergrößerst du die Markierung, wird neu gerechnet. Vorhandene Reparaturen bleiben, wie sie sind, wenn du zu *Entfernen (KI)* wechselst. Sie sind dann nur schwach zu sehen, und erst nach dem Zurückwechseln lassen sie sich wieder anklicken.
 
