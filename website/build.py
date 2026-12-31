@@ -21,7 +21,7 @@ from pathlib import Path
 RELEASED = False
 SOURCE = "https://github.com/Hervar77/speedRaw"
 # The project on GitHub can be seen by everybody.
-PUBLIC = False
+PUBLIC = True
 
 # Names of the files in every release, without the version, in the order of the texts.
 FILES = [
