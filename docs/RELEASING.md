@@ -13,7 +13,8 @@ By hand (*Actions > Release > Run workflow*) it also builds for a single system.
 ### Linux
 
 - The oldest supported system is **Ubuntu 24.04**. Packages for others have to be built there, as on GitHub: programs run on newer systems than the one they were built on, not on older ones. The ready-made ONNX Runtime needs at least this version as well. `packaging/linux/check.py` stops the build on GitHub if anything newer is needed. Older systems can use the Flatpak, which brings its own base.
-- `packaging/linux/test.sh` installs a package and starts all programs. GitHub runs it on Ubuntu, Debian, Fedora, openSUSE and Arch.
+- `packaging/linux/pack.sh` only makes the packages. GitHub first runs it with placeholders, because building the programs takes more than 20 minutes.
+- `packaging/linux/test-all.sh` installs the packages on fresh systems with Ubuntu, Debian, Fedora, openSUSE and Arch, and starts all programs. It needs docker.
 - The dependencies are in `packaging/linux/nfpm.yaml`. Most libraries are only opened when needed, so no tool finds them by itself.
 - The Flatpak may read and write all of your files, because edits are stored next to the photos. It keeps its catalog and settings in `~/.var/app/io.github.hervar77.RawDeveloper`, apart from those of the other packages. Raise `runtime` in `flatpak.sh` once a year.
 

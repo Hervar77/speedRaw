@@ -1,6 +1,7 @@
 #!/bin/sh
 # Installs a package and starts all programs, meant for a fresh container of a distribution:
 # docker run --rm -v "$PWD:/src:ro" debian:13 /src/packaging/linux/test.sh
+# With "install" as argument nothing is started.
 set -eu
 cd "$(dirname "$0")/../.."
 if command -v apt-get >/dev/null; then
@@ -15,6 +16,10 @@ else
     pacman -U --noconfirm ./dist/*.pkg.tar.zst
 fi
 test -f /usr/share/applications/raw-developer.desktop
+if [ "${1:-}" = install ]; then
+    ls -l /usr/bin/raw-developer*
+    exit
+fi
 raw-developer --help >/dev/null
 raw-developer-mcp --help >/dev/null
 raw-developer-cli packaging/icon/icon.png /tmp/icon.jpg --backend cpu

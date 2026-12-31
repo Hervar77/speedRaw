@@ -38,18 +38,21 @@ jobs:
           tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/nfpm.tar.gz" nfpm
           echo "NFPM=$RUNNER_TEMP/nfpm" >> "$GITHUB_ENV"
           sudo apt-get update && sudo apt-get install -y flatpak
+      - name: Try the packages with placeholders, long before the programs are ready
+        if: runner.os == 'Linux'
+        run: |
+          mkdir "$RUNNER_TEMP/fake"
+          for program in raw-developer raw-developer-cli raw-developer-mcp raw-developer-ai libwebgpu_dawn.so; do
+            cp /bin/true "$RUNNER_TEMP/fake/$program"
+          done
+          packaging/linux/pack.sh "$RUNNER_TEMP/fake"
+          packaging/linux/test-all.sh install
+          rm -r dist
       # Signing: see docs/RELEASING.md for the variables the scripts understand.
       - run: packaging/${{ matrix.system }}/build.${{ matrix.system == 'windows' && 'ps1' || 'sh' }}
       - name: Install and start on several distributions
         if: runner.os == 'Linux'
-        run: |
-          failed=
-          for system in ubuntu:24.04 debian:13 fedora:latest opensuse/tumbleweed archlinux:latest; do
-            echo "::group::$system"
-            docker run --rm -v "$PWD:/src:ro" --entrypoint /src/packaging/linux/test.sh "$system" || failed="$failed $system"
-            echo "::endgroup::"
-          done
-          [ -z "$failed" ] || { echo "Failed on:$failed"; exit 1; }
+        run: packaging/linux/test-all.sh
       - name: Install and start the program for AI features
         if: runner.os == 'Windows'
         run: |
@@ -61,7 +64,9 @@ jobs:
       # Also after a failed test, to find out why.
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
+        # The storage of a free account is small.
         with:
+          retention-days: 3
           name: installer-${{ runner.os }}
           path: dist/*
           if-no-files-found: error

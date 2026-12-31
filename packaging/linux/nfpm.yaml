@@ -1,8 +1,8 @@
-# Packages for Debian/Ubuntu, Fedora/openSUSE and Arch. Used by build.sh, which sets the variables.
+# Packages for Debian/Ubuntu, Fedora/openSUSE and Arch. Used by pack.sh, which fills in what is between @.
 name: raw-developer
-arch: ${NFPM_ARCH}
+arch: "@ARCH@"
 platform: linux
-version: ${VERSION}
+version: "@VERSION@"
 version_schema: semver
 release: "1"
 section: graphics
@@ -17,7 +17,7 @@ description: |
 
 contents:
   # The programs find each other and the library for graphics cards in their own folder.
-  - src: ${STAGE}/bin/
+  - src: "@STAGE@/bin/"
     dst: /usr/lib/raw-developer/
     type: tree
   - src: /usr/lib/raw-developer/raw-developer
@@ -29,7 +29,7 @@ contents:
   - src: /usr/lib/raw-developer/raw-developer-mcp
     dst: /usr/bin/raw-developer-mcp
     type: symlink
-  - src: ${STAGE}/share/
+  - src: "@STAGE@/share/"
     dst: /usr/share/
     type: tree
   - src: LICENSE

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Turns the stage of build.sh into a Flatpak in a single file. Usage: flatpak.sh STAGE TARGET
+# Turns the stage of pack.sh into a Flatpak in a single file. Usage: flatpak.sh STAGE TARGET
 # Nothing has to be downloaded, the runtime is only needed for running it.
 set -eu
 stage=$1
