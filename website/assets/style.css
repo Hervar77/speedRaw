@@ -15,7 +15,9 @@
   --light: #ffd27a;
   --warm: #f5a246;
   --blades: linear-gradient(90deg, #ffd27a 0 16.6%, #fbbb5c 0 33.3%, #f5a246 0 50%, #ee8838 0 66.6%, #e56c30 0 83.3%, #d9532c 0);
-  --side: clamp(20px, 5vw, 72px);
+  /* Nothing gets wider than 1240 pixels, however large the monitor is. */
+  --side: max(clamp(20px, 5vw, 72px), (100vw - 1240px) / 2);
+  --edge: var(--side);
   --gap: clamp(72px, 11vw, 150px);
 }
 
@@ -32,7 +34,7 @@ a { color: var(--warm); text-underline-offset: 0.2em; text-decoration-thickness:
 a:hover { color: var(--light); }
 :focus-visible { outline: 2px solid var(--light); outline-offset: 3px; border-radius: 4px; }
 h1, h2 { margin: 0; color: #fff; text-wrap: balance; letter-spacing: -0.025em; line-height: 1.08; }
-h1 { font-size: clamp(2.5rem, 7.2vw, 5.75rem); font-weight: 680; max-width: 15ch; letter-spacing: -0.04em; line-height: 0.98; }
+h1 { font-size: clamp(2.5rem, 6.6vw, 5.25rem); font-weight: 680; max-width: 15ch; letter-spacing: -0.04em; line-height: 0.98; }
 h2 { font-size: clamp(1.75rem, 3.6vw, 2.75rem); font-weight: 640; }
 p { max-width: 62ch; margin: 1em 0; text-wrap: pretty; }
 .note { color: var(--dim); font-size: 0.9375rem; }
@@ -47,7 +49,7 @@ p { max-width: 62ch; margin: 1em 0; text-wrap: pretty; }
 .language { padding-left: 24px; border-left: 1px solid var(--line); color: var(--dim); }
 
 main > section { padding: 0 var(--side); margin: 0 0 var(--gap); }
-.hero { display: grid; grid-template-columns: 7fr 4fr; gap: 28px clamp(32px, 6vw, 96px); align-items: end; margin: clamp(32px, 5.5vw, 76px) 0 clamp(32px, 4.5vw, 60px); }
+.hero { display: grid; grid-template-columns: 6fr 4fr; gap: 28px clamp(32px, 6vw, 96px); align-items: end; margin: clamp(32px, 5.5vw, 76px) 0 clamp(32px, 4.5vw, 60px); }
 .lead { font-size: clamp(1.0625rem, 1.7vw, 1.3125rem); color: var(--dim); max-width: 46ch; margin: 0 0 1.5em; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
 .button { display: inline-block; padding: 13px 22px; border-radius: 10px; background: var(--warm); color: #1d1206; font-weight: 620; text-decoration: none; }
@@ -64,10 +66,14 @@ main > section { padding: 0 var(--side); margin: 0 0 var(--gap); }
 .stage input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
 .stage:has(input:focus-visible) .handle::after { outline: 3px solid var(--light); outline-offset: 3px; }
 .tag { position: absolute; top: 18px; padding: 5px 12px; border-radius: 7px; background: #18181acc; color: #fff; font-size: 0.9375rem; pointer-events: none; }
-.tag.left { left: var(--side); }
-.tag.right { right: var(--side); }
-.histogram { position: absolute; right: var(--side); bottom: 24px; width: clamp(130px, 17vw, 250px); height: clamp(60px, 7.6vw, 112px); padding: 8px; border-radius: 9px; background: #18181ad9; pointer-events: none; }
+.tag.left { left: var(--edge); }
+.tag.right { right: var(--edge); }
+.histogram { position: absolute; right: var(--edge); bottom: 24px; width: clamp(130px, 17vw, 220px); height: clamp(60px, 7.6vw, 98px); padding: 8px; border-radius: 9px; background: #18181ad9; pointer-events: none; }
 .histogram path { fill: #d4d4d8; }
+@media (min-width: 1400px) {
+  .compare { --edge: 20px; }
+  .stage { margin: 0 var(--side); border-radius: 14px; }
+}
 figcaption { padding: 14px var(--side) 0; color: var(--dim); font-size: 0.9375rem; }
 
 .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }

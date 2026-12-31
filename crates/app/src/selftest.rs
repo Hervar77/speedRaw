@@ -8,8 +8,9 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, ViewportCommand};
 use rd_core::{Combine, Mask, MaskPart, Shape};
 
-/// Frame after frame until animations and textures are visible.
-const SETTLE_FRAMES: u32 = 30;
+/// The last change, such as a mask, may still be on its way to the screen. Frames would be no measure,
+/// some systems draw hundreds per second.
+const SETTLE: Duration = Duration::from_millis(900);
 
 /// Example for screenshots.
 pub fn masks() -> Vec<Mask> {
@@ -35,12 +36,13 @@ pub fn masks() -> Vec<Mask> {
 pub struct Screenshot {
     path: Option<PathBuf>,
     done: Arc<AtomicBool>,
-    frames: u32,
+    /// How long everything has been ready.
+    ready: Option<Instant>,
 }
 
 impl Screenshot {
     pub fn new(path: PathBuf) -> Self {
-        Self { path: Some(path), done: Arc::default(), frames: 0 }
+        Self { path: Some(path), done: Arc::default(), ready: None }
     }
 
     /// `ready` reports whether everything visible has been loaded.
@@ -50,12 +52,11 @@ impl Screenshot {
             return;
         }
         if !ready {
-            self.frames = 0;
+            self.ready = None;
             return;
         }
-        self.frames += 1;
         ctx.request_repaint();
-        if self.frames < SETTLE_FRAMES {
+        if self.ready.get_or_insert_with(Instant::now).elapsed() < SETTLE {
             return;
         }
         let Some(path) = self.path.take() else { return };
