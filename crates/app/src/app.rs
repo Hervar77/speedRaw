@@ -598,6 +598,10 @@ impl App {
                     self.filter.clear();
                     self.end_content_search();
                 }
+                if let Some(rule) = self.manage.wanted_rule.take() {
+                    self.end_content_search();
+                    self.filter.use_rule(&rule);
+                }
                 self.refresh_shown();
                 if same && catalog && kept.is_some() && open.is_none() {
                     // Only refreshed, the open photo stays as it is.
@@ -1386,7 +1390,8 @@ impl App {
             place: self.place,
             albums: in_catalog.then_some(&self.manage.overview.albums[..]),
             album: match folder.origin {
-                Origin::Catalog(Scope::Album(album)) => Some(album),
+                // Whatever fits belongs to an album that fills itself.
+                Origin::Catalog(Scope::Album(album)) if folder.rule.is_none() => Some(album),
                 _ => None,
             },
         };
@@ -2499,7 +2504,22 @@ mod tests {
         assert_eq!(harness.state().looks.preview, None);
         click(&mut harness, place);
         assert_eq!(harness.state().edit.contrast, 20.0);
+        // Its strength can be changed, and undoing leads back to the slider as it was.
+        steps(&mut harness, 2);
+        let slider = harness.get_by_role_and_label(egui::accesskit::Role::Slider, "Strength").rect();
+        let at = |x: f32| egui::pos2(slider.left() + slider.width() * x, slider.center().y);
+        mouse(&mut harness, at(0.5), Some(true));
+        mouse(&mut harness, at(0.4), None);
+        mouse(&mut harness, at(0.25), None);
+        mouse(&mut harness, at(0.25), Some(false));
+        steps(&mut harness, 2);
+        let weaker = harness.state().edit.contrast;
+        assert!(weaker > 5.0 && weaker < 15.0, "{weaker}");
         command(&mut harness, Modifiers::COMMAND, Key::Z);
+        assert_eq!(harness.state().edit.contrast, 20.0);
+        assert!(harness.query_by_label("Strength").is_some());
+        command(&mut harness, Modifiers::COMMAND, Key::Z);
+        assert!(harness.query_by_label("Strength").is_none());
         assert_eq!(harness.state().edit, EditState::default());
         command(&mut harness, choose, Key::Z);
 
@@ -2910,6 +2930,49 @@ mod tests {
         harness.state_mut().load_scope(Scope::Album(album));
         wait(&mut harness, "album", |a| a.scope() == Some(Scope::Album(album)));
         assert_eq!(harness.state().photos().len(), 2);
+
+        // An album that fills itself takes in whatever fits later on, and loses what no longer does.
+        harness.state_mut().load_scope(Scope::All);
+        wait(&mut harness, "everything", |a| a.scope() == Some(Scope::All) && a.photos().len() == 4);
+        harness.state_mut().filter.stars = 5;
+        harness.state_mut().filter_changed = true;
+        steps(&mut harness, 2);
+        harness.get_by_label("Save as album …").click_accesskit();
+        steps(&mut harness, 3);
+        assert!(harness.query_by_label("at least 5 stars").is_some());
+        harness.event(egui::Event::Text("Top".into()));
+        steps(&mut harness, 2);
+        harness.get_by_label("Save").click();
+        let count = |a: &App| a.manage.overview.albums.iter().find(|b| b.name == "Top").map(|b| b.photos);
+        wait(&mut harness, "filling album", |a| count(a) == Some(2));
+        harness.state_mut().filter.clear();
+        harness.state_mut().filter_changed = true;
+        steps(&mut harness, 2);
+        let b = find(harness.state(), "b.jpg");
+        harness.state_mut().mark(b, Pick::Single);
+        press(&mut harness, Key::Num5);
+        wait(&mut harness, "another photo", |a| count(a) == Some(3));
+        let top = harness.state().manage.overview.albums.iter().find(|b| b.name == "Top").unwrap().clone();
+        harness.state_mut().load_scope(Scope::Album(top.id));
+        wait(&mut harness, "filling album", |a| a.scope() == Some(Scope::Album(top.id)));
+        assert_eq!(harness.state().shown.len(), 3);
+        let b = find(harness.state(), "b.jpg");
+        harness.state_mut().mark(b, Pick::Single);
+        press(&mut harness, Key::Num0);
+        assert_eq!(harness.state().shown.len(), 2);
+        wait(&mut harness, "one photo less", |a| count(a) == Some(2));
+        // Changing the conditions leads back to the filter.
+        harness.state_mut().adjust_album(top.id, top.name.clone(), top.rule.as_ref().unwrap());
+        wait(&mut harness, "conditions", |a| a.scope() == Some(Scope::All) && a.filter.stars == 5);
+        harness.state_mut().filter.text = "a.jp".into();
+        harness.state_mut().filter_changed = true;
+        steps(&mut harness, 2);
+        harness.get_by_label("Save for “Top”").click_accesskit();
+        wait(&mut harness, "narrower album", |a| count(a) == Some(1) && a.photos().len() == 1);
+        assert!(!harness.state().filter.is_active());
+        harness.state_mut().ask(Ask::DeleteAlbum(top.id));
+        harness.state_mut().load_scope(Scope::Album(album));
+        wait(&mut harness, "album", |a| a.scope() == Some(Scope::Album(album)) && count(a).is_none());
 
         // Select all and export.
         command(&mut harness, Modifiers::COMMAND, Key::A);

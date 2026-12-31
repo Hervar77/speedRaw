@@ -5,9 +5,11 @@
 
 mod db;
 pub mod import;
+mod rule;
 pub mod sync;
 
 pub use db::{Album, Catalog, FolderInfo, Row, Scope, Version};
+pub use rule::{Rule, search_text};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

@@ -9,10 +9,10 @@ use eframe::egui::{
     StrokeKind, TextEdit, Ui, ViewportCommand, vec2,
 };
 use rd_catalog::import::{CopyTo, Job, Progress};
-use rd_catalog::{FolderInfo, Scope};
+use rd_catalog::{FolderInfo, Rule, Scope};
 use rd_core::EditState;
 use rd_library::folder_name;
-use rd_sidecar::Record;
+use rd_sidecar::{Flag, Record};
 
 use crate::app::{App, Saved, TITLE, View};
 use crate::browser::{Action, Pick};
@@ -40,7 +40,14 @@ pub enum Purpose {
 
 /// Window with a name field.
 pub enum Naming {
-    New { photos: Vec<i64> },
+    New {
+        photos: Vec<i64>,
+    },
+    /// An album that fills itself. The folder is where the filter was used.
+    Filling {
+        rule: Rule,
+        folder: Option<(i64, String)>,
+    },
     Rename(i64),
 }
 
@@ -82,6 +89,10 @@ pub struct Manage {
     pub overview: Overview,
     pub import: ImportDialog,
     pub naming: Option<(Naming, String)>,
+    /// Album whose conditions are being changed with the filter.
+    pub adjusting: Option<(i64, String)>,
+    /// For the filter, as soon as the photos are there.
+    pub wanted_rule: Option<Rule>,
     removing: Option<Vec<i64>>,
     pub deleting: Option<(i64, String)>,
     /// Folder to remove from the catalog, `true` for its missing photos only.
@@ -108,6 +119,31 @@ impl Manage {
     pub fn is_asking(&self) -> bool {
         self.naming.is_some() || self.removing.is_some() || self.deleting.is_some() || self.dropping.is_some()
     }
+}
+
+/// What an album that fills itself contains, except for its folder.
+pub fn conditions(rule: &Rule) -> String {
+    let mut all = Vec::new();
+    match rule.stars {
+        0 => {}
+        1 => all.push(tr("at least 1 star").to_owned()),
+        n => all.push(tr!("at least {n} stars", n)),
+    }
+    match rule.flag {
+        Some(Flag::Pick) => all.push(tr("Picked").to_owned()),
+        Some(Flag::Reject) => all.push(tr("Rejected").to_owned()),
+        _ => {}
+    }
+    if rule.edited {
+        all.push(tr("Edited").to_owned());
+    }
+    if let Some(keyword) = &rule.keyword {
+        all.push(tr!("Keyword “{keyword}”", keyword));
+    }
+    if !rule.text.is_empty() {
+        all.push(tr!("Text “{}”", rule.text));
+    }
+    all.join(", ")
 }
 
 /// Field for the name in a dialog.
@@ -166,6 +202,7 @@ impl App {
         self.wanted_scope = Some(scope);
         self.reopening = None;
         self.last_folder = None;
+        (self.manage.adjusting, self.manage.wanted_rule) = (None, None);
         self.ask(Ask::Load(scope));
     }
 
@@ -198,6 +235,11 @@ impl App {
                     if self.recent.get(&photo) == Some(&record) {
                         self.recent.remove(&photo);
                     }
+                    // Other photos may belong to the albums that fill themselves now.
+                    if self.recent.is_empty() && self.manage.overview.albums.iter().any(|a| a.rule.is_some())
+                    {
+                        self.ask(Ask::Overview);
+                    }
                 }
                 Answer::Changed => {
                     self.ask(Ask::Overview);
@@ -209,6 +251,11 @@ impl App {
                 Answer::Records(records) => {
                     self.ask(Ask::Overview);
                     self.take_over(records);
+                    let filling = self.folder.as_ref().is_some_and(|f| f.rule.is_some());
+                    if let Some(scope) = self.scope().filter(|_| filling && !self.loading) {
+                        self.wanted_scope = Some(scope);
+                        self.ask(Ask::Load(scope));
+                    }
                 }
                 Answer::Synced { conflicts } => {
                     if conflicts > 0 {
@@ -230,7 +277,7 @@ impl App {
                                 text.push_str(&tr!(", {} already present", p.duplicates));
                             }
                             if p.done < p.total {
-                                text.push_str(", abgebrochen");
+                                text.push_str(tr(", canceled"));
                             }
                             if !p.failed.is_empty() {
                                 text.push_str(&tr!(", {} failed", p.failed.len()));
@@ -646,7 +693,11 @@ impl App {
 
     fn naming_dialog(&mut self, ctx: &egui::Context) {
         let Some((naming, name)) = &mut self.manage.naming else { return };
-        let title = if matches!(naming, Naming::New { .. }) { tr("New album") } else { tr("Rename album") };
+        let title = match naming {
+            Naming::New { .. } => tr("New album"),
+            Naming::Filling { .. } => tr("Album that fills itself"),
+            Naming::Rename(_) => tr("Rename album"),
+        };
         let mut open = true;
         let mut done = false;
         let mut canceled = false;
@@ -656,6 +707,15 @@ impl App {
                 field.request_focus();
             }
             let enter = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+            if let Naming::Filling { rule, folder } = naming {
+                dialog::hint(ui, tr("Always contains all photos with:"));
+                ui.label(conditions(rule));
+                if let Some((id, name)) = folder {
+                    let mut only = rule.folder.is_some();
+                    ui.checkbox(&mut only, tr!("Only from the folder “{name}”", name));
+                    rule.folder = only.then_some(*id);
+                }
+            }
             dialog::buttons(ui, |ui| {
                 let named = !name.trim().is_empty();
                 let button = ui.add_enabled(named, dialog::primary(tr("Save")));
@@ -667,6 +727,7 @@ impl App {
         if done && let Some((naming, name)) = self.manage.naming.take() {
             self.ask(match naming {
                 Naming::New { photos } => Ask::CreateAlbum { name, photos },
+                Naming::Filling { rule, .. } => Ask::CreateFilling { name, rule },
                 Naming::Rename(album) => Ask::RenameAlbum { album, name },
             });
         } else if !open || canceled || ctx.input(|i| i.key_pressed(Key::Escape)) {

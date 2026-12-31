@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use rd_catalog::{Row, Scope};
+use rd_catalog::{Row, Rule, Scope, search_text};
 use rd_core::PhotoInfo;
-use rd_library::{FolderSource, PhotoEntry, PhotoSource, Surroundings, compare_names, folder_name};
+use rd_library::{FolderSource, PhotoEntry, PhotoSource, Surroundings, compare_names};
 use rd_sidecar::{Record, Store};
 
 /// Where the shown photos come from.
@@ -37,6 +37,8 @@ pub struct Folder {
     pub ids: Vec<i64>,
     pub infos: Vec<PhotoInfo>,
     pub missing: Vec<bool>,
+    /// Conditions of an album that fills itself.
+    pub rule: Option<Rule>,
 }
 
 impl Folder {
@@ -59,21 +61,7 @@ impl Folder {
     }
 
     fn build(origin: Origin, title: String, photos: Vec<PhotoEntry>, infos: Vec<PhotoInfo>) -> Self {
-        let search = photos
-            .iter()
-            .enumerate()
-            .map(|(i, p)| {
-                let folder = p.path.parent().map(folder_name).unwrap_or_default();
-                let mut text = format!("{} {folder}", p.name);
-                if let Some(info) = infos.get(i) {
-                    let lens = info.lens.as_deref().unwrap_or("");
-                    // "2024:03:09" should also be found as "2024-03-09".
-                    let taken = info.taken.as_deref().unwrap_or("").get(..10).unwrap_or("").replace(':', "-");
-                    text.push_str(&format!(" {} {} {lens} {taken}", info.make, info.model));
-                }
-                text.to_lowercase()
-            })
-            .collect();
+        let search = photos.iter().enumerate().map(|(i, p)| search_text(&p.path, infos.get(i))).collect();
         let rank = |mut order: Vec<u32>, compare: &dyn Fn(usize, usize) -> std::cmp::Ordering| {
             order.sort_by(|a, b| compare(*a as usize, *b as usize));
             let mut rank = vec![0; order.len()];
@@ -103,6 +91,7 @@ impl Folder {
             ids: Vec::new(),
             infos,
             missing: Vec::new(),
+            rule: None,
         }
     }
 }

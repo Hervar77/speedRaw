@@ -4,22 +4,34 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use eframe::egui::{self, Key, ScrollArea, Ui};
-use rd_core::{EditState, Parts};
+use rd_core::{EditState, MAX_STRENGTH, Parts};
 use rd_i18n::{tr, tr_name};
 use rd_presets::{Collection, Preset, built_in};
 use rd_sidecar::Snapshot;
 
 use crate::app::{App, Saved};
+use crate::develop::{Changes, positive};
 use crate::dialog;
 use crate::manage::name_field;
 use crate::panel::section;
 use crate::sidebar::list;
 use crate::theme;
+use crate::widgets::Slider;
 
 /// What groups of settings are being chosen for.
 enum Purpose {
     Copy,
     Save { name: String },
+}
+
+/// The preset clicked last, its strength can still be changed.
+struct Applied {
+    path: PathBuf,
+    preset: Preset,
+    /// The edit without it.
+    before: EditState,
+    /// Every strength in percent that was tried and what came of it, so that undoing finds it again.
+    tried: Vec<(f32, EditState)>,
 }
 
 pub struct Looks {
@@ -33,6 +45,7 @@ pub struct Looks {
     choosing: Option<Purpose>,
     /// Settings that are only shown while the pointer rests on an entry.
     pub preview: Option<EditState>,
+    applied: Option<Applied>,
     /// What the pointer hits during this pass.
     hovered: Option<EditState>,
 }
@@ -52,6 +65,7 @@ impl Looks {
             parts: Parts::default(),
             choosing: None,
             preview: None,
+            applied: None,
             hovered: None,
         }
     }
@@ -183,8 +197,46 @@ impl App {
         let targets = self.targets();
         self.notice = None;
         let name = tr!("Preset “{name}”", tr_name(&preset.name));
+        let open = self.photo.as_ref().map(|p| p.path.clone()).filter(|_| targets == [self.selected]);
+        // A second click brings back the full strength, not the preset on top of itself.
+        let again = self.applied_strength().is_some_and(|(p, _)| p == preset);
+        let before = match self.looks.applied.take() {
+            Some(applied) if again => applied.before,
+            _ => self.edit.clone(),
+        };
         self.change_edits(&targets, Some(&name), &|edit| preset.apply(edit));
+        self.looks.applied = open.map(|path| Applied {
+            path,
+            preset: preset.clone(),
+            before,
+            tried: vec![(100.0, self.edit.clone())],
+        });
         self.report(&tr!("“{}”", preset.name), targets.len());
+    }
+
+    /// The preset the photo shows right now and its strength in percent. `None` as soon as anything else
+    /// has been changed.
+    fn applied_strength(&self) -> Option<(&Preset, f32)> {
+        let applied = self.looks.applied.as_ref()?;
+        let open = self.photo.as_ref().is_some_and(|p| p.path == applied.path);
+        let (strength, _) = applied.tried.iter().rfind(|(_, edit)| open && *edit == self.edit)?;
+        Some((&applied.preset, *strength))
+    }
+
+    /// Below the preset clicked last.
+    fn strength_slider(&mut self, ui: &mut Ui, mut strength: f32) {
+        let slider = Slider { range: 0.0..=MAX_STRENGTH * 100.0, default: 100.0, ..positive(tr("Strength")) };
+        let mut changes = Changes::default();
+        changes.slider(ui, &slider, &mut strength);
+        let Some(applied) = self.looks.applied.as_mut().filter(|_| changes.changed || changes.finished)
+        else {
+            return;
+        };
+        self.edit = applied.preset.apply_with(&applied.before, strength / 100.0);
+        applied.tried.retain(|(s, _)| *s != strength);
+        applied.tried.push((strength, self.edit.clone()));
+        let name = tr!("Preset “{name}”", tr_name(&applied.preset.name));
+        self.edited_as(!changes.dragging, Some(format!("{name} {strength:.0} %")));
     }
 
     fn report(&mut self, what: &str, count: usize) {
@@ -276,7 +328,9 @@ impl App {
                     for preset in presets {
                         let now = self.edit.clone();
                         let name = if own { preset.name.clone() } else { tr_name(&preset.name) };
-                        let current = now != EditState::default() && preset.apply(&now) == now;
+                        let strength = self.applied_strength().filter(|(p, _)| **p == preset).map(|s| s.1);
+                        let current =
+                            strength.is_some() || now != EditState::default() && preset.apply(&now) == now;
                         let response = self.entry(ui, &name, current, || preset.apply(&now));
                         if own {
                             response.context_menu(|ui| {
@@ -287,6 +341,9 @@ impl App {
                         }
                         if response.clicked() {
                             apply = Some(preset);
+                        }
+                        if let Some(strength) = strength {
+                            self.strength_slider(ui, strength);
                         }
                     }
                 });

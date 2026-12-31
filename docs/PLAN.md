@@ -244,7 +244,8 @@ SQLite-Katalog, Import (auch von Karte, mit Dublettenprüfung), Alben, Stichwör
 - **Konflikte:** Das Sidecar gilt, der Stand des Katalogs bleibt unter „Frühere Stände“ und lässt sich wiederherstellen. Ein leerer oder nicht erreichbarer Ordner gilt nie als gelöscht.
 - **Import mit Kopieren** prüft jede Kopie, überschreibt nichts und löscht nichts auf der Karte. Dubletten werden dabei am Inhalt erkannt, beim Aufnehmen an Ort und Stelle am Pfad.
 - **Stichwörter** stehen als `dc:subject` im Sidecar und sind für andere Programme lesbar.
-- **Zurückgestellt:** intelligente Alben, Stichwort-Hierarchien, Album-Reihenfolge von Hand, automatisches Aufnehmen neuer Fotos in bekannten Ordnern.
+- **Alben, die sich selbst füllen** (`crates/catalog/src/rule.rs`): Die Spalte `rule` in `albums` hält die Bedingungen des Filters als JSON fest, der Inhalt wird bei jeder Abfrage neu bestimmt.
+- **Zurückgestellt:** Stichwort-Hierarchien, Album-Reihenfolge von Hand, automatisches Aufnehmen neuer Fotos in bekannten Ordnern.
 
 ### Etappe 4: Volle Bearbeitung (umgesetzt)
 Farbmischer, Color Grading, Struktur/Klarheit/Dunst, Schärfen, Rauschminderung, Farbsäume entfernen (Längsfehler), Vignette, Körnung, Presets, Einstellungen auf viele Bilder übertragen, Versionen.
@@ -260,7 +261,7 @@ Farbmischer, Color Grading, Struktur/Klarheit/Dunst, Schärfen, Rauschminderung,
 - **Übertragen** mit Strg + Umschalt + C und V, im Raster auf alle gewählten Fotos, mit Auswahl der Reglergruppen.
 - **Versionen** stehen im Sidecar (`lrc:Snapshots`) und im Katalog.
 - **Vorschaubilder** entstehen ohne Detailstufe, bei 512 Pixeln ist davon nichts zu sehen.
-- **Zurückgestellt:** Adobe-Presets (XMP) und Profile einlesen, Preset-Ordner, Stärkeregler für Presets, Farbe per Klick ins Foto mischen.
+- **Zurückgestellt:** Adobe-Presets (XMP) und Profile einlesen, Preset-Ordner, Farbe per Klick ins Foto mischen.
 
 ### Etappe 5: Lokale Anpassungen (umgesetzt)
 Pinsel, linearer und radialer Verlauf, Luminanz- und Farbbereich, Masken kombinieren, Reparaturpinsel und Klonen. Dazu ein Technologietest: ein kleines Maskenmodell auf der GPU aller drei Plattformen, bevor das Maskenmodell festgeschrieben wird.

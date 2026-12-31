@@ -20,6 +20,11 @@ impl Preset {
     pub fn apply(&self, edit: &EditState) -> EditState {
         edit.with(&self.edit, self.parts)
     }
+
+    /// 1 is the preset as it was saved, see [`EditState::toward`].
+    pub fn apply_with(&self, edit: &EditState, strength: f32) -> EditState {
+        edit.toward(&self.apply(edit), strength)
+    }
 }
 
 /// A user's own presets.

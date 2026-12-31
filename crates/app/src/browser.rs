@@ -327,10 +327,11 @@ fn menu(ui: &mut Ui, items: &Items) -> Option<Action> {
         return action;
     };
     ui.menu_button(tr("Add to album"), |ui| {
-        for album in albums {
+        // The others fill themselves.
+        for album in albums.iter().filter(|a| a.rule.is_none()) {
             entry(ui, &album.name, Action::AddToAlbum(album.id));
         }
-        if !albums.is_empty() {
+        if albums.iter().any(|a| a.rule.is_none()) {
             ui.separator();
         }
         entry(ui, tr("New album …"), Action::NewAlbum);

@@ -7,6 +7,7 @@ mod edit;
 mod geometry;
 mod local;
 mod lut;
+mod mix;
 pub mod oklab;
 mod source;
 
@@ -23,6 +24,7 @@ pub use local::{
     Stroke, distance_to_path, distance_to_segment,
 };
 pub use lut::Lut;
+pub use mix::MAX_STRENGTH;
 pub use source::{
     Cfa, DETAIL_LEVELS, FringeShift, NoiseProfile, Orientation, PhotoInfo, Pixels, Rect, ShotDetails,
     SourceError, SourceImage,

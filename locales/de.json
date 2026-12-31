@@ -698,6 +698,19 @@
     "Needs a model that is downloaded once. Everything is computed on this computer.": "Braucht ein Modell, das einmal heruntergeladen wird. Alles wird auf diesem Rechner berechnet.",
     "Small model for the processor, about 2 seconds": "Kleines Modell für den Prozessor, etwa 2 Sekunden",
     "Large model for the graphics card, well below a second": "Großes Modell für die Grafikkarte, deutlich unter einer Sekunde",
-    "Delete all": "Alle löschen"
+    "Delete all": "Alle löschen",
+    "Album that fills itself": "Album, das sich selbst füllt",
+    "Always contains all photos with:": "Enthält immer alle Fotos mit:",
+    "Only from the folder “{name}”": "Nur aus dem Ordner „{name}“",
+    "at least 1 star": "mindestens 1 Stern",
+    "at least {n} stars": "mindestens {n} Sternen",
+    "Keyword “{keyword}”": "Stichwort „{keyword}“",
+    "Text “{}”": "Text „{}“",
+    "Fill themselves": "Füllen sich selbst",
+    "Change conditions …": "Bedingungen ändern …",
+    "Its folder is no longer in the catalog": "Der Ordner ist nicht mehr im Katalog",
+    "Save for “{name}”": "Für „{name}“ speichern",
+    "Save as album …": "Als Album speichern …",
+    "The album fills itself: it always contains all photos that fit": "Das Album füllt sich selbst: Es enthält immer alle Fotos, die passen"
   }
 }

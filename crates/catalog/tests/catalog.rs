@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 
 use rd_catalog::import::{self, CopyTo, Job, NewPhoto, Progress};
-use rd_catalog::{Catalog, Scope, sync};
+use rd_catalog::{Catalog, Rule, Scope, sync};
 use rd_core::EditState;
 use rd_sidecar::{Flag, Place, Record, Snapshot, Store, beside, stamp};
 
@@ -264,6 +264,47 @@ fn albums_and_removal() {
     assert!(s.dir.path().join("photos/a.dng").exists(), "files stay");
     s.catalog.delete_album(album).unwrap();
     assert!(s.catalog.albums().unwrap().is_empty());
+}
+
+#[test]
+fn albums_fill_themselves() {
+    let mut s = Setup::new();
+    s.photo("photos/a.dng", 0.1);
+    s.photo("photos/b.dng", 0.2);
+    s.photo("other/c.dng", 0.3);
+    s.add("photos");
+    s.add("other");
+    let rows = s.all();
+    let row = |name: &str| rows.iter().find(|r| r.photo.name == name).unwrap();
+    let mut wanted = record(0.3, 4, &["Island Ponies"]);
+    wanted.flag = Flag::Pick;
+    for name in ["a.dng", "c.dng"] {
+        s.catalog.saved(&row(name).photo.path, &wanted, None, false).unwrap();
+    }
+    let album = s.catalog.create_filling_album("Good", &Rule::default()).unwrap();
+    let mut fits = |rule: Rule| -> Vec<String> {
+        s.catalog.set_rule(album, &rule).unwrap();
+        let found = s.catalog.photos(Scope::Album(album)).unwrap();
+        let listed = s.catalog.albums().unwrap().remove(0);
+        assert_eq!((listed.photos, listed.rule.as_ref()), (found.len(), Some(&rule)));
+        let mut names: Vec<String> = found.into_iter().map(|r| r.photo.name).collect();
+        names.sort();
+        names
+    };
+    let all = Rule::default;
+    assert_eq!(fits(all()).len(), 3);
+    assert_eq!(fits(Rule { stars: 4, ..all() }), ["a.dng", "c.dng"]);
+    assert!(fits(Rule { stars: 5, ..all() }).is_empty());
+    assert_eq!(fits(Rule { flag: Some(Flag::None), ..all() }), ["b.dng"]);
+    assert_eq!(fits(Rule { edited: true, flag: Some(Flag::Pick), ..all() }).len(), 2);
+    assert_eq!(fits(Rule { keyword: Some("Island Ponies".into()), ..all() }).len(), 2);
+    assert!(fits(Rule { keyword: Some("Island".into()), ..all() }).is_empty());
+    assert_eq!(fits(Rule { text: " PONIES  other".into(), ..all() }), ["c.dng"]);
+    assert_eq!(fits(Rule { text: "b.dng".into(), ..all() }), ["b.dng"]);
+    let folder = s.catalog.folders().unwrap().into_iter().find(|f| f.path.ends_with("photos")).unwrap().id;
+    let inside = Rule { stars: 1, folder: Some(folder), ..all() };
+    let good = s.catalog.create_filling_album("Inside", &inside).unwrap();
+    assert_eq!(s.catalog.photos(Scope::Album(good)).unwrap().len(), 1);
 }
 
 #[test]

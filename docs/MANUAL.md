@@ -13,6 +13,8 @@ Both ways can be mixed. If you edit a photo directly in its folder, the catalog 
 
 Drag the selected photos from the library onto an album on the left, or onto *New album …* to create an album from them. The files stay where they are, and a photo can be in several albums. Esc cancels dragging. Albums exist only in the catalog, so photos from a folder have to be imported first.
 
+**Albums that fill themselves:** set a *Filter* on the left, for example at least 4 stars and a keyword, then click *Save as album …* below it. From then on the album always contains all photos that fit, including those you rate or import later. Text, stars, *Picked* or *Rejected*, *Edited* and a keyword can be kept, for a single folder if you like. A right click on the album changes the conditions. Searches for picture content and people cannot be saved as an album.
+
 ## Removing from the catalog
 
 Right click a folder on the left:
@@ -92,7 +94,7 @@ Download a model for it once in the settings under *Artificial intelligence*: th
 
 ## Presets, snapshots and history (Shift + P)
 
-Hover over a preset to preview it. *Save as preset* stores the current sliders. *Take snapshot* keeps the current state of a photo so that you can return to it.
+Hover over a preset to preview it. After the click a slider *Strength* from 0 to 200 % appears below it until you change something else. *Save as preset* stores the current sliders. *Take snapshot* keeps the current state of a photo so that you can return to it.
 
 The *history* lists every step since the photo was opened, the latest at the top. Click a step to go there. The later ones stay until you change something. The history is forgotten when you quit, your edits are not. Take a snapshot of a state you want to keep.
 

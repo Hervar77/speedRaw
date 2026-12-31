@@ -6,11 +6,12 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use rd_core::{EditState, PhotoInfo};
 use rd_library::PhotoEntry;
 use rd_sidecar::{Flag, Record, Snapshot};
+use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use crate::import::{Known, NewPhoto};
 use crate::sync::{Change, Expected, FolderState};
-use crate::{Error, Result};
+use crate::{Error, Result, Rule, search_text};
 
 /// Each entry raises the database by one version. Never change existing ones, only append.
 const MIGRATIONS: &[&str] = &[
@@ -74,6 +75,10 @@ CREATE INDEX photo_keywords_keyword ON photo_keywords(keyword_id);
 ALTER TABLE photos ADD COLUMN recognized INTEGER NOT NULL DEFAULT 0;
 ",
     "
+-- Conditions as JSON of albums that fill themselves, NULL for the others
+ALTER TABLE albums ADD COLUMN rule TEXT;
+",
+    "
 ALTER TABLE photos DROP COLUMN recognized;
 ",
 ];
@@ -102,6 +107,8 @@ pub struct Album {
     pub id: i64,
     pub name: String,
     pub photos: usize,
+    /// Only for albums that fill themselves.
+    pub rule: Option<Rule>,
 }
 
 /// A photo with everything the overview needs.
@@ -129,6 +136,11 @@ pub struct Catalog {
 
 fn nanos(time: Option<SystemTime>) -> Option<i64> {
     Some(time?.duration_since(UNIX_EPOCH).ok()?.as_nanos() as i64)
+}
+
+/// Unreadable conditions show nothing instead of everything.
+fn rule_from(text: String) -> Rule {
+    serde_json::from_str(&text).unwrap_or_else(|_| Rule { stars: u8::MAX, ..Rule::default() })
 }
 
 fn flag_number(flag: Flag) -> i64 {
@@ -237,14 +249,69 @@ impl Catalog {
 
     pub fn albums(&self) -> Result<Vec<Album>> {
         let mut statement = self.db.prepare(
-            "SELECT a.id, a.name, count(p.photo_id) FROM albums a
+            "SELECT a.id, a.name, count(p.photo_id), a.rule FROM albums a
              LEFT JOIN album_photos p ON p.album_id = a.id
              GROUP BY a.id ORDER BY a.name COLLATE NOCASE",
         )?;
         let rows = statement.query_map([], |r| {
-            Ok(Album { id: r.get(0)?, name: r.get(1)?, photos: r.get::<_, i64>(2)? as usize })
+            let photos = r.get::<_, i64>(2)? as usize;
+            Ok(Album {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                photos,
+                rule: r.get::<_, Option<String>>(3)?.map(rule_from),
+            })
         })?;
-        Ok(rows.collect::<rusqlite::Result<_>>()?)
+        let mut albums: Vec<Album> = rows.collect::<rusqlite::Result<_>>()?;
+        for album in &mut albums {
+            if let Some(rule) = &album.rule {
+                album.photos = self.matching(rule)?.len();
+            }
+        }
+        Ok(albums)
+    }
+
+    /// Photos that fit the conditions.
+    fn matching(&self, rule: &Rule) -> Result<Vec<i64>> {
+        let conditions = "p.rating >= ?1 AND (?2 IS NULL OR p.flag = ?2) AND (?3 = 0 OR p.edit IS NOT NULL)
+             AND (?4 IS NULL OR p.id IN (SELECT k.photo_id FROM photo_keywords k
+                  JOIN keywords w ON w.id = k.keyword_id WHERE w.name = ?4))
+             AND (?5 IS NULL OR p.folder_id = ?5)";
+        let values = params![rule.stars, rule.flag.map(flag_number), rule.edited, rule.keyword, rule.folder];
+        let words = rule.words();
+        if words.is_empty() {
+            let mut statement = self.db.prepare(&format!("SELECT p.id FROM photos p WHERE {conditions}"))?;
+            return Ok(statement.query_map(values, |r| r.get(0))?.collect::<rusqlite::Result<_>>()?);
+        }
+        let mut statement = self.db.prepare(&format!(
+            "SELECT p.id, f.path, p.name, p.taken, p.make, p.model, p.lens,
+                    (SELECT group_concat(w.name, char(10)) FROM photo_keywords k
+                     JOIN keywords w ON w.id = k.keyword_id WHERE k.photo_id = p.id)
+             FROM photos p JOIN folders f ON f.id = p.folder_id WHERE {conditions}"
+        ))?;
+        let rows = statement.query_map(values, |r| {
+            let photo = PathBuf::from(r.get::<_, String>(1)?).join(r.get::<_, String>(2)?);
+            let info = PhotoInfo {
+                taken: r.get(3)?,
+                make: r.get(4)?,
+                model: r.get(5)?,
+                lens: r.get(6)?,
+                ..PhotoInfo::default()
+            };
+            let keywords: Vec<String> =
+                r.get::<_, Option<String>>(7)?.unwrap_or_default().lines().map(str::to_owned).collect();
+            let fits = Rule::names(&words, &search_text(&photo, Some(&info)), &keywords);
+            Ok(fits.then_some(r.get(0)?))
+        })?;
+        Ok(rows
+            .filter_map(|r: rusqlite::Result<Option<i64>>| r.transpose())
+            .collect::<rusqlite::Result<_>>()?)
+    }
+
+    fn rule(&self, album: i64) -> Result<Option<Rule>> {
+        let sql = "SELECT rule FROM albums WHERE id = ?1";
+        let text: Option<Option<String>> = self.db.query_row(sql, [album], |r| r.get(0)).optional()?;
+        Ok(text.flatten().map(rule_from))
     }
 
     pub fn keywords(&self) -> Result<Vec<String>> {
@@ -257,17 +324,24 @@ impl Catalog {
 
     /// All photos of a scope, oldest first.
     pub fn photos(&self, scope: Scope) -> Result<Vec<Row>> {
-        let (condition, id) = match scope {
-            Scope::All => ("?1 IS NOT NULL", 0),
-            Scope::Folder(id) => ("p.folder_id = ?1", id),
-            Scope::Album(id) => ("p.id IN (SELECT photo_id FROM album_photos WHERE album_id = ?1)", id),
+        let rule = if let Scope::Album(id) = scope { self.rule(id)? } else { None };
+        let (condition, id) = match (scope, rule) {
+            (_, Some(rule)) => {
+                let ids = serde_json::Value::from(self.matching(&rule)?).to_string();
+                ("p.id IN (SELECT value FROM json_each(?1))", Value::from(ids))
+            }
+            (Scope::All, _) => ("?1 IS NOT NULL", Value::from(0)),
+            (Scope::Folder(id), _) => ("p.folder_id = ?1", Value::from(id)),
+            (Scope::Album(id), _) => {
+                ("p.id IN (SELECT photo_id FROM album_photos WHERE album_id = ?1)", Value::from(id))
+            }
         };
         let mut keywords: HashMap<i64, Vec<String>> = HashMap::new();
         let mut statement = self.db.prepare(&format!(
             "SELECT k.photo_id, w.name FROM photo_keywords k JOIN keywords w ON w.id = k.keyword_id
              JOIN photos p ON p.id = k.photo_id WHERE {condition}"
         ))?;
-        for row in statement.query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))? {
+        for row in statement.query_map([&id], |r| Ok((r.get(0)?, r.get(1)?)))? {
             let (photo, name): (i64, String) = row?;
             keywords.entry(photo).or_default().push(name);
         }
@@ -279,7 +353,7 @@ impl Catalog {
              FROM photos p WHERE {condition}
              ORDER BY p.taken IS NULL, p.taken, p.folder_id, p.name"
         ))?;
-        let rows = statement.query_map([id], |r| {
+        let rows = statement.query_map([&id], |r| {
             let id: i64 = r.get(0)?;
             let name: String = r.get(2)?;
             let folder: i64 = r.get(1)?;
@@ -576,6 +650,19 @@ impl Catalog {
     pub fn create_album(&mut self, name: &str) -> Result<i64> {
         self.db.execute("INSERT INTO albums (name) VALUES (?1)", [name.trim()])?;
         Ok(self.db.last_insert_rowid())
+    }
+
+    /// The album fills itself with the photos that fit the conditions.
+    pub fn create_filling_album(&mut self, name: &str, rule: &Rule) -> Result<i64> {
+        let album = self.create_album(name)?;
+        self.set_rule(album, rule)?;
+        Ok(album)
+    }
+
+    pub fn set_rule(&mut self, album: i64, rule: &Rule) -> Result<()> {
+        let rule = serde_json::to_string(rule).map_err(|e| Error::Refused(e.to_string()))?;
+        self.db.execute("UPDATE albums SET rule = ?2 WHERE id = ?1", params![album, rule])?;
+        Ok(())
     }
 
     pub fn rename_album(&mut self, album: i64, name: &str) -> Result<()> {

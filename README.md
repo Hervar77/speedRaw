@@ -2,11 +2,11 @@
 
 A non-destructive raw photo editor in Rust for Windows, Linux and macOS (Apple chips).
 
-- **Two ways to work:** open folders directly, or manage photos in a catalog with albums, keywords, search and filters. Photos stay where they are, or are copied from a card and verified.
+- **Two ways to work:** open folders directly, or manage photos in a catalog with albums (also ones that fill themselves), keywords, search and filters. Photos stay where they are, or are copied from a card and verified.
 - **Editing:** white balance, light, tone curve, color, color mixer, color grading, texture, clarity, dehaze, vignette, grain, sharpening, noise reduction, crop, perspective and automatic alignment.
 - **Local adjustments:** masks from brush, gradients, luminance and color ranges. Healing and cloning.
 - **Lens correction** with profiles from the Lensfun project. Color fringes are measured in the photo itself.
-- **Presets**, copying settings to many photos, and named snapshots.
+- **Presets** with adjustable strength, copying settings to many photos, and named snapshots.
 - **Formats:** raw files of all common cameras, JPEG, PNG, TIFF, HEIC, AVIF and JPEG XL. Export as JPEG, PNG, 16-bit TIFF or DNG (lossless conversion of raw files).
 - **Panorama:** join overlapping raw photos into one DNG, also several rows. Lens errors, different brightness and moving things are taken care of.
 - **HDR:** merge raw photos with different exposures into one DNG, aligned and without ghosts, and choose the tone mapping (standard, linear, ACES Filmic, AgX).

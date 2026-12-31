@@ -217,7 +217,7 @@ impl Library {
                 .collect();
             let albums = catalog.albums().map_err(text)?;
             let albums: Vec<_> =
-                albums.iter().map(|a| serde_json::json!({ "name": a.name, "photos": a.photos })).collect();
+                albums.iter().map(|a| serde_json::json!({ "name": a.name, "photos": a.photos, "fills_itself": a.rule.is_some() })).collect();
             answer["catalog"] = serde_json::json!({
                 "photos": catalog.count().map_err(text)?,
                 "folders": folders,
@@ -358,6 +358,12 @@ impl Library {
         }
         let albums = catalog.albums().map_err(text)?;
         let album = match albums.iter().find(|a| a.name == name.trim()) {
+            Some(album) if album.rule.is_some() => {
+                return Err(format!(
+                    "The album “{}” fills itself, photos cannot be added to it.",
+                    album.name
+                ));
+            }
             Some(album) => album.id,
             None => catalog.create_album(name).map_err(text)?,
         };

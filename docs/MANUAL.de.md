@@ -13,6 +13,8 @@ Beides lässt sich mischen. Bearbeitest du ein Foto direkt im Ordner, übernimmt
 
 Ziehe die gewählten Fotos aus der Bibliothek links auf ein Album, oder auf *Neues Album …*, um daraus ein Album zu machen. Die Dateien bleiben, wo sie sind, und ein Foto kann in mehreren Alben sein. Esc bricht das Ziehen ab. Alben gibt es nur im Katalog, Fotos aus einem Ordner musst du also erst importieren.
 
+**Alben, die sich selbst füllen:** Stelle links einen *Filter* ein, zum Beispiel mindestens 4 Sterne und ein Stichwort, und klicke darunter auf *Als Album speichern …*. Das Album enthält ab dann immer alle Fotos, die passen, auch solche, die du erst später bewertest oder importierst. Merken lassen sich Text, Sterne, *Ausgewählt* oder *Abgelehnt*, *Bearbeitet* und Stichwort, auf Wunsch nur für einen Ordner. Ein Rechtsklick auf das Album ändert die Bedingungen. Die Suche nach Bildinhalt und Personen lässt sich nicht als Album speichern.
+
 ## Aus dem Katalog entfernen
 
 Rechtsklick auf einen Ordner links:
@@ -92,7 +94,7 @@ Dafür lädst du einmal in den Einstellungen unter *Künstliche Intelligenz* ein
 
 ## Presets, Versionen und Verlauf (Umschalt + P)
 
-Fahre über ein Preset, um es im Foto zu sehen. *Als Preset speichern* sichert die aktuellen Regler. *Version festhalten* merkt sich den Stand eines Fotos, zu dem du später zurückkehren kannst.
+Fahre über ein Preset, um es im Foto zu sehen. Nach dem Klick erscheint darunter ein Regler *Stärke* von 0 bis 200 %, bis du etwas anderes änderst. *Als Preset speichern* sichert die aktuellen Regler. *Version festhalten* merkt sich den Stand eines Fotos, zu dem du später zurückkehren kannst.
 
 Der *Verlauf* zeigt jeden Schritt seit dem Öffnen des Fotos, den neuesten oben. Ein Klick springt dorthin. Die späteren Schritte bleiben, bis du etwas änderst. Beim Beenden wird der Verlauf vergessen, die Bearbeitung natürlich nicht. Soll ein Stand bleiben, halte ihn als Version fest.
 

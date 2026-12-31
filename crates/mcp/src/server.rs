@@ -206,6 +206,8 @@ struct Apply {
     photos: Vec<String>,
     /// Name from list_presets.
     preset: String,
+    /// In percent, 0 to 200. 100 if missing, which is the preset as it was saved.
+    strength: Option<f32>,
 }
 
 #[derive(Clone, Copy, Deserialize, schemars::JsonSchema)]
@@ -776,9 +778,13 @@ impl Server {
                 .find(|x| x.name == p.preset)
                 .or_else(|| presets.iter().find(|x| tr_name(&x.name) == p.preset))
                 .ok_or_else(|| format!("There is no preset “{}”.", p.preset))?;
+            let strength = p.strength.unwrap_or(100.0);
+            if !(0.0..=200.0).contains(&strength) {
+                return Err("strength has to be between 0 and 200".into());
+            }
             each(library, &p.photos, MAX_PHOTOS, |photo| {
                 change_edit(library, photo, |edit| {
-                    *edit = preset.apply(edit);
+                    *edit = preset.apply_with(edit, strength / 100.0);
                     Ok(())
                 })
             })

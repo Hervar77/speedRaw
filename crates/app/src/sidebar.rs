@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use eframe::egui::{
     Align, Button, ComboBox, Key, Layout, Response, RichText, ScrollArea, TextEdit, TextWrapMode, Ui,
 };
-use rd_catalog::Scope;
+use rd_catalog::{Album, Rule, Scope};
 use rd_i18n::tr;
 use rd_library::folder_name;
 use rd_sidecar::Flag;
@@ -16,7 +16,7 @@ use crate::develop::name_list;
 use crate::filter::Sort;
 use crate::folder::Origin;
 use crate::library::Ask;
-use crate::manage::{Naming, Purpose, accept_photos};
+use crate::manage::{Naming, Purpose, accept_photos, conditions};
 use crate::panel::section;
 use crate::theme;
 use crate::widgets::{Icon, icon_button, rating};
@@ -176,18 +176,36 @@ impl App {
     fn album_section(&mut self, ui: &mut Ui) {
         let current = self.scope();
         let (mut open, mut rename, mut delete, mut dropped) = (None, None, None, None);
-        if !self.manage.overview.albums.is_empty() {
+        let mut adjust = None;
+        let (filling, albums): (Vec<&Album>, Vec<&Album>) =
+            self.manage.overview.albums.iter().partition(|a| a.rule.is_some());
+        for (albums, filling) in [(albums, false), (filling, true)] {
+            if albums.is_empty() {
+                continue;
+            }
+            if filling {
+                ui.add_space(4.0);
+                ui.weak(tr("Fill themselves"));
+            }
             list(ui, |ui| {
-                for album in &self.manage.overview.albums {
+                for album in albums {
                     let selected = current == Some(Scope::Album(album.id));
-                    let response = row(ui, selected, &album.name, album.photos);
+                    let mut response = row(ui, selected, &album.name, album.photos);
                     if response.clicked() {
                         open = Some(Scope::Album(album.id));
                     }
-                    if let Some(photos) = accept_photos(ui, &response) {
+                    if let Some(rule) = &album.rule {
+                        response = response.on_hover_text(self.conditions_with_folder(rule));
+                    } else if let Some(photos) = accept_photos(ui, &response) {
                         dropped = Some((album.id, album.name.clone(), photos));
                     }
                     response.context_menu(|ui| {
+                        if let Some(rule) = &album.rule
+                            && ui.button(tr("Change conditions …")).clicked()
+                        {
+                            adjust = Some((album.id, album.name.clone(), rule.clone()));
+                            ui.close();
+                        }
                         if ui.button(tr("Rename …")).clicked() {
                             rename = Some((album.id, album.name.clone()));
                             ui.close();
@@ -212,6 +230,9 @@ impl App {
         if let Some(scope) = open {
             self.open_scope(scope);
         }
+        if let Some((album, name, rule)) = adjust {
+            self.adjust_album(album, name, &rule);
+        }
         if let Some((id, name)) = rename {
             self.manage.naming = Some((Naming::Rename(id), name));
         }
@@ -225,6 +246,56 @@ impl App {
             };
             self.notice = Some((text, false));
             self.ask(Ask::AddToAlbum { album, photos });
+        }
+    }
+
+    fn conditions_with_folder(&self, rule: &Rule) -> String {
+        let text = conditions(rule);
+        let Some(id) = rule.folder else { return text };
+        let folder = self.manage.overview.folders.iter().find(|(f, _)| f.id == id);
+        match folder {
+            Some((folder, _)) => {
+                format!("{text}\n{}", tr!("Only from the folder “{name}”", folder_name(&folder.path)))
+            }
+            None => format!("{text}\n{}", tr("Its folder is no longer in the catalog")),
+        }
+    }
+
+    /// The filter shows the conditions, saving it changes the album.
+    pub fn adjust_album(&mut self, album: i64, name: String, rule: &Rule) {
+        self.open_scope(rule.folder.map_or(Scope::All, Scope::Folder));
+        self.manage.adjusting = Some((album, name));
+        self.manage.wanted_rule = Some(rule.clone());
+    }
+
+    /// Below the filter: keep it as an album that fills itself.
+    fn keep_filter(&mut self, ui: &mut Ui) {
+        // People and picture content are found by models and cannot be looked up in the catalog.
+        if !self.filter.is_active() || self.filter.found.is_some() || !self.filter.content.is_empty() {
+            return;
+        }
+        let folder = match self.scope() {
+            Some(Scope::All) => None,
+            Some(Scope::Folder(id)) => {
+                Some((id, self.folder.as_ref().map_or_else(String::new, |f| f.title.clone())))
+            }
+            _ => return,
+        };
+        let rule = self.filter.rule(folder.as_ref().map(|f| f.0));
+        if let Some((album, name)) = self.manage.adjusting.clone() {
+            if ui.button(tr!("Save for “{name}”", name)).clicked() {
+                self.ask(Ask::SetRule { album, rule });
+                self.filter.clear();
+                self.open_scope(Scope::Album(album));
+            }
+            return;
+        }
+        let button = ui.button(tr("Save as album …"));
+        if button
+            .on_hover_text(tr("The album fills itself: it always contains all photos that fit"))
+            .clicked()
+        {
+            self.manage.naming = Some((Naming::Filling { rule, folder }, String::new()));
         }
     }
 
@@ -307,6 +378,7 @@ impl App {
             filter.clear();
             self.end_content_search();
         }
+        self.keep_filter(ui);
         if self.filter != before {
             self.filter_changed = true;
         }

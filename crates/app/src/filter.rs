@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashSet};
 
+use rd_catalog::Rule;
 use rd_core::EditState;
 use rd_sidecar::{Flag, Record};
 
@@ -82,6 +83,25 @@ impl Filter {
             || self.found.is_some()
     }
 
+    /// Conditions an album can keep. People and picture content are not among them.
+    pub fn rule(&self, folder: Option<i64>) -> Rule {
+        Rule {
+            text: self.text.trim().to_owned(),
+            stars: self.stars,
+            flag: self.flag,
+            edited: self.edited,
+            keyword: self.keyword.clone(),
+            folder,
+        }
+    }
+
+    /// Shows what the conditions of an album say, the order stays.
+    pub fn use_rule(&mut self, rule: &Rule) {
+        self.clear();
+        (self.text, self.stars, self.flag) = (rule.text.clone(), rule.stars, rule.flag);
+        (self.edited, self.keyword) = (rule.edited, rule.keyword.clone());
+    }
+
     /// Removes all conditions, the order stays.
     pub fn clear(&mut self) {
         *self = Self { sort: self.sort, descending: self.descending, ..Self::default() };
@@ -89,7 +109,8 @@ impl Filter {
 
     /// Indices of the matching photos in the wanted order.
     pub fn apply<'a>(&self, folder: &Folder, record: impl Fn(usize) -> Option<&'a Record>) -> Vec<usize> {
-        let words: Vec<String> = self.text.split_whitespace().map(str::to_lowercase).collect();
+        let rule = self.rule(None);
+        let words = rule.words();
         let all = match &self.found {
             Some(found) => found.clone(),
             None => (0..folder.photos.len()).collect(),
@@ -98,21 +119,16 @@ impl Filter {
             .into_iter()
             .filter(|&i| {
                 let record = record(i);
-                let rating = record.map_or(0, |r| r.rating);
-                let flag = record.map_or(Flag::None, |r| r.flag);
-                rating >= self.stars
-                    && self.flag.is_none_or(|f| f == flag)
-                    && self.keyword.as_ref().is_none_or(|k| record.is_some_and(|r| r.keywords.contains(k)))
-                    && (!self.edited || record.is_some_and(|r| r.edit != EditState::default()))
+                rule.marks(record)
+                    && folder.rule.as_ref().is_none_or(|r| {
+                        // Whatever has just stopped fitting leaves the album at once.
+                        let keywords = record.map_or(&[][..], |r| &r.keywords);
+                        r.marks(record) && Rule::names(&r.words(), &folder.search[i], keywords)
+                    })
             })
             .collect();
-        let named = |i: usize| {
-            words.iter().all(|word| {
-                folder.search[i].contains(word.as_str())
-                    || record(i)
-                        .is_some_and(|r| r.keywords.iter().any(|k| k.to_lowercase().contains(word.as_str())))
-            })
-        };
+        let named =
+            |i: usize| Rule::names(&words, &folder.search[i], record(i).map_or(&[][..], |r| &r.keywords));
         let mut similar = Vec::new();
         if !words.is_empty() {
             let (fitting, others): (Vec<usize>, Vec<usize>) = shown.into_iter().partition(|i| named(*i));

@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use rd_catalog::import::{self, Job, Progress};
 use rd_catalog::sync::{self, Change};
-use rd_catalog::{Album, Catalog, FolderInfo, Scope, Version};
+use rd_catalog::{Album, Catalog, FolderInfo, Rule, Scope, Version};
 use rd_library::folder_name;
 use rd_sidecar::{Record, Store, stamp};
 
@@ -29,6 +29,15 @@ pub enum Ask {
     CreateAlbum {
         name: String,
         photos: Vec<i64>,
+    },
+    /// An album that fills itself.
+    CreateFilling {
+        name: String,
+        rule: Rule,
+    },
+    SetRule {
+        album: i64,
+        rule: Rule,
     },
     RenameAlbum {
         album: i64,
@@ -262,6 +271,7 @@ fn handle(shared: &Shared, ask: Ask) -> rd_catalog::Result<()> {
             return Ok(());
         }
         Ask::Load(scope) => {
+            let mut rule = None;
             let title = match scope {
                 Scope::All => tr("All photos").to_owned(),
                 Scope::Folder(id) => {
@@ -269,12 +279,15 @@ fn handle(shared: &Shared, ask: Ask) -> rd_catalog::Result<()> {
                     folder.map(|f| folder_name(&f.path)).unwrap_or_default()
                 }
                 Scope::Album(id) => {
-                    catalog.albums()?.into_iter().find(|a| a.id == id).map(|a| a.name).unwrap_or_default()
+                    let album = catalog.albums()?.into_iter().find(|a| a.id == id);
+                    rule = album.as_ref().and_then(|a| a.rule.clone());
+                    album.map(|a| a.name).unwrap_or_default()
                 }
             };
             let rows = catalog.photos(scope)?;
             drop(catalog);
-            let (folder, records) = Folder::from_catalog(title, Origin::Catalog(scope), rows);
+            let (mut folder, records) = Folder::from_catalog(title, Origin::Catalog(scope), rows);
+            folder.rule = rule;
             shared.answer(Answer::Loaded { scope, folder: Box::new(folder), records });
             return Ok(());
         }
@@ -293,6 +306,8 @@ fn handle(shared: &Shared, ask: Ask) -> rd_catalog::Result<()> {
             let album = catalog.create_album(&name)?;
             catalog.add_to_album(album, &photos)?;
         }
+        Ask::CreateFilling { name, rule } => _ = catalog.create_filling_album(&name, &rule)?,
+        Ask::SetRule { album, rule } => catalog.set_rule(album, &rule)?,
         Ask::RenameAlbum { album, name } => catalog.rename_album(album, &name)?,
         Ask::DeleteAlbum(album) => catalog.delete_album(album)?,
         Ask::AddToAlbum { album, photos } => catalog.add_to_album(album, &photos)?,

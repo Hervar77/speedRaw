@@ -12,7 +12,8 @@ use std::time::SystemTime;
 use rd_core::{EditState, PROCESS_VERSION};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Flag {
     #[default]
     None,
