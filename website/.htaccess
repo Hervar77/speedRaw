@@ -3,6 +3,7 @@ AddDefaultCharset utf-8
 AddType image/webp .webp
 AddType font/woff2 .woff2
 Options -Indexes
+DirectoryIndex index.html index.php
 ErrorDocument 404 /404.html
 
 <IfModule mod_headers.c>
@@ -12,4 +13,11 @@ ErrorDocument 404 /404.html
   <FilesMatch "\.(webp|woff2|svg)$">
     Header set Cache-Control "max-age=604800"
   </FilesMatch>
+</IfModule>
+
+# Collectors for AI and marketing. build.py fills in the names, robots.txt stays readable for them.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP_USER_AGENT} "(@BOTS@)" [NC]
+  RewriteRule !^robots\.txt$ - [F]
 </IfModule>

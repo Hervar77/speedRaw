@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the website speedraw.org in target/website. Needs nothing but Python.
+"""Builds the website speedraw.org in target/website. Needs nothing but Python. The web server needs PHP.
 
 website/build.py             draft for looking at it, missing details are marked
 website/build.py --publish   for uploading, stops if anything is missing
@@ -23,14 +23,33 @@ SOURCE = "https://github.com/Hervar77/speedRaw"
 # The project on GitHub can be seen by everybody.
 PUBLIC = False
 
+# Names of the files in every release, without the version, in the order of the texts.
+FILES = [
+    [f"speedraw-linux-x86_64.{ending}" for ending in ("deb", "rpm", "pkg.tar.zst", "flatpak", "AppImage", "tar.gz")],
+    ["speedraw-windows-x64.msi"],
+    ["speedraw-macos-arm64.dmg"],
+]
+
+# Programs that collect for AI models or answer with AI.
+AI_BOTS = """GPTBot ChatGPT-User OAI-SearchBot ClaudeBot Claude-User Claude-SearchBot Claude-Web anthropic-ai CCBot
+Bytespider TikTokSpider PerplexityBot Perplexity-User Meta-ExternalAgent Meta-ExternalFetcher FacebookBot Amazonbot
+cohere-ai cohere-training-data-crawler Diffbot ImagesiftBot img2dataset Omgili Omgilibot Webzio-Extended YouBot
+DuckAssistBot MistralAI-User PetalBot AI2Bot Timpibot Kangaroo PanguBot ICC-Crawler Scrapy""".split()
+# Programs that measure other websites for marketing.
+MARKETING_BOTS = """AhrefsBot AhrefsSiteAudit SemrushBot MJ12bot DotBot BLEXBot DataForSeoBot serpstatbot
+SeekportBot Barkrowler ZoominfoBot MegaIndex linkdexbot rogerbot""".split()
+# Only names in robots.txt: the search of these companies stays allowed, but not the use for AI.
+PERMISSIONS = ["Google-Extended", "Applebot-Extended"]
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 TARGET = ROOT / "target" / "website"
 PATHS = {
-    "en": {"home": "/", "manual": "/manual/", "imprint": "/legal-notice/", "privacy": "/privacy/"},
-    "de": {"home": "/de/", "manual": "/de/handbuch/", "imprint": "/de/impressum/", "privacy": "/de/datenschutz/"},
+    "en": {"home": "/", "manual": "/manual/", "changes": "/changelog/", "imprint": "/legal-notice/", "privacy": "/privacy/"},
+    "de": {"home": "/de/", "manual": "/de/handbuch/", "changes": "/de/aenderungen/", "imprint": "/de/impressum/", "privacy": "/de/datenschutz/"},
 }
 MANUALS = {"en": "MANUAL.md", "de": "MANUAL.de.md"}
+CHANGES = {"en": "CHANGELOG.md", "de": "docs/CHANGELOG.de.md"}
 esc = functools.partial(html.escape, quote=True)
 
 
@@ -93,6 +112,12 @@ def markdown(text):
     return "\n".join(out), chapters
 
 
+def changes(lang):
+    """Only headings and entries, as lib/changelog.php does."""
+    lines = (ROOT / CHANGES[lang]).read_text(encoding="utf-8").split("\n")
+    return [line for line in lines if line.startswith(("## ", "### ", "- "))]
+
+
 def write(path, text):
     file = TARGET / path.strip("/") / "index.html" if path.endswith("/") else TARGET / path.strip("/")
     file.parent.mkdir(parents=True, exist_ok=True)
@@ -111,7 +136,10 @@ def build(publish):
         sys.exit(f"website/owner.json is incomplete: {', '.join(missing)}. See website/owner.example.json.")
     shutil.rmtree(TARGET, ignore_errors=True)
     shutil.copytree(HERE / "assets", TARGET / "assets")
-    shutil.copy(HERE / ".htaccess", TARGET)
+    # Whoever does not care about robots.txt is turned away, unless it pretends to be a browser.
+    names = "|".join(re.escape(name) for name in AI_BOTS + MARKETING_BOTS)
+    server = (HERE / ".htaccess").read_text(encoding="utf-8")
+    (TARGET / ".htaccess").write_text(server.replace("@BOTS@", names), encoding="utf-8")
 
     template = (HERE / "template.html").read_text(encoding="utf-8")
     home = (HERE / "home.html").read_text(encoding="utf-8")
@@ -119,6 +147,13 @@ def build(publish):
     releases = f"{SOURCE}/releases/latest"
     keys = [json.loads((HERE / f"{lang}.json").read_text(encoding="utf-8")).keys() for lang in PATHS]
     assert keys[0] == keys[1], f"texts of one language only: {keys[0] ^ keys[1]}"
+    kinds = [[line.split(" ")[0] for line in changes(lang)] for lang in PATHS]
+    assert kinds[0] == kinds[1], "the changelogs of both languages differ in their entries"
+    if publish:
+        shutil.copytree(HERE / "lib", TARGET / "lib")
+        for lang, file in CHANGES.items():
+            # For the first visitor, afterwards it is renewed.
+            shutil.copyfile(ROOT / file, TARGET / "lib" / f"changelog.{lang}.md")
     for lang, other in (("en", "de"), ("de", "en")):
         texts = json.loads((HERE / f"{lang}.json").read_text(encoding="utf-8"))
         other_name = json.loads((HERE / f"{other}.json").read_text(encoding="utf-8"))["name"]
@@ -128,9 +163,8 @@ def build(publish):
         links.append((paths["home"] + "#download", t["download"]))
         # Others would only see an error there as long as the project is private.
         github = PUBLIC or not publish
-        changes = f"{SOURCE}/blob/main/CHANGELOG.md"
+        links.append((paths["changes"], t["changes"]))
         if github:
-            links.append((changes, t["changes"]))
             links.append((SOURCE, "GitHub"))
         common = t | {
             "lang": lang,
@@ -150,18 +184,22 @@ def build(publish):
             values = common | {"title": title, "body": body, "path": both[lang], "other_path": both[other], "alternates": alternates}
             return fill(template, values)
 
-        button = f'<a class="button" href="{releases}">{t["download"]}</a>' if RELEASED else ""
+        button = f'<a class="button" href="#download">{t["download"]}</a>' if RELEASED else ""
         soon = "" if RELEASED else f'<a class="button" href="#download">{t["download_soon"]}</a>'
         looks = "\n      ".join(
             f'<button type="button" value="{i}" aria-pressed="{"true" if i == 0 else "false"}">{esc(name)}</button>'
             for i, name in enumerate(texts["looks"])
         )
-        rows = "\n      ".join(
-            f'<tr><th scope="row">{esc(a)}</th><td>{esc(b)}</td><td>{esc(c)}</td></tr>' for a, b, c in texts["rows"]
-        )
+        rows = []
+        for (system, packages, state), files in zip(texts["rows"], FILES, strict=True):
+            cells = [esc(name) for name in packages]
+            if RELEASED:
+                pairs = zip(cells, files, strict=True)
+                cells = [f'<a href="{releases}/download/{file}">{name}</a>' for name, file in pairs]
+            rows.append(f'<tr><th scope="row">{esc(system)}</th><td>{", ".join(cells)}</td><td>{esc(state)}</td></tr>')
         body = fill(home, common | {
             "download_button": button or soon,
-            "changes_link": f'<p><a href="{changes}">{t["changes_link"]}</a></p>' if github else "",
+            "changes_link": f'<p><a href="{paths["changes"]}">{t["changes_link"]}</a></p>',
             "github_button": f'<a class="button quiet" href="{SOURCE}">GitHub</a>' if github else "",
             "download_text": t["download_text"] if RELEASED else t["download_text_soon"],
             "histogram_before": ",".join(map(str, histogram["before"])),
@@ -169,7 +207,7 @@ def build(publish):
             "fact_items": "\n  ".join(f"<p><strong>{esc(a)}</strong>{esc(b)}</p>" for a, b in texts["fact_list"]),
             "look_buttons": looks,
             "more_items": "\n    ".join(f"<div><dt>{esc(a)}</dt><dd>{esc(b)}</dd></div>" for a, b in texts["more"]),
-            "download_rows": rows,
+            "download_rows": "\n      ".join(rows),
             "remove_height": "1117",
         })
         write(paths["home"], page("home", t["title"], body))
@@ -178,6 +216,16 @@ def build(publish):
         contents = "".join(f'<a href="#{a}">{inline(title)}</a>' for a, title in chapters)
         body = f'<div class="page manual"><nav class="contents" aria-label="{t["contents"]}">{contents}</nav><article>{text}</article></div>'
         write(paths["manual"], page("manual", f'{t["manual_title"]} · speedRaw', body))
+
+        # The web server shows the latest state from GitHub, the draft what is in this folder.
+        text = f"<?= changelog('{lang}') ?>" if publish else markdown("\n".join(changes(lang)))[0]
+        body = f'<div class="page"><article><h1>{t["changes_title"]}</h1><p>{t["changes_text"]}</p>\n{text}</article></div>'
+        text = page("changes", f'{t["changes_title"]} · speedRaw', body)
+        if publish:
+            up = "/.." * paths["changes"].strip("/").count("/") + "/.."
+            write(paths["changes"] + "index.php", f"<?php require __DIR__ . '{up}/lib/changelog.php'; ?>\n{text}")
+        else:
+            write(paths["changes"], text)
 
         for kind in ("imprint", "privacy"):
             source = (HERE / "legal" / f"{kind}.{lang}.md").read_text(encoding="utf-8")
@@ -197,7 +245,21 @@ def build(publish):
             write("404.html", page("home", t["missing_title"], f'<div class="page">{text}</div>'))
 
     # Until the release nobody should find a half-finished page through a search engine.
-    write("robots.txt", "User-agent: *\nDisallow:\n" if publish else "User-agent: *\nDisallow: /\n")
+    if publish:
+        bots = "\n".join(f"User-agent: {name}" for name in PERMISSIONS + AI_BOTS + MARKETING_BOTS)
+        robots = "# Search engines are welcome, collecting for AI and marketing is not.\n"
+        robots += f"User-agent: *\nDisallow: /lib/\n\n{bots}\nDisallow: /\n\nSitemap: https://speedraw.org/sitemap.xml\n"
+        pages = "".join(
+            "<url><loc>https://speedraw.org" + paths[kind] + "</loc>"
+            + "".join(f'<xhtml:link rel="alternate" hreflang="{code}" href="https://speedraw.org{PATHS[code][kind]}"/>' for code in PATHS)
+            + "</url>\n"
+            for paths in PATHS.values() for kind in ("home", "manual", "changes")
+        )
+        write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+              f'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n{pages}</urlset>\n')
+    else:
+        robots = "User-agent: *\nDisallow: /\n"
+    write("robots.txt", robots)
     size = sum(f.stat().st_size for f in TARGET.rglob("*") if f.is_file())
     print(f"{TARGET.relative_to(ROOT)}: {size / 1e6:.1f} MB" + (f", still missing: {', '.join(missing)}" if missing else ""))
     if publish and not PUBLIC:

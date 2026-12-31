@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds dist/speedraw-<version>-macos-arm64.dmg on a Mac with an Apple chip. Macs with Intel
+# Builds dist/speedraw-macos-arm64.dmg on a Mac with an Apple chip. Macs with Intel
 # processors are not supported.
 #
 # Signing is optional and controlled by environment variables:
@@ -10,6 +10,8 @@ set -eu
 cd "$(dirname "$0")/../.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 name="speedraw-$version-macos-arm64"
+# Without the version, so that links to the latest release always fit (see website/build.py).
+file="dist/speedraw-macos-arm64.dmg"
 target=aarch64-apple-darwin
 # Also stops in a terminal or with a Rust that only runs through Rosetta.
 if [ "$(uname -m)" != arm64 ] || ! rustc -vV | grep -q "^host: $target\$"; then
@@ -79,11 +81,11 @@ echo | "$app/Contents/MacOS/speedraw-ai" --models target/package --cpu
 
 ln -s /Applications "$stage/Applications"
 mkdir -p dist
-rm -f "dist/$name.dmg"
-hdiutil create -volname "speedRaw" -srcfolder "$stage" -format UDZO "dist/$name.dmg"
+rm -f "$file"
+hdiutil create -volname "speedRaw" -srcfolder "$stage" -format UDZO "$file"
 if [ -n "${SIGN_IDENTITY:-}" ] && [ -n "${NOTARY_PROFILE:-}" ]; then
-    codesign --timestamp --sign "$SIGN_IDENTITY" "dist/$name.dmg"
-    xcrun notarytool submit "dist/$name.dmg" --keychain-profile "$NOTARY_PROFILE" --wait
-    xcrun stapler staple "dist/$name.dmg"
+    codesign --timestamp --sign "$SIGN_IDENTITY" "$file"
+    xcrun notarytool submit "$file" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple "$file"
 fi
-echo "dist/$name.dmg"
+echo "$file"

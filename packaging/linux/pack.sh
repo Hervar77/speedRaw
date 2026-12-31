@@ -8,6 +8,8 @@ cd "$(dirname "$0")/../.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 arch=$(uname -m)
 name="speedraw-$version-linux-$arch"
+# Without the version, so that links to the latest release always fit (see website/build.py).
+file="dist/speedraw-linux-$arch"
 
 stage="target/package/$name"
 rm -rf "$stage"
@@ -25,8 +27,8 @@ install -m 644 packaging/icon/icon.svg "$share/icons/hicolor/scalable/apps/speed
 install -m 644 LICENSE THIRD-PARTY.md README.md docs/MANUAL.md docs/MANUAL.de.md "$share/doc/speedraw/"
 
 mkdir -p dist
-tar -C target/package --owner=0 --group=0 -czf "dist/$name.tar.gz" "$name"
-echo "dist/$name.tar.gz"
+tar -C target/package --owner=0 --group=0 -czf "$file.tar.gz" "$name"
+echo "$file.tar.gz"
 
 tool=${NFPM:-$(command -v nfpm || true)}
 if [ -n "$tool" ]; then
@@ -34,7 +36,8 @@ if [ -n "$tool" ]; then
     config=target/package/nfpm.yaml
     sed "s|@ARCH@|$arch_name|; s|@VERSION@|$version|; s|@STAGE@|$stage|" packaging/linux/nfpm.yaml > "$config"
     for packager in deb rpm archlinux; do
-        "$tool" package --config "$config" --packager "$packager" --target dist/
+        case $packager in archlinux) ending=pkg.tar.zst ;; *) ending=$packager ;; esac
+        "$tool" package --config "$config" --packager "$packager" --target "$file.$ending"
     done
 else
     echo "nfpm not found, no .deb, .rpm and Arch package built" >&2
@@ -50,15 +53,15 @@ if [ -n "$tool" ]; then
     cp packaging/icon/icon.svg "$appdir/speedraw.svg"
     ln -s usr/bin/speedraw "$appdir/AppRun"
     # Runs without FUSE too, as on build servers.
-    ARCH=$arch APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --no-appstream "$appdir" "dist/$name.AppImage"
-    echo "dist/$name.AppImage"
+    ARCH=$arch APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --no-appstream "$appdir" "$file.AppImage"
+    echo "$file.AppImage"
 else
     echo "appimagetool not found, no .AppImage built" >&2
 fi
 
 if command -v flatpak >/dev/null; then
-    packaging/linux/flatpak.sh "$stage" "dist/$name.flatpak"
-    echo "dist/$name.flatpak"
+    packaging/linux/flatpak.sh "$stage" "$file.flatpak"
+    echo "$file.flatpak"
 else
     echo "flatpak not found, no .flatpak built" >&2
 fi

@@ -1,5 +1,8 @@
 # Builds installers for all systems. Runs for tags such as v1.0.0, or by hand, then also for a single
 # system, because Windows and above all macOS use up many of the free minutes.
+#
+# For a tag the files are put into a draft of the release. Look at it on GitHub and publish it there.
+# Links on the website lead to the latest published release.
 name: Release
 
 on:
@@ -16,7 +19,28 @@ permissions:
   contents: read
 
 jobs:
+  draft:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draft with the latest section of the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -q "^version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml || { echo "Cargo.toml has another version"; exit 1; }
+          awk '/^## /{n++; next} n==1' CHANGELOG.md > notes.md
+          gh release view "$GITHUB_REF_NAME" ||
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "speedRaw ${GITHUB_REF_NAME#v}" --notes-file notes.md
+
   build:
+    needs: draft
+    # Also by hand, then there is no draft.
+    if: ${{ !cancelled() && needs.draft.result != 'failure' }}
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -62,8 +86,14 @@ jobs:
           "" | & "$env:ProgramFiles\speedRaw\speedraw-ai.exe" --models $env:RUNNER_TEMP --cpu
           if ($LASTEXITCODE -ne 0) { throw "speedraw-ai.exe does not start" }
       # Also after a failed test, to find out why.
+      - name: Put the files into the draft
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --clobber
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.ref_type != 'tag' }}
         # The storage of a free account is small.
         with:
           retention-days: 3

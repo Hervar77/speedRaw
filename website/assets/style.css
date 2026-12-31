@@ -109,6 +109,7 @@ tbody th { color: #fff; font-weight: 620; white-space: nowrap; }
 .page { padding: clamp(24px, 4vw, 56px) var(--side) clamp(56px, 8vw, 104px); }
 .page h1 { font-size: clamp(2.125rem, 5vw, 3.5rem); max-width: none; letter-spacing: -0.03em; margin-bottom: 0.6em; }
 .page h2 { font-size: 1.625rem; margin: 2.2em 0 0.5em; scroll-margin-top: 20px; }
+.page h3 { font-size: 1.125rem; font-weight: 620; color: var(--warm); margin: 1.8em 0 0.4em; }
 .page li { margin: 0.45em 0; max-width: 66ch; }
 .page ul { padding-left: 1.2em; }
 .page li::marker { color: var(--warm); }

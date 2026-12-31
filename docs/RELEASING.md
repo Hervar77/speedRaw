@@ -1,6 +1,6 @@
 # Releasing
 
-Pushing a tag such as `v0.1.0` builds all installers on GitHub (`.github/workflows/release.yml`). They can also be built by hand:
+Pushing a tag such as `v0.2.27` builds all installers on GitHub (`.github/workflows/release.yml`) and puts them into a draft of the release, together with the latest section of the changelog. Check the draft on GitHub, then publish it there: from that moment the website offers these files. Their names never contain the version, because the links on the website rely on that. The installers can also be built by hand:
 
 | System | Command | Result in `dist/` |
 |---|---|---|
@@ -33,7 +33,7 @@ The scripts for macOS and Windows have been written but not run yet.
 ## Before publishing
 
 1. **Name:** check that nobody else uses it for similar software. In the source code it is only in `APP_NAME` and `APP_FOLDER` (`crates/core/src/lib.rs`). The files in `packaging/` repeat it.
-2. **Version:** raise `version` in `Cargo.toml`. It has three parts, such as `1.4.12`: the middle one goes up by one with every release, the last one by the number of new features and fixes since the last version. The last one is never reset, so three changes after `0.1.12` make `0.2.15`. The first one is only changed on purpose. The entries in `CHANGELOG.md` are what is counted: add one with every new feature and fix, and give the section its version and date before the release.
+2. **Version:** raise `version` in `Cargo.toml`. It has three parts, such as `1.4.12`: the middle one goes up by one with every release, the last one by the number of new features and fixes since the last version. The last one is never reset, so three changes after `0.1.12` make `0.2.15`. The first one is only changed on purpose. The entries in `CHANGELOG.md` are what is counted: add one with every new feature and fix, and its translation in `docs/CHANGELOG.de.md`, and give the section its version and date before the release.
 3. **Licenses:** run `packaging/third_party.py` after changing dependencies.
 4. **Patents:** HEIC uses HEVC, which is covered by patents in some countries. Clarify this before selling the program.
 
@@ -44,11 +44,11 @@ The scripts for macOS and Windows have been written but not run yet.
 1. Fill in `website/owner.json` with name, address and email (see `owner.example.json`). The file stays on your computer and is not part of the repository.
 2. For the first release, set `RELEASED` and `PUBLIC` to `True` at the top of `website/build.py`.
 3. Run `website/build.py --publish`. It stops if anything is missing.
-4. Upload everything in `target/website`, including the hidden file `.htaccess`.
+4. Upload everything in `target/website`, including the hidden files `.htaccess`. The web server needs PHP 8.
 
-Download and changelog always lead to the latest version on GitHub, so nothing has to be uploaded for a new release. Only upload again if the texts or the manual have changed.
+The download always leads to the latest version, and the web server fetches the changelog from GitHub once an hour (`website/lib/changelog.php`), so nothing has to be uploaded for a new release. Only upload again if the texts or the manual have changed.
 
-The website loads nothing from other servers and uses no cookies. Keep it that way, the privacy policy says so.
+The browser of a visitor loads nothing from other servers and uses no cookies. Keep it that way, the privacy policy says so.
 
 ## Signing
 
