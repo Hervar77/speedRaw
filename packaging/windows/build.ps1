@@ -6,7 +6,7 @@ $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..\..")
 $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches.Groups[1].Value
 # Without the version, so that links to the latest release always fit (see website/build.py).
-$file = "dist\speedraw-windows-x64.msi"
+$installer = "dist\speedraw-windows-x64.msi"
 
 function Invoke-Checked($program, $arguments) {
     & $program @arguments
@@ -92,6 +92,6 @@ $wix = if ($env:WIX) { Join-Path $env:WIX "bin\" } else { "" }
 Invoke-Checked "${wix}candle.exe" @("-arch", "x64", "-dVersion=$version", "-out", "target\package\main.wixobj",
     "packaging\windows\main.wxs")
 Invoke-Checked "${wix}candle.exe" @("-arch", "x64", "-out", "target\package\ai.wixobj", "target\package\ai.wxs")
-Invoke-Checked "${wix}light.exe" @("-out", "$file", "target\package\main.wixobj", "target\package\ai.wixobj")
-Add-Signature "$file"
-Write-Output "$file"
+Invoke-Checked "${wix}light.exe" @("-out", $installer, "target\package\main.wixobj", "target\package\ai.wixobj")
+Add-Signature $installer
+Write-Output $installer
