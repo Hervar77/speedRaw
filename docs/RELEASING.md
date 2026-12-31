@@ -1,6 +1,6 @@
 # Releasing
 
-Pushing a tag such as `v0.2.27` builds all installers on GitHub (`.github/workflows/release.yml`) and puts them into a draft of the release, together with the latest section of the changelog. Check the draft on GitHub, then publish it there: from that moment the website offers these files. Their names never contain the version, because the links on the website rely on that. The installers can also be built by hand:
+Pushing a tag such as `v0.2.27` builds all installers on GitHub (`.github/workflows/release.yml`) and puts them into a draft of the release, together with `packaging/release-notes.md` and the latest section of the changelog. Check the draft on GitHub, then publish it there: from that moment the website offers these files. Their names never contain the version, because the links on the website rely on that. The installers can also be built by hand:
 
 | System | Command | Result in `dist/` |
 |---|---|---|
@@ -8,7 +8,7 @@ Pushing a tag such as `v0.2.27` builds all installers on GitHub (`.github/workfl
 | macOS (Apple chips) | `packaging/macos/build.sh` | `.dmg` |
 | Windows | `packaging\windows\build.ps1` | `.msi`, needs the WiX Toolset 3 |
 
-By hand (*Actions > Release > Run workflow*) it also builds for a single system. Windows and above all macOS use up many of the free minutes of a private repository.
+By hand (*Actions > Release > Run workflow*) it also builds for a single system.
 
 ### Linux
 
@@ -26,7 +26,7 @@ The scripts for macOS and Windows have been written but not run yet.
 
 `speedraw-ai` lies next to the program in every installer, without any models.
 
-- **Windows:** ONNX Runtime comes ready-made and expects the shared Visual C++ runtime. The script therefore builds this program separately and adds the runtime files from Visual Studio, as Microsoft allows for its licensed users. They are not updated by Windows, so build with a current Visual Studio.
+- **Windows:** ONNX Runtime comes ready-made and expects the shared Visual C++ runtime. The script therefore builds this program separately and adds the runtime files from Visual Studio, as Microsoft allows for its licensed users. They are not updated by Windows, so build with a current Visual Studio. ONNX Runtime needs at least the 2026 version, older ones stop with "unresolved external symbol __std_…".
 - **macOS:** the app is only built for Macs with Apple chips. The script stops on other Macs and prints the oldest macOS the program runs on. If it is newer than in `packaging/macos/Info.plist`, only the AI features need it.
 - Both scripts stop if a library is missing in the installer or the program does not start.
 

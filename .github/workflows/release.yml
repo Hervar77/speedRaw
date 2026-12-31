@@ -1,5 +1,5 @@
 # Builds installers for all systems. Runs for tags such as v1.0.0, or by hand, then also for a single
-# system, because Windows and above all macOS use up many of the free minutes.
+# system.
 #
 # For a tag the files are put into a draft of the release. Look at it on GitHub and publish it there.
 # Links on the website lead to the latest published release.
@@ -26,12 +26,12 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Draft with the latest section of the changelog
+      - name: Draft with packaging/release-notes.md and the latest section of the changelog
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           grep -q "^version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml || { echo "Cargo.toml has another version"; exit 1; }
-          awk '/^## /{n++; next} n==1' CHANGELOG.md > notes.md
+          { cat packaging/release-notes.md; printf '\n## Changes\n'; awk '/^## /{n++; next} n==1' CHANGELOG.md; } > notes.md
           gh release view "$GITHUB_REF_NAME" ||
             gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "speedRaw ${GITHUB_REF_NAME#v}" --notes-file notes.md
 
@@ -45,7 +45,7 @@ jobs:
       fail-fast: false
       matrix:
         system: ${{ fromJSON((inputs.system || 'all') == 'all' && '["linux", "macos", "windows"]' || format('["{0}"]', inputs.system)) }}
-    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","macos":"macos-latest","windows":"windows-2022"}')[matrix.system] }}
+    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","macos":"macos-latest","windows":"windows-2025-vs2026"}')[matrix.system] }}
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install stable --profile minimal && rustup default stable
