@@ -13,4 +13,4 @@ Screenshots of speedRaw with photos in the public domain, all from Wikimedia Com
 | oldgrinnell.jpg | [Grinnell Glacier from Lake Josephine circa 1920 (54209702639)](https://commons.wikimedia.org/wiki/File:Grinnell_Glacier_from_Lake_Josephine_circa_1920_%2854209702639%29.jpg) | GlacierNPS |
 | southern-lights.jpg | [Aurora Australis From ISS](https://commons.wikimedia.org/wiki/File:Aurora_Australis_From_ISS.JPG) | ISS Expedition 23 crew |
 
-Their authors have nothing to do with speedRaw. In `remove.jpg` a tree trunk was removed on purpose.
+Their authors have nothing to do with speedRaw. In `remove.webp` a tree trunk was removed on purpose.
