@@ -14,7 +14,9 @@ Email: {email}
 
 This website is hosted by Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Germany. When you visit it, your browser sends technically necessary data that the server may keep in a log: IP address, date and time, requested file, amount of data, browser and operating system, and the page you came from.
 
-This is needed to deliver the website and to notice faults and attacks. The legal basis is the legitimate interest in doing so (Art. 6(1)(f) GDPR). The logs are deleted after {log_days} and not combined with other data. Hetzner processes the data on behalf of the operator.
+This is needed to deliver the website and to notice faults and attacks. The legal basis is the legitimate interest in doing so (Art. 6(1)(f) GDPR). Hetzner processes the data on behalf of the operator.
+
+Your IP address is shortened in the logs, so that it no longer points directly to you. Logs with the complete IP address are deleted by Hetzner after seven days. The shortened logs may be kept longer and are not combined with other data.
 
 ## Email
 

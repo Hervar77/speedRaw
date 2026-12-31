@@ -101,10 +101,9 @@ def write(path, text):
 def build(publish):
     owner_file = HERE / "owner.json"
     owner = json.loads(owner_file.read_text(encoding="utf-8")) if owner_file.exists() else {}
-    lines, days = owner.get("owner") or [""], owner.get("log_days") or {}
+    lines = owner.get("owner") or [""]
     missing = [] if all(line.strip() for line in lines) else ["owner"]
     missing += [] if (owner.get("email") or "").strip() else ["email"]
-    missing += [] if all((days.get(lang) or "").strip() for lang in PATHS) else ["log_days"]
     if owner == json.loads((HERE / "owner.example.json").read_text(encoding="utf-8")):
         missing = ["owner"]
     if publish and missing:
@@ -177,7 +176,6 @@ def build(publish):
             source = (HERE / "legal" / f"{kind}.{lang}.md").read_text(encoding="utf-8")
             gap = {"de": "[FEHLT NOCH]", "en": "[STILL MISSING]"}[lang]
             source = source.replace("{email}", owner.get("email") or gap)
-            source = source.replace("{log_days}", (owner.get("log_days") or {}).get(lang) or gap)
             text, _ = markdown(source)
             address = "<br>".join(map(esc, owner["owner"])) if "owner" not in missing else gap
             text = text.replace("{owner}", address)

@@ -41,7 +41,7 @@ The scripts for macOS and Windows have been written but not run yet.
 
 `website/build.py` creates speedraw.org in `target/website`, in English and German, with the manual from `docs/`. It needs nothing but Python. `--serve` shows a draft on this computer.
 
-1. Fill in `website/owner.json` with name, address and how long the web server keeps its logs (see `owner.example.json`). The file stays on your computer and is not part of the repository.
+1. Fill in `website/owner.json` with name, address and email (see `owner.example.json`). The file stays on your computer and is not part of the repository.
 2. Set `VERSION` and `PUBLIC` at the top of `website/build.py` as soon as there is a release that everybody can download.
 3. Run `website/build.py --publish`. It stops if anything is missing.
 4. Upload everything in `target/website`, including the hidden file `.htaccess`.

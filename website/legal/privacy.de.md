@@ -14,7 +14,9 @@ E-Mail: {email}
 
 Diese Seite liegt bei Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Deutschland. Beim Aufruf überträgt dein Browser technisch notwendige Angaben, die der Server in einem Protokoll festhalten kann: IP-Adresse, Datum und Uhrzeit, aufgerufene Datei, übertragene Datenmenge, Browser und Betriebssystem sowie die zuvor besuchte Seite.
 
-Das ist nötig, um die Seite auszuliefern und um Störungen und Angriffe zu erkennen. Rechtsgrundlage ist das berechtigte Interesse daran (Art. 6 Abs. 1 Buchst. f DSGVO). Die Protokolle werden nach {log_days} gelöscht und nicht mit anderen Daten zusammengeführt. Hetzner verarbeitet die Daten im Auftrag.
+Das ist nötig, um die Seite auszuliefern und um Störungen und Angriffe zu erkennen. Rechtsgrundlage ist das berechtigte Interesse daran (Art. 6 Abs. 1 Buchst. f DSGVO). Hetzner verarbeitet die Daten im Auftrag.
+
+Deine IP-Adresse wird in den Protokollen gekürzt, sodass sie nicht mehr direkt auf dich hinweist. Protokolle mit vollständiger IP-Adresse löscht Hetzner nach sieben Tagen. Die gekürzten Protokolle können länger bestehen bleiben und werden nicht mit anderen Daten zusammengeführt.
 
 ## E-Mail
 
