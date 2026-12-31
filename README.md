@@ -142,6 +142,8 @@ The manual is part of the program: press <kbd>F1</kbd>. You can also read it her
 
 You need Rust 1.95 or newer and a C compiler (Linux: gcc or clang, macOS: `xcode-select --install`, Windows: Visual Studio Build Tools with C++).
 
+`./run.sh` (Linux, macOS) or `.\run.cmd` (Windows) builds the program and its AI features if something has changed, and starts it. A folder can be given as an argument. Or directly with cargo:
+
 ```bash
 cargo run --release -p rd-app                      # catalog
 cargo run --release -p rd-app -- /path/to/folder   # folder without the catalog
