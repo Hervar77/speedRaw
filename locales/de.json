@@ -648,7 +648,6 @@
     "Soft, bright colors fade gently to white": "Weich, helle Farben laufen sanft ins Weiß aus",
     "Film look with firm contrast, bright areas are softer than with Standard": "Filmlook mit kräftigem Kontrast, helle Stellen sind weicher als bei Standard",
     "Merge exposures to HDR": "Belichtungsreihe zu HDR zusammenführen",
-    "Merging exposures …": "Belichtungen werden zusammengeführt …",
     "Not merged: {e}": "Nicht zusammengeführt: {e}",
     "Merged: {}": "Zusammengeführt: {}",
     "Select 2 to {n} photos of the same scene": "Wähle 2 bis {n} Fotos derselben Szene",
@@ -671,6 +670,24 @@
     "The model for noise reduction is missing, download it in the settings": "Das Modell zum Entrauschen fehlt, lade es in den Einstellungen herunter",
     "Only raw photos can be denoised by a model": "Nur RAW-Fotos können von einem Modell entrauscht werden",
     "Okeinla does not support this sensor, use RawNIND": "Okeinla unterstützt diesen Sensor nicht, nimm RawNIND",
-    "Merges 2 to {n} raw photos with different exposures": "Führt 2 bis {n} RAW-Fotos mit verschiedener Belichtung zusammen"
+    "Merges 2 to {n} raw photos with different exposures": "Führt 2 bis {n} RAW-Fotos mit verschiedener Belichtung zusammen",
+    "Merging photos …": "Fotos werden zusammengefügt …",
+    "Join to panorama": "Zu Panorama zusammensetzen",
+    "Panorama": "Panorama",
+    "Chooses what fits the width of the view": "Wählt, was zur Breite des Blicks passt",
+    "Perspective": "Perspektive",
+    "Straight lines stay straight, only for narrow views": "Gerade Linien bleiben gerade, nur für schmale Ausschnitte",
+    "Cylinder": "Zylinder",
+    "For wide landscapes, vertical lines stay straight": "Für breite Landschaften, senkrechte Linien bleiben gerade",
+    "Sphere": "Kugel",
+    "For views that are wide and high": "Für Ansichten, die breit und hoch sind",
+    "Joins 2 to {n} overlapping raw photos": "Setzt 2 bis {n} überlappende RAW-Fotos zusammen",
+    "Select 2 to {n} overlapping photos": "Wähle 2 bis {n} überlappende Fotos",
+    "The photos have different focal lengths": "Die Fotos haben verschiedene Brennweiten",
+    "The photos do not overlap": "Die Fotos überlappen sich nicht",
+    "{n} of the photos do not overlap with the others": "{n} der Fotos überlappen sich nicht mit den anderen",
+    "The photos do not fit together. Was the camera moved instead of turned?": "Die Fotos passen nicht zusammen. Wurde die Kamera verschoben statt gedreht?",
+    "The view is too wide for this projection, choose another one": "Der Blick ist zu weit für diese Projektion, wähle eine andere",
+    "Only raw photos can be joined": "Nur RAW-Fotos lassen sich zusammensetzen"
   }
 }

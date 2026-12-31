@@ -7,6 +7,7 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+half.workspace = true
 rd-i18n.workspace = true
 image.workspace = true
 rd-core.workspace = true

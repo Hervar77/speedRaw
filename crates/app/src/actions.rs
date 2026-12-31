@@ -1,18 +1,21 @@
 //! Bar above the grid with the most common commands for the selected photos.
 
 use eframe::egui::{self, Id, ScrollArea, Ui};
-use rd_export::hdr::MAX_PHOTOS;
+use rd_export::{hdr, panorama};
 use rd_i18n::tr;
 
 use crate::app::App;
-use crate::browser::{Action, can_merge};
+use crate::browser::{Action, can_merge, projections};
+use crate::saver::Merge;
 use crate::widgets::{Icon, icon_button};
 
 impl App {
     pub fn action_bar(&mut self, ui: &mut Ui) {
         let count = self.targets().len();
         let edited = self.targets().iter().any(|i| self.is_edited(*i));
-        let mergeable = can_merge(self.targets().iter().map(|i| &self.photos()[*i]));
+        let targets = self.targets();
+        let mergeable = |most| can_merge(targets.iter().map(|i| &self.photos()[*i]), most);
+        let (hdr, wide) = (mergeable(hdr::MAX_PHOTOS), mergeable(panorama::MAX_PHOTOS));
         let mut action = None;
         // Without enough room, the less common commands move into a menu. Texts are wider in some
         // languages, so the width is measured.
@@ -61,11 +64,23 @@ impl App {
                     edits(ui);
                 }
                 ui.separator();
-                let hint = tr!("Merges 2 to {n} raw photos with different exposures", MAX_PHOTOS);
-                let merge = ui.add_enabled(mergeable, egui::Button::new("HDR"));
+                let hint = tr!("Merges 2 to {n} raw photos with different exposures", hdr::MAX_PHOTOS);
+                let merge = ui.add_enabled(hdr, egui::Button::new("HDR"));
                 if merge.on_hover_text(&hint).on_disabled_hover_text(&hint).clicked() {
-                    action = Some(Action::Merge);
+                    action = Some(Action::Merge(Merge::Hdr));
                 }
+                ui.add_enabled_ui(wide, |ui| {
+                    let hint = tr!("Joins 2 to {n} overlapping raw photos", panorama::MAX_PHOTOS);
+                    let menu = ui.menu_button(tr("Panorama"), |ui| {
+                        for (projection, name, hint) in projections() {
+                            if ui.button(name).on_hover_text(hint).clicked() {
+                                action = Some(Action::Merge(Merge::Panorama(projection)));
+                                ui.close();
+                            }
+                        }
+                    });
+                    menu.response.on_hover_text(&hint).on_disabled_hover_text(&hint);
+                });
             });
             let width = ui.min_rect().right() - start;
             if !narrow && width != needed {

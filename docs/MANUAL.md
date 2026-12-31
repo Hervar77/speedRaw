@@ -37,7 +37,7 @@ Select several photos with Ctrl or Shift and a click. Ratings, keywords, presets
 
 The left side also contains the **filter**: a search field, photos that are picked, rejected, edited or rated, a minimum number of stars, and the order. Below it are all **keywords** of the photos that are open. A click shows only the photos with this keyword. The numbers say how many photos there are.
 
-The bar above the photos in the library applies to all selected photos: rotating left and right, *Apply preset*, *Copy settings*, *Paste settings*, *Reset edits* and *HDR*. Rotating leaves the files alone, like all edits. The first button hides the left side. Ctrl + Z in the library takes back the last of these changes. Photos you have edited further in the meantime are left alone.
+The bar above the photos in the library applies to all selected photos: rotating left and right, *Apply preset*, *Copy settings*, *Paste settings*, *Reset edits*, *HDR* and *Panorama*. Rotating leaves the files alone, like all edits. The first button hides the left side. Ctrl + Z in the library takes back the last of these changes. Photos you have edited further in the meantime are left alone.
 
 ## Right side of the library
 
@@ -110,6 +110,16 @@ If a scene has more contrast than one photo can hold, take several raw photos wi
 - It starts with the tone mapping *AgX*, so that the bright areas are visible. *Highlights*, *Shadows* and *Exposure* now have much more room.
 - Photos taken by hand are moved onto each other. What is missing at the edges is cut off. Where something has moved, only the photo with the middle exposure counts.
 - 2 to 9 raw photos from the same camera and with the same size are possible. JPEGs cannot be merged.
+
+## Joining photos to a panorama
+
+Select 2 to 30 overlapping raw photos in the library and click *Panorama* in the bar above the photos. The order does not matter, several rows are possible too.
+
+- **Projection:** *Automatic* fits in most cases. *Perspective* keeps straight lines straight, but only works for narrow views. *Cylinder* is for wide landscapes, *Sphere* for views that are wide and high at the same time.
+- **Taking the photos:** let them overlap by about a third. Turn the camera on the spot instead of walking, keep the focal length, and if possible also exposure and focus. Different brightness is evened out.
+- **The result** is a new DNG file, `NAME-Pano.dng`, that is developed like any other raw photo. The horizon is leveled. Borders go around things that have moved. The uneven edges are only hidden by the crop, use the crop tool to show more of them.
+- Lens errors are already corrected, so *Lens correction* stays off for this photo. Very large panoramas are reduced to 90 megapixels.
+- For a panorama with a wide range of brightness, merge each exposure series to HDR first and then join the results.
 
 ## Keywords and search by content
 

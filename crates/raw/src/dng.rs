@@ -81,7 +81,13 @@ pub fn write_linear_dng(
         let params = RawDecodeParams::default();
         // Without the pixels, only for the names of the camera.
         let raw = decoder.raw_image(&source, &params, true).map_err(|e| text(&e))?;
-        let metadata = decoder.raw_metadata(&source, &params).map_err(|e| text(&e))?;
+        let mut metadata = decoder.raw_metadata(&source, &params).map_err(|e| text(&e))?;
+        if image.info.focal_length.is_none() {
+            // Joined photos have no lens any more, and must not be corrected again.
+            let exif = &mut metadata.exif;
+            (exif.focal_length, exif.lens_model, exif.lens_make, exif.lens_spec) = (None, None, None, None);
+        }
+        metadata.exif.orientation = Some(image.orientation.to_exif());
 
         let file = BufWriter::new(File::create(target).map_err(|e| text(&e))?);
         let mut dng = DngWriter::new(file, DNG_VERSION_V1_4).map_err(|e| text(&e))?;

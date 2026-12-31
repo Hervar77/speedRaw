@@ -390,10 +390,11 @@ impl App {
     pub fn act(&mut self, action: Action) {
         match action {
             Action::Export => self.export.open = true,
-            Action::Merge => {
+            Action::Merge(kind) => {
                 self.save();
+                // In the order in which they are shown.
                 let photos = self.targets().into_iter().map(|i| self.photos()[i].path.clone()).collect();
-                self.saver.send(Task::Merge(photos));
+                self.saver.send(Task::Merge(photos, kind));
                 self.merging += 1;
                 self.notice = None;
             }

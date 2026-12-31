@@ -77,6 +77,10 @@ pub struct Orientation {
 }
 
 impl Orientation {
+    pub fn to_exif(self) -> u16 {
+        (1..=8).find(|v| Self::from_exif(*v) == self).unwrap_or(1)
+    }
+
     /// Unknown values count as "not rotated".
     pub fn from_exif(value: u16) -> Self {
         let (transpose, flip_x, flip_y) = match value {

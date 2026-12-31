@@ -7,10 +7,19 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 
 use rd_ai::Denoiser;
+use rd_core::EditState;
 use rd_export::hdr;
+use rd_export::panorama::{self, Projection};
 use rd_export::{Format, Options, export, export_dng, free_path};
 use rd_pipeline::Engine;
 use rd_sidecar::{Place, Record, Store};
+
+/// What becomes of several photos.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Merge {
+    Hdr,
+    Panorama(Projection),
+}
 
 pub enum Task {
     Save {
@@ -28,8 +37,8 @@ pub enum Task {
         /// Exports that have not started are dropped once this is set.
         cancel: Arc<AtomicBool>,
     },
-    /// Photos with different exposures become one.
-    Merge(Vec<PathBuf>),
+    /// Several photos become one.
+    Merge(Vec<PathBuf>, Merge),
 }
 
 pub enum Done {
@@ -75,7 +84,7 @@ impl Saver {
 
     pub fn send(&self, task: Task) {
         if let Some([save, export]) = &self.lanes {
-            let lane = if matches!(task, Task::Export { .. } | Task::Merge(_)) { export } else { save };
+            let lane = if matches!(task, Task::Export { .. } | Task::Merge(..)) { export } else { save };
             let _ = lane.send(task);
         }
     }
@@ -107,15 +116,27 @@ fn guarded<T>(work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
         .unwrap_or_else(|_| Err(rd_i18n::tr("Internal error, a report has been saved").into()))
 }
 
-fn merge(store: &Store, photos: &[PathBuf]) -> Result<PathBuf, String> {
+fn merge(store: &Store, photos: &[PathBuf], kind: Merge) -> Result<PathBuf, String> {
+    let (target, edit) = match kind {
+        Merge::Hdr => merge_hdr(photos)?,
+        Merge::Panorama(projection) => {
+            let target = panorama::target(photos.first().ok_or("")?);
+            let edit = panorama::join(photos, &target, projection).map_err(|e| e.to_string())?;
+            (target, edit)
+        }
+    };
+    let record = Record { edit, ..Default::default() };
+    store.save(&target, &record).map_err(|e| e.to_string())?;
+    Ok(target)
+}
+
+fn merge_hdr(photos: &[PathBuf]) -> Result<(PathBuf, EditState), String> {
     // The one that decides the position gives the name.
     let infos = photos.iter().map(|p| rd_raw::load_info(p)).collect::<Result<Vec<_>, _>>();
     let first = hdr::order(&infos.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?[0].0;
     let target = hdr::target(&photos[first]);
     hdr::merge(photos, &target).map_err(|e| e.to_string())?;
-    let record = Record { edit: hdr::look(), ..Default::default() };
-    store.save(&target, &record).map_err(|e| e.to_string())?;
-    Ok(target)
+    Ok((target, hdr::look()))
 }
 
 fn run(store: &Store, denoiser: &Denoiser, task: Task) -> Option<Done> {
@@ -128,7 +149,7 @@ fn run(store: &Store, denoiser: &Denoiser, task: Task) -> Option<Done> {
             let result = store.save(&photo, &record).map_err(|e| e.to_string());
             Done::Saved { photo, record, result }
         }
-        Task::Merge(photos) => Done::Merged(guarded(|| merge(store, &photos))),
+        Task::Merge(photos, kind) => Done::Merged(guarded(|| merge(store, &photos, kind))),
         Task::Export { photo, record, options, folder, engine, cancel } => {
             let work = || {
                 if cancel.load(Ordering::Relaxed) {

@@ -6,9 +6,9 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use clap::{Parser, ValueEnum};
 use rd_core::{AiNoise, DenoiseModel, ToneMap};
-use rd_export::{Format, Options, export};
+use rd_export::{Format, Options, export, hdr, panorama};
 use rd_pipeline::{BackendChoice, Engine};
-use rd_sidecar::Store;
+use rd_sidecar::{Record, Store};
 
 #[derive(Clone, Copy, ValueEnum)]
 enum Backend {
@@ -44,6 +44,9 @@ struct Args {
     /// Further raw photos of the same scene with other exposures. All of them are merged into a DNG
     #[arg(long, num_args = 1.., value_name = "PHOTO")]
     hdr: Vec<PathBuf>,
+    /// Further overlapping raw photos. All of them are joined into a panorama, a DNG
+    #[arg(long, num_args = 1.., value_name = "PHOTO", conflicts_with = "hdr")]
+    panorama: Vec<PathBuf>,
     /// Overwrite an existing target file
     #[arg(long)]
     overwrite: bool,
@@ -103,13 +106,20 @@ fn main() -> Result<()> {
         bail!("Target and original are the same file. Originals are never overwritten.");
     }
 
-    if !args.hdr.is_empty() {
+    if !args.hdr.is_empty() || !args.panorama.is_empty() {
         if format != Format::Dng || args.overwrite {
-            bail!("Merged exposures are written as a new DNG, without --overwrite");
+            bail!("Merged photos are written as a new DNG, without --overwrite");
         }
-        let photos: Vec<PathBuf> = std::iter::once(&args.input).chain(&args.hdr).cloned().collect();
-        rd_export::hdr::merge(&photos, &args.output)?;
-        println!("Bright areas need a tone mapping such as --tone-mapping agx when developing.");
+        let photos: Vec<PathBuf> =
+            std::iter::once(&args.input).chain(args.hdr.iter().chain(&args.panorama)).cloned().collect();
+        let edit = if args.hdr.is_empty() {
+            panorama::join(&photos, &args.output, panorama::Projection::Automatic)?
+        } else {
+            hdr::merge(&photos, &args.output)?;
+            hdr::look()
+        };
+        // Without lens correction for panoramas, and with a suitable tone mapping for HDR.
+        Store::for_user().save(&args.output, &Record { edit, ..Default::default() })?;
         return Ok(());
     }
 

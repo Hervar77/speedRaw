@@ -75,6 +75,13 @@ pub fn full_color(image: &SourceImage) -> Vec<[f32; 3]> {
     cpu::full_color(image)
 }
 
+/// Like [`full_color`], but upright and without lens errors, in full size.
+pub fn aligned(image: &SourceImage, geometry: &Geometry) -> ([u32; 2], Vec<[f32; 3]>) {
+    let full = cpu::full_color(image);
+    let aligned = CpuImage::align(image, &full, geometry, geometry.output_size(None));
+    (aligned.size, aligned.pixels)
+}
+
 impl Engine {
     pub fn new(choice: BackendChoice) -> Result<Self, PipelineError> {
         Ok(match choice {

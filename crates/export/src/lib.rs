@@ -3,6 +3,7 @@
 mod align;
 mod exif;
 pub mod hdr;
+pub mod panorama;
 
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};

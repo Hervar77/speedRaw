@@ -4511,6 +4511,7 @@ name = "rd-export"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "half",
  "image",
  "moxcms",
  "rayon",

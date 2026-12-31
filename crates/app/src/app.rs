@@ -1260,7 +1260,7 @@ impl App {
                     ui.spinner();
                 }
                 if self.merging > 0 {
-                    ui.weak(tr("Merging exposures …"));
+                    ui.weak(tr("Merging photos …"));
                     ui.spinner();
                 }
                 if let Some((done, total)) = self.ai.progress() {
@@ -2410,7 +2410,7 @@ mod tests {
         let choose = Modifiers::COMMAND | Modifiers::SHIFT;
         let mut harness = start(dir.path());
         // Otherwise the less common commands are in a menu.
-        harness.set_size(vec2(1300.0, 800.0));
+        harness.set_size(vec2(1500.0, 800.0));
         let collection = Collection::new(Some(dir.path().join("presets")));
         harness.state_mut().looks = Looks::new(collection.clone());
 

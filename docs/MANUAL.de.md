@@ -37,7 +37,7 @@ Mehrere Fotos wählst du mit Strg oder Umschalt und Klick. Bewertungen, Stichwö
 
 Links findest du auch den **Filter**: Suchfeld, ausgewählte, abgelehnte, bearbeitete oder bewertete Fotos, eine Mindestzahl an Sternen und die Sortierung. Darunter stehen alle **Stichwörter** der geöffneten Fotos. Ein Klick zeigt nur die Fotos mit diesem Stichwort. Die Zahlen sagen, wie viele Fotos es jeweils sind.
 
-Die Leiste über den Fotos in der Bibliothek gilt für alle gewählten Fotos: nach links und rechts drehen, *Preset anwenden*, *Einstellungen kopieren*, *Einstellungen einfügen*, *Bearbeitung zurücksetzen* und *HDR*. Auch das Drehen verändert die Dateien nicht. Der erste Knopf blendet die linke Seite aus. Strg + Z in der Bibliothek nimmt die letzte dieser Änderungen zurück. Fotos, die du inzwischen weiter bearbeitet hast, bleiben dabei unberührt.
+Die Leiste über den Fotos in der Bibliothek gilt für alle gewählten Fotos: nach links und rechts drehen, *Preset anwenden*, *Einstellungen kopieren*, *Einstellungen einfügen*, *Bearbeitung zurücksetzen*, *HDR* und *Panorama*. Auch das Drehen verändert die Dateien nicht. Der erste Knopf blendet die linke Seite aus. Strg + Z in der Bibliothek nimmt die letzte dieser Änderungen zurück. Fotos, die du inzwischen weiter bearbeitet hast, bleiben dabei unberührt.
 
 ## Rechte Seite der Bibliothek
 
@@ -110,6 +110,16 @@ Hat eine Szene mehr Kontrast, als auf ein Foto passt, nimmst du mehrere RAW-Foto
 - Sie startet mit der Tonwertumsetzung *AgX*, damit die hellen Stellen sichtbar sind. *Lichter*, *Tiefen* und *Belichtung* haben jetzt viel mehr Spielraum.
 - Aus der Hand aufgenommene Fotos werden übereinandergelegt. Was am Rand fehlt, wird abgeschnitten. Wo sich etwas bewegt hat, zählt nur das Foto mit der mittleren Belichtung.
 - Möglich sind 2 bis 9 RAW-Fotos derselben Kamera in gleicher Größe. JPEGs lassen sich nicht zusammenführen.
+
+## Fotos zu einem Panorama zusammensetzen
+
+Wähle in der Bibliothek 2 bis 30 überlappende RAW-Fotos und klicke in der Leiste über den Fotos auf *Panorama*. Die Reihenfolge ist egal, auch mehrere Reihen übereinander sind möglich.
+
+- **Projektion:** *Automatisch* passt meistens. *Perspektive* lässt gerade Linien gerade, geht aber nur für schmale Ausschnitte. *Zylinder* ist für breite Landschaften, *Kugel* für Ansichten, die breit und hoch zugleich sind.
+- **Aufnehmen:** Lass die Fotos sich etwa zu einem Drittel überlappen. Drehe die Kamera auf der Stelle, statt zu gehen, und behalte die Brennweite bei, möglichst auch Belichtung und Schärfe. Verschiedene Helligkeit wird ausgeglichen.
+- **Das Ergebnis** ist eine neue DNG-Datei `NAME-Pano.dng`, die wie jedes andere RAW-Foto entwickelt wird. Der Horizont wird begradigt. Die Nähte verlaufen um Dinge herum, die sich bewegt haben. Die ungleichen Ränder sind nur durch den Zuschnitt verborgen, mit dem Werkzeug zum Zuschneiden holst du mehr davon hervor.
+- Objektivfehler sind schon korrigiert, deshalb bleibt die *Objektivkorrektur* bei diesem Foto aus. Sehr große Panoramen werden auf 90 Megapixel verkleinert.
+- Für ein Panorama mit großem Helligkeitsumfang führst du zuerst jede Belichtungsreihe zu HDR zusammen und setzt danach die Ergebnisse zusammen.
 
 ## Stichwortvorschläge und Suche nach Bildinhalt
 

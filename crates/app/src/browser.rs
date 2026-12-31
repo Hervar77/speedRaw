@@ -9,10 +9,12 @@ use eframe::egui::{
     Stroke, StrokeKind, Ui, WidgetInfo, pos2, vec2,
 };
 use rd_catalog::Album;
-use rd_export::hdr::MAX_PHOTOS;
+use rd_export::panorama::Projection;
+use rd_export::{hdr, panorama};
 use rd_library::PhotoEntry;
 use rd_sidecar::Flag;
 
+use crate::saver::Merge;
 use crate::theme;
 use crate::thumbs::{Thumb, Thumbs};
 use crate::widgets::{paint_flag, paint_star};
@@ -55,8 +57,8 @@ pub enum Action {
     /// A quarter turn, `true` for clockwise.
     Rotate(bool),
     Export,
-    /// Photos with different exposures become one.
-    Merge,
+    /// Several photos become one.
+    Merge(Merge),
     AddToCatalog,
     NewAlbum,
     AddToAlbum(i64),
@@ -265,9 +267,23 @@ pub fn priority(visible: Range<usize>, count: usize) -> impl Iterator<Item = usi
     visible.chain(around.flatten()).filter(move |i| *i < count)
 }
 
-/// Whether these photos may be a series of exposures. Their capture data is only read later.
-pub fn can_merge<'a>(photos: impl Iterator<Item = &'a PhotoEntry> + Clone) -> bool {
-    (2..=MAX_PHOTOS).contains(&photos.clone().count()) && photos.clone().all(|p| rd_raw::is_raw(&p.path))
+/// Kinds of panoramas with name and explanation.
+pub fn projections() -> [(Projection, &'static str, &'static str); 4] {
+    [
+        (Projection::Automatic, tr("Automatic"), tr("Chooses what fits the width of the view")),
+        (
+            Projection::Perspective,
+            tr("Perspective"),
+            tr("Straight lines stay straight, only for narrow views"),
+        ),
+        (Projection::Cylinder, tr("Cylinder"), tr("For wide landscapes, vertical lines stay straight")),
+        (Projection::Sphere, tr("Sphere"), tr("For views that are wide and high")),
+    ]
+}
+
+/// Whether so many photos can become one. Whether they fit together only shows later.
+pub fn can_merge<'a>(photos: impl Iterator<Item = &'a PhotoEntry> + Clone, most: usize) -> bool {
+    (2..=most).contains(&photos.clone().count()) && photos.clone().all(|p| rd_raw::is_raw(&p.path))
 }
 
 fn menu(ui: &mut Ui, items: &Items) -> Option<Action> {
@@ -281,8 +297,16 @@ fn menu(ui: &mut Ui, items: &Items) -> Option<Action> {
     let count = items.marked.len().max(1);
     ui.weak(if count == 1 { tr("1 photo").to_owned() } else { tr!("{count} photos", count) });
     entry(ui, tr("Export …"), Action::Export);
-    if can_merge(items.marked.iter().map(|i| &items.photos[*i])) {
-        entry(ui, tr("Merge exposures to HDR"), Action::Merge);
+    let marked = || items.marked.iter().map(|i| &items.photos[*i]);
+    if can_merge(marked(), panorama::MAX_PHOTOS) {
+        ui.menu_button(tr("Join to panorama"), |ui| {
+            for (projection, name, _) in projections() {
+                entry(ui, name, Action::Merge(Merge::Panorama(projection)));
+            }
+        });
+    }
+    if can_merge(marked(), hdr::MAX_PHOTOS) {
+        entry(ui, tr("Merge exposures to HDR"), Action::Merge(Merge::Hdr));
     }
     ui.separator();
     entry(ui, tr("Copy settings …"), Action::CopyEdit);
