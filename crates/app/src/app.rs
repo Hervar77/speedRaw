@@ -2380,6 +2380,46 @@ mod tests {
         assert!(!harness.state().removing.is_busy() && harness.state().notice.as_ref().is_some_and(|n| n.1));
     }
 
+    /// Choosing the other tool is for whatever comes next, not for what is already there.
+    #[test]
+    fn repairs_do_not_turn_into_removals() {
+        use egui_kittest::kittest::Queryable;
+        use rd_core::SpotMode;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::from_pixel(900, 600, image::Rgb([120, 140, 90]))
+            .save(dir.path().join("a.jpg"))
+            .unwrap();
+        let mut harness = start(dir.path());
+        harness.state_mut().ai.pretend(vec![None]);
+        wait(&mut harness, "photo", |a| a.photo.as_ref().is_some_and(|p| p.geometry.is_some()));
+        harness.state_mut().tab = Tab::Heal;
+        steps(&mut harness, 3);
+        let place = egui::pos2(500.0, 400.0);
+        click(&mut harness, place);
+        wait(&mut harness, "repair", |a| a.edit.spots.len() == 1);
+        steps(&mut harness, 2);
+        assert_eq!(harness.state().tools.spot, Some(0));
+        harness.get_by_label("Remove (AI)").click();
+        steps(&mut harness, 3);
+        let app = harness.state();
+        assert_eq!((app.edit.spots[0].mode, app.tools.spot), (SpotMode::Heal, None));
+        assert!(app.tools.heal.mode == SpotMode::Remove && !app.removing.is_busy());
+        // Painting on top of the repair asks the model instead of grabbing the repair.
+        click(&mut harness, place);
+        assert!(harness.state().removing.is_busy() && harness.state().tools.spot.is_none());
+        harness.state_mut().removing.cancel();
+        // Back again, heal and clone may be exchanged as before.
+        harness.get_by_label("Clone").click();
+        steps(&mut harness, 3);
+        assert_eq!(harness.state().edit.spots[0].mode, SpotMode::Heal);
+        click(&mut harness, place);
+        assert_eq!(harness.state().tools.spot, Some(0));
+        steps(&mut harness, 2);
+        harness.get_by_label("Clone").click();
+        steps(&mut harness, 3);
+        assert_eq!(harness.state().edit.spots[0].mode, SpotMode::Clone);
+    }
+
     /// The photo would cover part of the panel if anything in it was too wide.
     #[test]
     fn downloads_fit_into_the_side_panel() {

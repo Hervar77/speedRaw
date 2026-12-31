@@ -547,8 +547,12 @@ impl App {
                 return;
             }
         }
+        // Removing leaves repairs alone and the other way round, one may lie on top of the other.
+        let removes = self.tools.heal.mode == SpotMode::Remove;
         let hit = |s: &Spot| {
-            distance_to_path(&s.points, p) < s.radius || s.points.iter().any(|q| map.near(*q, pointer))
+            (s.mode == SpotMode::Remove) == removes
+                && (distance_to_path(&s.points, p) < s.radius
+                    || s.points.iter().any(|q| map.near(*q, pointer)))
         };
         if let Some(i) = self.edit.spots.iter().rposition(hit) {
             self.tools.spot = Some(i);
@@ -745,7 +749,12 @@ impl App {
         };
         for (i, spot) in self.edit.spots.iter().enumerate() {
             let chosen = self.tools.spot == Some(i);
-            let color = if chosen { Color32::WHITE } else { Color32::from_white_alpha(130) };
+            let same = (spot.mode == SpotMode::Remove) == (self.tools.heal.mode == SpotMode::Remove);
+            let color = match (chosen, same) {
+                (true, _) => Color32::WHITE,
+                (_, true) => Color32::from_white_alpha(130),
+                _ => Color32::from_white_alpha(45),
+            };
             path(&spot.points, [0.0; 2], spot.radius, color);
             if chosen && spot.mode != SpotMode::Remove {
                 path(&spot.points, spot.offset, spot.radius, theme::ACCENT);
@@ -990,25 +999,30 @@ impl App {
         ui.add_enabled_ui(self.tools_ready(), |ui| {
             let mut changes = Changes::default();
             let removable = self.removing_model() != Model::Unavailable;
-            let (mut renew, mut prepare) = (false, false);
             let spot = self.tools.spot.and_then(|i| self.edit.spots.get_mut(i));
-            let chosen = spot.is_some();
+            let mut chosen = spot.is_some();
+            let mut switched = None;
             // Without a selection the sliders apply to the next spot.
             let target = spot.unwrap_or(&mut self.tools.heal);
             ui.horizontal(|ui| {
                 let before = target.mode;
+                let mut mode = before;
                 let hint = tr("Structure from elsewhere, color and brightness from here");
-                ui.selectable_value(&mut target.mode, SpotMode::Heal, tr("Heal")).on_hover_text(hint);
+                ui.selectable_value(&mut mode, SpotMode::Heal, tr("Heal")).on_hover_text(hint);
                 let hint = tr("Unchanged copy of another place");
-                ui.selectable_value(&mut target.mode, SpotMode::Clone, tr("Clone")).on_hover_text(hint);
+                ui.selectable_value(&mut mode, SpotMode::Clone, tr("Clone")).on_hover_text(hint);
                 if removable {
                     let hint = tr("A model imagines what is behind it");
-                    let button = ui.selectable_value(&mut target.mode, SpotMode::Remove, tr("Remove (AI)"));
+                    let button = ui.selectable_value(&mut mode, SpotMode::Remove, tr("Remove (AI)"));
                     button.on_hover_text(hint);
                 }
-                changes.click(target.mode != before);
-                renew = target.mode != before;
-                prepare = renew && target.mode == SpotMode::Remove;
+                if (mode == SpotMode::Remove) != (before == SpotMode::Remove) {
+                    // What is there stays as it is, this is only for whatever comes next.
+                    switched = Some(mode);
+                } else {
+                    target.mode = mode;
+                    changes.click(mode != before);
+                }
             });
             let radius = target.radius;
             changes.track(size_slider(ui, &mut target.radius));
@@ -1043,8 +1057,13 @@ impl App {
                 let any = !self.edit.spots.is_empty();
                 clear = ui.add_enabled(any, egui::Button::new(tr("Delete all"))).clicked();
             });
-            if prepare {
-                self.prepare_removing();
+            if let Some(mode) = switched {
+                self.tools.heal.mode = mode;
+                self.tools.spot = None;
+                chosen = false;
+                if mode == SpotMode::Remove {
+                    self.prepare_removing();
+                }
             }
             if clear {
                 self.edit.spots.clear();
@@ -1053,8 +1072,7 @@ impl App {
             } else if chosen && (changes.changed || changes.finished) {
                 self.edited(!changes.dragging);
                 self.tools.resized |= resized;
-                renew |= self.tools.resized && !changes.dragging;
-                if renew {
+                if self.tools.resized && !changes.dragging {
                     self.tools.resized = false;
                     self.renew_spot();
                 }
@@ -1062,17 +1080,12 @@ impl App {
         });
     }
 
-    /// After a change the selected repair needs another source or something else has to be imagined.
+    /// After a change something else has to be imagined for the selected spot.
     fn renew_spot(&mut self) {
         let Some(index) = self.tools.spot else { return };
         let Some(spot) = self.edit.spots.get(index).cloned() else { return };
         if spot.mode == SpotMode::Remove {
             self.remove_spot(spot, Some(index));
-        } else if spot.offset == [0.0; 2] {
-            // What was imagined before has no source yet.
-            self.edit.spots.remove(index);
-            self.tools.spot = None;
-            self.worker.send(Command::PlaceSpot(Spot { fill: None, ..spot }));
         }
     }
 }
