@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.jpg" alt="The Develop view of speedRaw: a mountain lake with its reflection, presets on the left, histogram and light sliders on the right, more photos in the filmstrip" width="100%">
+  <img src="docs/images/hero.webp" alt="The Develop view of speedRaw: a mountain lake with its reflection, presets on the left, histogram and light sliders on the right, more photos in the filmstrip" width="100%">
 </p>
 
 <p align="center">
@@ -67,7 +67,7 @@ Compare before and after, go back to any step in the history, and keep several v
 </table>
 
 <p align="center">
-  <img src="docs/images/compare.jpg" alt="Before and after with a slider in the middle: the edited right half shows more detail in shadows and snow" width="100%">
+  <img src="docs/images/compare.webp" alt="Before and after with a slider in the middle: the edited right half shows more detail in shadows and snow" width="100%">
   <br>
   <sub>Before and after in the same place, with a slider you can drag.</sub>
 </p>
@@ -87,7 +87,7 @@ Compare before and after, go back to any step in the history, and keep several v
 Limit any adjustment to a part of the photo with a brush, linear and radial gradients, or a range of brightness or color. Add, subtract and intersect them as you like. With an optional model, speedRaw finds the subject, the background, the sky, or any object you click.
 
 <p align="center">
-  <img src="docs/images/masks.jpg" alt="A fox in the snow, found automatically: the mask covers it in red down to the fine hairs" width="100%">
+  <img src="docs/images/masks.webp" alt="A fox in the snow, found automatically: the mask covers it in red down to the fine hairs" width="100%">
   <br>
   <sub>One click on <i>Subject</i>. The mask is saved with your edit and also works on computers without the model.</sub>
 </p>
@@ -112,7 +112,7 @@ Both create a new DNG file that you develop like any other raw photo.
 Work directly in your folders without importing anything, or use the catalog to keep track of everything. Photos stay where they are, or are copied from a card and verified.
 
 <p align="center">
-  <img src="docs/images/library.jpg" alt="The Library with rated photos in a grid, folders, albums, filters and keywords on the left, histogram, rating, keywords with suggestions and capture data on the right" width="100%">
+  <img src="docs/images/library.webp" alt="The Library with rated photos in a grid, folders, albums, filters and keywords on the left, histogram, rating, keywords with suggestions and capture data on the right" width="100%">
 </p>
 
 - **Sort out quickly** with stars, flags and keywords, all from the keyboard.
