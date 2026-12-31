@@ -1,0 +1,40 @@
+# Changelog
+
+What is new for the people who use speedRaw. Every entry counts one for the last part of the version number, see [docs/RELEASING.md](docs/RELEASING.md). Work on the website, the packaging scripts or the code itself is not listed.
+
+## Not released yet
+
+Since 0.1.0: 18 new features and 9 fixes, which makes 0.2.27 so far. Version 0.1.0 was never published.
+
+### New
+
+- **AI assistants:** a server for the Model Context Protocol (MCP) lets assistants such as Claude search, develop and export photos, if you allow it.
+- **Keyword suggestions** from a model that runs on your own computer.
+- **Search by content:** describe in your own words what is in the photo.
+- **People:** recognizes people you have named.
+- **Not a person:** a right click sorts out faces that belong to nobody.
+- **Automatic masks** for the subject, the background, the sky and any object you click.
+- **Cut-outs:** export the subject on a transparent background as PNG.
+- **Tone mapping:** standard, linear, ACES Filmic or AgX.
+- **HDR:** merges raw photos with different exposures.
+- **AI noise reduction** for raw photos, with two models to choose from.
+- **Panorama:** joins overlapping raw photos, also in several rows.
+- **Remove (AI):** paint over what bothers you, and a model fills in the background.
+- **Strength of presets** from 0 to 200 %.
+- **Albums that fill themselves** with all photos that fit a filter.
+- **Film looks:** 18 looks of color, slide and black and white film and of old prints. All presets are sorted into groups.
+- **Zoom** with the mouse wheel and a 100 % button, also while healing and masking.
+- **The manual** is part of the program, with chapters and search (F1).
+- **Packages** for Debian and Ubuntu, Fedora and openSUSE, and Arch, and a Flatpak.
+
+### Fixed
+
+- Animals were taken for people.
+- The settings window changed its height with every page.
+- The grid stuttered in large windows.
+- The message about a canceled import was partly in German in every language.
+- Catalogs of the previous version could not be opened.
+- The photo covered part of the side panel while a model was downloaded.
+- Switching to *Remove (AI)* turned existing repairs into removals.
+- Shift and mouse wheel did not change the size right after a repair.
+- In German, manual exposure was called "Handbuch" instead of "Manuell".

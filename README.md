@@ -151,7 +151,7 @@ cargo build --release -p rd-ai-helper              # AI features, has to lie nex
 cargo test --workspace
 ```
 
-Installers are described in [docs/RELEASING.md](docs/RELEASING.md), new languages in [docs/TRANSLATING.md](docs/TRANSLATING.md). `experiments/mask-models` checks whether AI models run on your graphics card. It downloads ONNX Runtime when it is built for the first time.
+What has changed is in the [changelog](CHANGELOG.md). Installers are described in [docs/RELEASING.md](docs/RELEASING.md), new languages in [docs/TRANSLATING.md](docs/TRANSLATING.md). `experiments/mask-models` checks whether AI models run on your graphics card. It downloads ONNX Runtime when it is built for the first time.
 
 ## License
 
