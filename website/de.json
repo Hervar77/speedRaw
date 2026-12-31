@@ -1,61 +1,145 @@
 {
   "name": "Deutsch",
-  "title": "speedRaw: RAW-Entwickler und Fotoverwaltung",
-  "description": "Kostenloser, schneller RAW-Entwickler mit Fotoverwaltung für Linux, Windows und macOS. Alles bleibt auf deinem Rechner.",
+  "title": "speedRaw – RAW-Entwickler und Fotoverwaltung",
+  "description": "Schneller, kostenloser RAW-Entwickler mit Fotoverwaltung für Linux, Windows und macOS. Deine Fotos bleiben auf deinem Rechner.",
   "skip": "Zum Inhalt springen",
   "menu": "Hauptmenü",
   "headline": "Vom RAW zum fertigen Foto.",
   "lead": "RAW-Fotos entwickeln, sortieren und wiederfinden. speedRaw ist kostenlos, und deine Fotos bleiben auf deinem Rechner.",
   "before": "Vorher",
   "after": "Nachher",
-  "compare_alt": "Ein Bergsee mit Spiegelung, entwickelt mit hellen Schatten und Zeichnung im Schnee",
-  "compare_label": "Grenze zwischen Vorher und Nachher verschieben",
-  "compare_caption": "Zieh an der Grenze: links das ursprüngliche Foto, rechts in speedRaw entwickelt.",
+  "compare_alt": "Ein Bergsee mit Spiegelung, rechts mit helleren Schatten und mehr Zeichnung im Schnee",
+  "compare_label": "Vorher und Nachher vergleichen",
+  "compare_caption": "Zieh am Regler: links das Original, rechts das in speedRaw entwickelte Foto.",
   "facts": "Auf einen Blick",
-  "fact_list": [["Kostenlos", "Quelloffen unter der GPL, ohne Bezahlversion"], ["Drei Systeme", "Linux, Windows und Macs mit Apple-Chip"], ["Alle gängigen Kameras", "RAW-Dateien, JPEG, HEIC, AVIF und mehr"], ["Zwei Sprachen", "Deutsch und Englisch"]],
-  "looks_title": "Der Look von Film, nur einen Klick entfernt",
-  "looks_text": "Farbfilm, Diafilm, Schwarzweiß oder ein verblasster Abzug: 29 Presets sind dabei, viele davon mit Filmkorn. Die Stärke stellst du von 0 bis 200 % ein.",
-  "looks": ["Ohne Look", "Porträtfilm, warm", "Kinofilm für die Nacht", "Diafilm, historisch", "Früher Film, rotblind", "Sofortbild"],
-  "looks_note": "Eigene Entwürfe nach Augenmaß, keine Messungen bestimmter Filme.",
-  "looks_alt": "Ein Tal mit Fluss vor hohen Bergen im gewählten Look",
-  "masks_title": "Ein Klick findet den Fuchs",
-  "masks_text": "Ändere nur, was sich ändern soll. speedRaw findet Motiv, Himmel oder einzelne Objekte selbst, oder du malst die Maske mit Pinsel und Verläufen.",
-  "masks_alt": "speedRaw hat einen Fuchs im Schnee mit einer roten Maske bedeckt, bis in die feinen Haare",
-  "remove_title": "Was stört, verschwindet",
-  "remove_text": "Male über eine Leitung, ein Schild oder einen kahlen Baumstamm, und speedRaw ergänzt, was dahinter sein könnte. Die Feinheiten kommen aus demselben Foto.",
-  "remove_alt": "Ein Wald vorher und nachher: Ein heller Baumstamm in der Mitte ist verschwunden",
+  "fact_list": [
+    [
+      "Kostenlos",
+      "Quelloffen unter der GPL, keine Bezahlversion"
+    ],
+    [
+      "Für drei Systeme",
+      "Linux, Windows und Macs mit Apple-Chip"
+    ],
+    [
+      "Alle gängigen Kameras",
+      "RAW, JPEG, HEIC, AVIF und mehr"
+    ],
+    [
+      "Zweisprachig",
+      "Deutsch und Englisch"
+    ]
+  ],
+  "looks_title": "Analoge Filmlooks mit einem Klick",
+  "looks_text": "Farbfilm, Diafilm, Schwarzweiß oder verblasster Abzug: 29 Presets sind dabei, viele davon mit Filmkorn. Die Stärke regelst du von 0 bis 200 %.",
+  "looks": [
+    "Ohne Look",
+    "Porträtfilm, warm",
+    "Kinofilm für die Nacht",
+    "Diafilm, historisch",
+    "Früher Film, rotblind",
+    "Sofortbild"
+  ],
+  "looks_note": "Eigene Looks, nach Auge abgestimmt. Sie bilden keinen bestimmten Film exakt nach.",
+  "looks_alt": "Ein Fluss vor hohen Bergen im gewählten Look",
+  "masks_title": "Den Fuchs auswählen? Ein Klick genügt.",
+  "masks_text": "Bearbeite nur den Teil des Fotos, auf den es ankommt. Motiv, Himmel und einzelne Objekte erkennt speedRaw auf Klick. Oder du legst die Maske selbst an, mit Pinsel und Verläufen.",
+  "masks_alt": "Ein Fuchs im Schnee, von speedRaw bis in die feinen Haare rot maskiert",
+  "remove_title": "Störendes einfach wegretuschieren",
+  "remove_text": "Eine Stromleitung, ein Schild, ein kahler Baumstamm: Übermale, was stört, und speedRaw ergänzt den Hintergrund. Die feinen Details stammen aus demselben Foto.",
+  "remove_alt": "Ein Wald vorher und nachher: Der helle Baumstamm in der Mitte ist verschwunden",
   "library_title": "Fotos finden statt suchen",
-  "library_text": "Sterne, Stichwörter und Alben, die sich selbst füllen. Arbeite direkt in deinen Ordnern oder mit einem Katalog. Wenn du magst, beschreibst du mit eigenen Worten, was auf dem gesuchten Foto zu sehen ist.",
-  "library_alt": "Die Bibliothek von speedRaw mit bewerteten Fotos, links Filter, rechts Vorschläge für Stichwörter",
-  "more_title": "Und alles, was sonst dazugehört",
-  "more": [["Licht und Farbe", "Gradationskurven, Farbmischer, Color Grading, vier Arten der Tonwertumsetzung"], ["Rauschen", "Zwei freiwillige Modelle säubern Fotos, die bei wenig Licht entstanden sind"], ["HDR", "Setzt Belichtungsreihen zusammen, auch aus der Hand"], ["Panorama", "Verbindet bis zu 30 RAW-Fotos, auch in mehreren Reihen"], ["Objektive", "Korrigiert Verzeichnung und Farbsäume automatisch"], ["Zuschnitt", "Richtet Horizonte und stürzende Linien von selbst gerade"], ["Alles rückgängig", "Ein Verlauf aller Schritte und Versionen jedes Fotos"], ["KI-Assistenten", "Claude und andere können über MCP Fotos entwickeln, wenn du es erlaubst"]],
+  "library_text": "Sterne, Stichwörter und Alben, die sich selbst füllen. Du arbeitest direkt in deinen Ordnern oder mit einem Katalog. Und wenn du ein bestimmtes Foto suchst, beschreibst du einfach, was darauf zu sehen ist.",
+  "library_alt": "Die Bibliothek von speedRaw mit bewerteten Fotos, links die Filter, rechts Stichwortvorschläge",
+  "more_title": "Was sonst noch drinsteckt",
+  "more": [
+    [
+      "Licht und Farbe",
+      "Gradationskurven, Farbmischer, Color Grading und vier Arten der Tonwertumsetzung"
+    ],
+    [
+      "Weniger Rauschen",
+      "Zwei optionale KI-Modelle für Aufnahmen bei wenig Licht"
+    ],
+    [
+      "HDR",
+      "Fügt Belichtungsreihen zusammen, auch aus der Hand fotografierte"
+    ],
+    [
+      "Panorama",
+      "Verbindet bis zu 30 RAW-Fotos, auf Wunsch in mehreren Reihen"
+    ],
+    [
+      "Objektivkorrektur",
+      "Gleicht Verzeichnung und Farbsäume automatisch aus"
+    ],
+    [
+      "Zuschnitt",
+      "Richtet schiefe Horizonte und stürzende Linien automatisch gerade"
+    ],
+    [
+      "Verlauf und Versionen",
+      "Jeder Schritt lässt sich zurücknehmen, jeder Stand als Version festhalten"
+    ],
+    [
+      "KI-Assistenten",
+      "Claude und andere Assistenten können deine Fotos über MCP entwickeln, wenn du es erlaubst"
+    ]
+  ],
   "promise_title": "Deine Fotos bleiben bei dir.",
-  "promise_text": "Kein Konto, keine Cloud, keine Telemetrie. speedRaw verändert deine Originale nie. Bearbeitungen liegen in kleinen Dateien neben deinen Fotos, und du kannst sie überallhin mitnehmen.",
-  "promise_ai": "Die KI-Funktionen sind freiwillig und laufen auf deinem Rechner. Ihre Modelle werden einmal heruntergeladen, wenn du es möchtest. Danach funktionieren sie ohne Internet.",
-  "download_title": "Herunterladen",
-  "download": "Herunterladen",
-  "download_soon": "Erste Version kommt bald",
-  "download_text": "speedRaw ist kostenlos. Diese Links führen immer zur neuesten Version.",
-  "download_text_soon": "Die erste Version ist in Vorbereitung. Diese Pakete sind geplant:",
+  "promise_text": "Kein Konto, keine Cloud, keine Telemetrie. Deine Originale werden nie verändert: Alle Bearbeitungen liegen in kleinen Dateien neben den Fotos.",
+  "promise_ai": "Die KI-Funktionen sind optional und laufen auf deinem Rechner. Die Modelle dafür lädst du bei Bedarf einmal herunter, danach geht alles ohne Internet.",
+  "download_title": "Download",
+  "download": "Download",
+  "download_soon": "Bald verfügbar",
+  "download_text": "speedRaw ist kostenlos. Hier bekommst du immer die neueste Version.",
+  "download_text_soon": "Die erste Version ist in Arbeit. Geplant sind diese Pakete:",
   "system": "System",
   "packages": "Pakete",
   "state": "Stand",
-  "rows": [["Linux", ["Deb", "RPM", "Arch", "Flatpak", "AppImage", "tar.gz"], "Getestet auf Ubuntu, Debian, Fedora, openSUSE und Arch"], ["Windows", ["Installer (MSI)"], "Muss noch getestet werden"], ["macOS", ["Installationsabbild (DMG)"], "Muss noch getestet werden, nur für Apple-Chips"]],
-  "requirements": "Linux: Ubuntu 24.04, Debian 13 oder alles Neuere. Das Flatpak ist auch für ältere Systeme gedacht. Eine Grafikkarte macht alles schneller, ist aber nicht nötig.",
+  "rows": [
+    [
+      "Linux",
+      [
+        "Deb",
+        "RPM",
+        "Arch",
+        "Flatpak",
+        "AppImage",
+        "tar.gz"
+      ],
+      "Getestet mit Ubuntu, Debian, Fedora, openSUSE und Arch"
+    ],
+    [
+      "Windows",
+      [
+        "Installer (MSI)"
+      ],
+      "Noch nicht getestet"
+    ],
+    [
+      "macOS",
+      [
+        "Disk-Image (DMG)"
+      ],
+      "Noch nicht getestet, nur für Apple-Chips"
+    ]
+  ],
+  "requirements": "Unter Linux brauchst du mindestens Ubuntu 24.04, Debian 13 oder ein ähnlich aktuelles System. Für ältere Systeme ist das Flatpak gedacht. Eine Grafikkarte beschleunigt alles, ist aber kein Muss.",
   "features": "Funktionen",
   "manual": "Handbuch",
   "manual_title": "Handbuch",
   "changes": "Änderungen",
-  "changes_title": "Was ist neu",
-  "changes_text": "Alle neuen Funktionen und Fehlerbehebungen, die neueste Version zuerst.",
-  "changes_link": "Was in jeder Version neu ist",
+  "changes_title": "Neu in speedRaw",
+  "changes_text": "Neue Funktionen und Fehlerbehebungen, die neueste Version zuerst.",
+  "changes_link": "Alle Änderungen im Überblick",
   "contents": "Inhalt",
   "legal": "Rechtliches",
   "imprint": "Impressum",
   "privacy_title": "Datenschutzerklärung",
-  "footer_license": "speedRaw ist freie Software unter der GNU General Public License 3 oder neuer.",
-  "footer_photos": "Die Fotos sind gemeinfrei: U.S. National Park Service (David Restivo, GlacierNPS), U.S. Fish and Wildlife Service, NASA. Diese haben mit speedRaw nichts zu tun.",
+  "footer_license": "speedRaw ist freie Software und steht unter der GNU General Public License 3 oder neuer.",
+  "footer_photos": "Fotos: U.S. National Park Service (David Restivo, GlacierNPS), U.S. Fish and Wildlife Service und NASA, alle gemeinfrei. Die Urheber stehen in keiner Verbindung zu speedRaw.",
   "missing_title": "Seite nicht gefunden",
-  "missing": "Unter dieser Adresse gibt es nichts.",
+  "missing": "Diese Seite gibt es nicht.",
   "back": "Zur Startseite"
 }

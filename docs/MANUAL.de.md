@@ -1,29 +1,29 @@
 # Handbuch
 
-Oben links wechselst du zwischen *Bibliothek* und *Entwickeln*. Im Menü oben rechts findest du die Befehle zum Öffnen und Importieren, Einstellungen, Hilfe und Angaben über das Programm. F1 öffnet dieses Handbuch und die Liste aller Tasten. Auf dem Mac gilt Cmd statt Strg. Das Programm startet auf Englisch, Deutsch wählst du dort in den Einstellungen.
+Oben links wechselst du zwischen *Bibliothek* und *Entwickeln*. Über das Menü oben rechts öffnest und importierst du Fotos und erreichst Einstellungen, Hilfe und Programminfos. F1 öffnet dieses Handbuch und eine Übersicht aller Tastenkürzel. Auf dem Mac nimmst du Cmd statt Strg. Beim ersten Start ist das Programm auf Englisch, Deutsch stellst du in den Einstellungen ein.
 
 ## Erste Schritte
 
-- **Ordner öffnen:** links *Ordner öffnen …* anklicken oder einen Ordner ins Fenster ziehen. Du kannst sofort bearbeiten, importiert wird nichts.
-- **Katalog nutzen:** links *Fotos importieren …* anklicken. Fotos bleiben, wo sie sind, oder werden kopiert, zum Beispiel von einer Karte. Jede Kopie wird geprüft, auf der Karte wird nichts gelöscht. Beim Kopieren lassen sich RAW-Fotos in DNG umwandeln. Das ist verlustfrei, und jedes DNG wird mit seinem Original verglichen.
+- **Ordner öffnen:** Klicke links auf *Ordner öffnen …* oder ziehe einen Ordner ins Fenster. Du kannst sofort loslegen, ohne etwas zu importieren.
+- **Katalog nutzen:** Klicke links auf *Fotos importieren …*. Deine Fotos bleiben an ihrem Platz oder werden kopiert, zum Beispiel von einer Speicherkarte. Jede Kopie wird geprüft, und auf der Karte wird nichts gelöscht. RAW-Fotos kannst du beim Kopieren verlustfrei in DNG umwandeln, auch das Ergebnis wird mit dem Original verglichen.
 
-Beides lässt sich mischen. Bearbeitest du ein Foto direkt im Ordner, übernimmt der Katalog die Änderung beim nächsten Start oder mit F5.
+Du kannst beides kombinieren: Wenn du ein Foto direkt im Ordner bearbeitest, übernimmt der Katalog die Änderung beim nächsten Start oder mit F5.
 
 ## Alben
 
-Ziehe die gewählten Fotos aus der Bibliothek links auf ein Album, oder auf *Neues Album …*, um daraus ein Album zu machen. Die Dateien bleiben, wo sie sind, und ein Foto kann in mehreren Alben sein. Esc bricht das Ziehen ab. Alben gibt es nur im Katalog, Fotos aus einem Ordner musst du also erst importieren.
+Ziehe die ausgewählten Fotos in der Bibliothek nach links auf ein Album. Auf *Neues Album …* gezogen, wird daraus ein neues. Die Dateien selbst werden dabei nicht verschoben, und ein Foto kann in mehreren Alben liegen. Mit Esc brichst du das Ziehen ab. Alben gibt es nur im Katalog, Fotos aus einem Ordner musst du also zuerst importieren.
 
-**Alben, die sich selbst füllen:** Stelle links einen *Filter* ein, zum Beispiel mindestens 4 Sterne und ein Stichwort, und klicke darunter auf *Als Album speichern …*. Das Album enthält ab dann immer alle Fotos, die passen, auch solche, die du erst später bewertest oder importierst. Merken lassen sich Text, Sterne, *Ausgewählt* oder *Abgelehnt*, *Bearbeitet* und Stichwort, auf Wunsch nur für einen Ordner. Ein Rechtsklick auf das Album ändert die Bedingungen. Die Suche nach Bildinhalt und Personen lässt sich nicht als Album speichern.
+**Alben, die sich selbst füllen:** Stelle links einen *Filter* ein, zum Beispiel mindestens 4 Sterne und ein Stichwort, und klicke darunter auf *Als Album speichern …*. Ab dann enthält das Album immer alle passenden Fotos, auch solche, die du erst später bewertest oder importierst. Speichern kannst du Suchtext, Sterne, *Ausgewählt* oder *Abgelehnt*, *Bearbeitet* und ein Stichwort, auf Wunsch beschränkt auf einen Ordner. Die Bedingungen änderst du später per Rechtsklick auf das Album. Eine Suche nach Bildinhalt oder Personen lässt sich nicht als Album speichern.
 
 ## Aus dem Katalog entfernen
 
-Rechtsklick auf einen Ordner links:
+Klicke links mit der rechten Maustaste auf einen Ordner:
 
-- **Aus dem Katalog entfernen:** nimmt den Ordner mit allen Fotos aus dem Katalog. Dateien und Bearbeitungen bleiben auf der Platte, nur die Zuordnung zu Alben geht verloren.
-- **Fehlende Fotos entfernen:** für Dateien, die du außerhalb des Programms gelöscht hast. Geht nur, solange der Ordner erreichbar ist.
-- **Ordner wurde verschoben:** nennt dem Katalog den neuen Ort, damit nichts verloren geht.
+- **Aus dem Katalog entfernen:** Der Ordner und seine Fotos verschwinden aus dem Katalog. Die Dateien und deine Bearbeitungen bleiben auf der Festplatte, nur die Zuordnung zu Alben geht verloren.
+- **Fehlende Fotos entfernen:** Räumt Einträge auf, deren Dateien du außerhalb des Programms gelöscht hast. Dafür muss der Ordner erreichbar sein.
+- **Ordner wurde verschoben:** Zeige dem Katalog den neuen Speicherort, damit nichts verloren geht.
 
-Ein Ordner verschwindet von selbst, sobald keines seiner Fotos mehr im Katalog ist.
+Sobald keines seiner Fotos mehr im Katalog ist, verschwindet ein Ordner von selbst.
 
 ## Finden und bewerten
 
@@ -35,120 +35,120 @@ Ein Ordner verschwindet von selbst, sobald keines seiner Fotos mehr im Katalog i
 | P, X, U | Auswählen, ablehnen, Markierung entfernen |
 | Strg + F | Suche in Name, Ordner, Kamera, Objektiv, Datum und Stichwörtern |
 
-Mehrere Fotos wählst du mit Strg oder Umschalt und Klick. Bewertungen, Stichwörter, Presets und kopierte Einstellungen gelten dann für alle. Ein Rechtsklick zeigt weitere Befehle.
+Mehrere Fotos wählst du aus, indem du beim Klicken Strg oder Umschalt gedrückt hältst. Bewertungen, Stichwörter, Presets und kopierte Einstellungen gelten dann für alle ausgewählten Fotos. Weitere Befehle findest du per Rechtsklick.
 
-Links findest du auch den **Filter**: Suchfeld, ausgewählte, abgelehnte, bearbeitete oder bewertete Fotos, eine Mindestzahl an Sternen und die Sortierung. Darunter stehen alle **Stichwörter** der geöffneten Fotos. Ein Klick zeigt nur die Fotos mit diesem Stichwort. Die Zahlen sagen, wie viele Fotos es jeweils sind.
+Links findest du außerdem den **Filter**. Damit suchst du nach Text, zeigst nur ausgewählte, abgelehnte, bearbeitete oder bewertete Fotos an, legst eine Mindestzahl an Sternen fest und sortierst. Darunter stehen alle **Stichwörter** der geöffneten Fotos mit der jeweiligen Anzahl. Ein Klick auf ein Stichwort zeigt nur die passenden Fotos.
 
-Die Leiste über den Fotos in der Bibliothek gilt für alle gewählten Fotos: nach links und rechts drehen, *Preset anwenden*, *Einstellungen kopieren*, *Einstellungen einfügen*, *Bearbeitung zurücksetzen*, *HDR* und *Panorama*. Auch das Drehen verändert die Dateien nicht. Der erste Knopf blendet die linke Seite aus. Strg + Z in der Bibliothek nimmt die letzte dieser Änderungen zurück. Fotos, die du inzwischen weiter bearbeitet hast, bleiben dabei unberührt.
+Die Leiste über den Fotos wirkt auf alle ausgewählten Fotos. Du kannst sie nach links und rechts drehen, *Preset anwenden*, *Einstellungen kopieren* und *Einstellungen einfügen*, *Bearbeitung zurücksetzen* und Fotos zu *HDR* oder *Panorama* zusammenfügen. Die Dateien selbst bleiben dabei unverändert, auch beim Drehen. Mit dem ersten Knopf blendest du die linke Seite aus. Strg + Z macht in der Bibliothek die letzte dieser Änderungen rückgängig, außer bei Fotos, die du inzwischen weiterbearbeitet hast.
 
 ## Rechte Seite der Bibliothek
 
-Sie ist immer sichtbar. Beim Entwickeln stehen dieselben Angaben hinter dem Symbol (i).
+Sie ist immer sichtbar. Beim Entwickeln erreichst du dieselben Angaben über das Symbol (i).
 
-- **Histogramm:** alle Farben zusammen, eine einzelne oder die Helligkeit (L).
-- **Über- und Unterbelichtung:** Am Mond oder an der Sonne erscheint ein Punkt, wenn Teile des Fotos ganz schwarz oder weiß sind. Ein Klick auf das Symbol markiert diese Stellen blau oder rot, J schaltet beides um.
-- **Aufnahme:** Empfindlichkeit, Blende, Zeit, Belichtungskorrektur, Brennweite, Belichtungsprogramm, Messung, Blitz, Format und Position. Fahre über ein Symbol, um seine Bedeutung zu sehen. Ist der Sensor kleiner als Kleinbild, steht darunter auch der Kleinbildwert, zum Beispiel *9 mm (24 mm Kleinbild)*.
-- **Alles Weitere aus der Datei** folgt in Gruppen: Kamera und Objektiv, Bild und Datei, Beschreibung und Rechte, Aufnahmeort. Angaben, die im Foto fehlen, werden weggelassen.
-- **Stichwörter** änderst du direkt dort.
-- **Bewertung:** Sterne und Fähnchen für alle gewählten Fotos, direkt unter dem Histogramm. Beim Entwickeln steht die Gruppe bei den Informationen (I). Die Tasten 0 bis 5, P, X und U funktionieren überall.
-- **Exportieren** ist in der Bibliothek der letzte Abschnitt und gilt für alle gewählten Fotos.
+- **Histogramm:** zeigt alle Farben zusammen, eine einzelne Farbe oder nur die Helligkeit (L).
+- **Über- und Unterbelichtung:** Ein Punkt am Mond oder an der Sonne zeigt, dass Teile des Fotos ganz schwarz oder ganz weiß sind. Klicke auf das Symbol, um diese Stellen blau oder rot zu markieren. Mit J schaltest du beides ein und aus.
+- **Aufnahme:** Empfindlichkeit, Blende, Zeit, Belichtungskorrektur, Brennweite, Belichtungsprogramm, Messung, Blitz, Format und Position. Was ein Symbol bedeutet, siehst du, wenn du mit der Maus darauf zeigst. Bei Sensoren unter Vollformat steht zusätzlich die auf Kleinbild umgerechnete Brennweite dabei, zum Beispiel *9 mm (24 mm Kleinbild)*.
+- **Weitere Angaben aus der Datei** folgen nach Themen: Kamera und Objektiv, Bild und Datei, Beschreibung und Rechte, Aufnahmeort. Was im Foto nicht gespeichert ist, erscheint auch nicht.
+- **Stichwörter** kannst du direkt hier hinzufügen und entfernen.
+- **Bewertung:** Sterne und Fähnchen für alle ausgewählten Fotos stehen direkt unter dem Histogramm, beim Entwickeln unter *Informationen* (I). Die Tasten 0 bis 5, P, X und U funktionieren überall.
+- **Exportieren** steht ganz unten und gilt für alle ausgewählten Fotos.
 
 ## Entwickeln
 
-Rechts steht das Histogramm, darunter eine Reihe von Knöpfen, mit denen du umschaltest: *Grundlegendes* (E) mit Licht, Farbe, Effekten, Details und Optik, *Kurven und Farbe* (K) mit Gradationskurve, Farbmischer und Color Grading, dann Zuschneiden, Reparieren, Masken und Informationen. Ein zweiter Klick auf ein Werkzeug führt zurück zu den Reglern. Ein Klick auf einen Titel klappt eine Gruppe zu. Links findest du Presets, Versionen und den Verlauf. Die Knöpfe ganz links und rechts über dem Foto blenden die beiden Seiten aus und ein, ebenso Umschalt + P für die linke und ein zweites E oder K für die rechte.
+Rechts findest du das Histogramm und darunter die Knöpfe für die einzelnen Bereiche: *Grundlegendes* (E) mit Licht, Farbe, Effekten, Details und Optik, *Kurven und Farbe* (K) mit Gradationskurve, Farbmischer und Color Grading, danach Zuschneiden, Reparieren, Masken und Informationen. Klickst du ein Werkzeug noch einmal an, kehrst du zu den Reglern zurück. Gruppen klappst du mit einem Klick auf ihren Titel ein und aus. Links stehen Presets, Versionen und der Verlauf. Beide Seiten lassen sich mit den äußeren Knöpfen über dem Foto ausblenden, die linke auch mit Umschalt + P, die rechte, indem du noch einmal E oder K drückst.
 
-Ein Doppelklick setzt einen Regler zurück. Die Leiste über dem Foto enthält Rückgängig, Wiederholen, den Vergleich von Vorher und Nachher und den Export.
+Mit einem Doppelklick setzt du einen Regler zurück. In der Leiste über dem Foto kannst du Schritte rückgängig machen und wiederholen, Vorher und Nachher vergleichen und das Foto exportieren.
 
-- **Vorher und Nachher:** nur das Foto vorher, beide nebeneinander, beide übereinander oder beide an derselben Stelle mit einem Schieber. V schaltet den zuletzt benutzten Vergleich aus und ein. Zoomen und Verschieben wirken immer auf beide Bilder.
-- **Automatisch (Strg + U):** stellt alle Regler unter *Licht* passend zum Foto ein. *Nur Belichtung* lässt die übrigen in Ruhe. *Auto* unter *Farbe* ermittelt den Weißabgleich aus den annähernd grauen Stellen im Foto. Alle Werte kannst du danach ändern.
+- **Vorher und Nachher:** Zeige nur das unbearbeitete Foto, beide Fassungen neben- oder übereinander oder an derselben Stelle mit einem Schieberegler. Mit V schaltest du den zuletzt benutzten Vergleich ein und aus. Zoomen und Verschieben gelten immer für beide Bilder.
+- **Automatisch (Strg + U):** Alle Regler unter *Licht* werden passend zum Foto eingestellt, mit *Nur Belichtung* nur die Belichtung. *Auto* unter *Farbe* ermittelt den Weißabgleich anhand neutraler, also annähernd grauer Stellen. Alle Werte kannst du danach anpassen.
 
-- **Tonwertumsetzung** unter *Licht* bestimmt, wie aus dem Licht der Szene Helligkeit auf dem Bildschirm wird. *Standard* sieht ähnlich aus wie das Bild der Kamera. *Linear* ist flach und dunkel, zum Bearbeiten von Grund auf. *ACES Filmic* hat den kräftigen Kontrast von Film, mit weicheren hellen Stellen als *Standard*. *AgX* ist weich und führt helle, kräftige Farben sanft ins Weiß, zum Beispiel bei Sonnenuntergängen oder Bühnenlicht. Bei den letzten beiden werden helle Stellen beim Aufhellen zusammengeschoben statt abgeschnitten.
-- **Zoom:** Das Mausrad zoomt stufenlos dort, wo der Zeiger steht. Halte es gedrückt und ziehe, um das Foto zu verschieben, auf dem Touchpad wischst du dafür mit zwei Fingern (unter Windows zoomt das womöglich stattdessen). Das geht auch beim Reparieren und Maskieren. Zu 100 % und zurück wechselst du mit dem Knopf *100 %* über dem Foto, der Leertaste oder einem Klick ins Foto, solange kein Werkzeug den Klick braucht. Schärfe und Rauschen beurteilst du am besten bei 100 %.
-- **Zuschneiden (C):** Rahmen ziehen, an den Griffen der Ecken drehen. *Gerade*, *Vertikal* und *Voll* richten das Foto automatisch aus.
-- **Details:** RAW-Dateien werden automatisch leicht geschärft und von Farbrauschen befreit. Beides lässt sich ändern.
-- **KI-Entrauschen** (nur RAW-Dateien): entfernt Rauschen viel besser als der Regler, sinnvoll ab etwa ISO 3200. Lade einmal in den Einstellungen unter *Künstliche Intelligenz* ein Modell herunter und wähle es dann unter *Details* für jedes Foto. *RawNIND* (58 MB) ist schnell und kann alle Sensoren und zusammengeführte HDR-Fotos. *Okeinla* (109 MB) ist langsamer und meist etwas sauberer, kann aber nur die üblichen Sensoren (Bayer, nicht Fujifilm X-Trans). Probiere beide aus und senke die *Stärke*, wenn ein Foto zu glatt wirkt. Auf der Grafikkarte dauert es wenige Sekunden, ohne sie bis zu einer halben Minute, du kannst solange weiterarbeiten. Die Ergebnisse bleiben im Zwischenspeicher.
-- **Optik:** Das Objektiv wird automatisch erkannt. *Violette Säume* hilft bei farbigen Rändern vor und hinter der Schärfe.
+- **Tonwertumsetzung** unter *Licht* legt fest, wie die Helligkeit der Szene auf dem Bildschirm dargestellt wird. *Standard* ähnelt dem Bild aus der Kamera. *Linear* ist flach und dunkel und eignet sich, wenn du ganz von vorn anfangen willst. *ACES Filmic* bringt den kräftigen Kontrast von Film mit, bei weicheren Lichtern als *Standard*. *AgX* wirkt weich und lässt helle, kräftige Farben sanft ins Weiß auslaufen, zum Beispiel bei Sonnenuntergängen oder Bühnenlicht. Bei den letzten beiden brennen die Lichter beim Aufhellen nicht hart aus, sondern werden komprimiert.
+- **Zoom:** Mit dem Mausrad zoomst du stufenlos auf die Stelle unter dem Mauszeiger. Hältst du das Mausrad gedrückt, kannst du das Foto verschieben. Auf dem Touchpad wischst du dazu mit zwei Fingern (unter Windows wird damit möglicherweise gezoomt). Das alles geht auch beim Reparieren und Maskieren. Auf 100 % und zurück kommst du mit dem Knopf *100 %* über dem Foto, mit der Leertaste oder mit einem Klick ins Foto, sofern kein Werkzeug aktiv ist. Schärfe und Rauschen beurteilst du am besten bei 100 %.
+- **Zuschneiden (C):** Ziehe den Rahmen zurecht und drehe ihn an den Griffen der Ecken. *Gerade*, *Vertikal* und *Voll* richten das Foto automatisch aus.
+- **Details:** RAW-Dateien werden automatisch leicht geschärft, und das Farbrauschen wird entfernt. Beides kannst du anpassen.
+- **KI-Entrauschen** (nur RAW-Dateien): Entfernt Rauschen deutlich besser als der Regler und lohnt sich etwa ab ISO 3200. Lade dafür einmalig in den Einstellungen unter *Künstliche Intelligenz* ein Modell herunter. Danach wählst du es bei jedem Foto unter *Details* aus. *RawNIND* (58 MB) ist schnell und kommt mit allen Sensoren und mit HDR-Fotos zurecht. *Okeinla* (109 MB) braucht länger und liefert meist etwas sauberere Ergebnisse, unterstützt aber nur Sensoren mit Bayer-Muster, also nicht Fujifilm X-Trans. Probiere am besten beide aus, und verringere die *Stärke*, wenn ein Foto zu glatt wirkt. Mit Grafikkarte dauert es wenige Sekunden, ohne bis zu einer halben Minute. Du kannst währenddessen weiterarbeiten. Die Ergebnisse werden zwischengespeichert.
+- **Optik:** Das Objektiv wird automatisch erkannt. *Violette Säume* hilft gegen farbige Ränder vor und hinter der Schärfeebene.
 
 ## Masken (M)
 
-Eine Maske begrenzt Regler auf einen Teil des Fotos. Form wählen und im Foto ziehen, oder mit dem Pinsel malen.
+Mit einer Maske bearbeitest du nur einen Teil des Fotos. Wähle eine Form und ziehe sie im Foto auf, oder male mit dem Pinsel.
 
-- Die Masken bilden eine Liste wie Ebenen: Das Auge blendet eine Maske aus, der Papierkorb löscht sie.
-- *Hinzufügen*, *Abziehen* und *Schneiden* verbinden mehrere Formen. Ein linearer Verlauf, geschnitten mit einem Helligkeitsbereich, dunkelt zum Beispiel nur den hellen Himmel ab.
-- O zeigt die Maske rot. Umschalt und Mausrad ändern die Pinselgröße, Alt radiert.
+- Alle Masken stehen in einer Liste, ähnlich wie Ebenen. Mit dem Auge blendest du eine Maske aus, mit dem Papierkorb löschst du sie.
+- Mit *Hinzufügen*, *Abziehen* und *Schneiden* kombinierst du mehrere Formen. So dunkelst du zum Beispiel nur den hellen Himmel ab, wenn du einen linearen Verlauf mit einem Helligkeitsbereich schneidest.
+- Mit O wird die Maske rot angezeigt. Die Pinselgröße änderst du mit Umschalt und Mausrad, mit gedrückter Alt-Taste radierst du.
 
-Das Programm kann Bereiche auch selbst finden. Klicke dafür einmal unter *Neue Maske* oder in den Einstellungen unter *Masken* auf *Modell herunterladen* (584 MB). Alles wird auf deinem Rechner berechnet.
+speedRaw kann Bereiche auch automatisch erkennen. Klicke dafür einmalig unter *Neue Maske* oder in den Einstellungen unter *Masken* auf *Modell herunterladen* (584 MB). Berechnet wird alles auf deinem Rechner.
 
-- *Motiv* findet, was heraussticht, zum Beispiel Personen, Tiere oder Fahrzeuge. *Hintergrund* ist alles andere. Das dauert ein paar Sekunden.
-- *Himmel* findet den Himmel, meistens auch die Lücken zwischen Ästen.
-- *Objekt*: Klicke etwas im Foto an. Fehlt ein Teil, klicke ihn auch an. Ein Klick mit Alt nimmt etwas wieder heraus.
-- Das Ergebnis ist eine Maske wie jede andere. Mit *Hinzufügen* oder *Abziehen* und dem Pinsel besserst du sie nach. Sie wird mit deiner Bearbeitung gespeichert und funktioniert auch auf Rechnern ohne das Modell.
+- *Motiv* erkennt das Hauptmotiv, zum Beispiel Personen, Tiere oder Fahrzeuge. *Hintergrund* wählt alles andere aus. Beides dauert ein paar Sekunden.
+- *Himmel* erkennt den Himmel, meist auch in den Lücken zwischen Ästen.
+- Bei *Objekt* klickst du an, was du auswählen möchtest. Fehlt ein Teil, klickst du ihn ebenfalls an. Was nicht dazugehört, entfernst du mit Alt und Klick.
+- Das Ergebnis ist eine ganz normale Maske, die du mit *Hinzufügen*, *Abziehen* und dem Pinsel verfeinern kannst. Sie wird mit deiner Bearbeitung gespeichert und funktioniert auch auf Rechnern ohne das Modell.
 
 ## Reparieren (H)
 
-Auf einen Fleck klicken oder darübermalen. Eine passende Quelle wird automatisch gesucht. Weiß ist die Stelle, orange die Quelle. Passt es nicht, ziehst du eine von beiden. *Reparieren* gleicht Helligkeit und Farbe an, *Klonen* kopiert unverändert. Umschalt und Mausrad ändern die Größe für die nächste Stelle, der Regler *Größe* auch die einer markierten.
+Klicke auf einen Fleck oder übermale ihn. Eine passende Quelle sucht speedRaw automatisch. Die reparierte Stelle ist weiß umrandet, die Quelle orange. Wenn das Ergebnis nicht passt, verschiebst du eine von beiden. *Reparieren* gleicht Helligkeit und Farbe an, *Klonen* übernimmt die Quelle unverändert. Mit Umschalt und Mausrad änderst du die Größe für die nächste Stelle. Eine schon gesetzte Stelle klickst du an und änderst sie mit dem Regler *Größe*.
 
-*Entfernen (KI)* lässt Dinge verschwinden, die nicht ins Bild gehören, etwa Leitungen, Schilder oder Personen im Hintergrund. Ein Modell stellt sich vor, was dahinter ist, die feinen Einzelheiten kommen aus der Umgebung im selben Foto. Male großzügig über alles, was weg soll, auch über den Schatten: Was am Rand stehen bleibt, zieht das Modell sonst weiter. Am besten klappt es bei kleinen Dingen vor ruhigem Hintergrund, große Flächen werden leicht verschwommen. Verschiebst oder vergrößerst du die Markierung, wird neu gerechnet. Vorhandene Reparaturen bleiben, wie sie sind, wenn du zu *Entfernen (KI)* wechselst. Sie sind dann nur schwach zu sehen, und erst nach dem Zurückwechseln lassen sie sich wieder anklicken.
+Mit *Entfernen (KI)* retuschierst du weg, was nicht ins Bild gehört, etwa Leitungen, Schilder oder Personen im Hintergrund. Ein Modell ergänzt den Hintergrund, die feinen Details stammen aus der Umgebung im selben Foto. Übermale alles, was weg soll, großzügig und mitsamt Schatten. Bleibt am Rand etwas stehen, führt das Modell es sonst fort. Am besten klappt es bei kleinen Objekten vor ruhigem Hintergrund, große Flächen werden schnell unscharf. Wenn du die Markierung verschiebst oder ihre Größe änderst, wird das Ergebnis neu berechnet. Vorhandene Reparaturen bleiben beim Wechsel zu *Entfernen (KI)* erhalten. Sie werden dann nur blass angezeigt und lassen sich erst wieder anklicken, wenn du zurückwechselst.
 
-Dafür lädst du einmal in den Einstellungen unter *Künstliche Intelligenz* ein Modell herunter: das große (208 MB) für die Grafikkarte oder das kleine (93 MB) für den Prozessor. Die Ergebnisse sind gleich gut. Sind beide da, nimmt das Programm das passende zu deiner Einstellung. Das Ergebnis steht in der `.xmp`-Datei, ein fertig retuschiertes Foto sieht deshalb auch auf Rechnern ohne Modell richtig aus.
+Das Modell dafür lädst du einmalig in den Einstellungen unter *Künstliche Intelligenz* herunter: das große (208 MB) für die Grafikkarte oder das kleine (93 MB) für den Prozessor. Die Ergebnisse sind gleich gut. Hast du beide, verwendet speedRaw automatisch das passende. Die Retusche wird in der `.xmp`-Datei gespeichert, das fertige Foto sieht deshalb auch auf Rechnern ohne Modell richtig aus.
 
 ## Presets, Versionen, Verlauf
 
-Fahre über ein Preset, um es im Foto zu sehen. Die Presets sind in Gruppen sortiert, ein Klick auf den Titel klappt eine auf oder zu. *Farbfilm*, *Diafilm*, *Alte Abzüge* und der größte Teil von *Schwarzweiß* erinnern an analoge Filme, samt Korn. Sie sind eigene Entwürfe nach Augenmaß, keine Messungen bestimmter Filme, und lassen deine Belichtung und die übrigen Regler unter *Licht* unberührt. Nach dem Klick erscheint darunter ein Regler *Stärke* von 0 bis 200 %, bis du etwas anderes änderst. *Als Preset speichern* sichert die aktuellen Regler. *Version festhalten* merkt sich den Stand eines Fotos, zu dem du später zurückkehren kannst.
+Zeige mit der Maus auf ein Preset, um die Wirkung direkt im Foto zu sehen, und klicke, um es anzuwenden. Danach erscheint darunter der Regler *Stärke* (0 bis 200 %), bis du etwas anderes änderst. Die Presets sind in Gruppen sortiert, die du mit einem Klick auf den Titel auf- und zuklappst. *Farbfilm*, *Diafilm*, *Alte Abzüge* und die meisten Presets unter *Schwarzweiß* sind analogen Filmen nachempfunden, einschließlich Korn. Sie sind nach Auge abgestimmt und bilden keinen bestimmten Film exakt nach. Die Belichtung und die übrigen Regler unter *Licht* bleiben dabei unverändert. Mit *Als Preset speichern* sicherst du die aktuellen Einstellungen als eigenes Preset. *Version festhalten* speichert den Stand eines Fotos, damit du später dorthin zurückkehren kannst.
 
-Der *Verlauf* zeigt jeden Schritt seit dem Öffnen des Fotos, den neuesten oben. Ein Klick springt dorthin. Die späteren Schritte bleiben, bis du etwas änderst. Beim Beenden wird der Verlauf vergessen, die Bearbeitung natürlich nicht. Soll ein Stand bleiben, halte ihn als Version fest.
+Der *Verlauf* zeigt alle Schritte seit dem Öffnen des Fotos, den neuesten zuerst. Mit einem Klick springst du zu einem Schritt zurück. Die späteren Schritte bleiben erhalten, bis du etwas änderst. Beim Beenden des Programms geht der Verlauf verloren, deine Bearbeitung natürlich nicht. Möchtest du einen Stand behalten, halte ihn als Version fest.
 
-Strg + Umschalt + C kopiert Einstellungen, Strg + Umschalt + V fügt sie ein, in der Bibliothek bei allen gewählten Fotos.
+Mit Strg + Umschalt + C kopierst du Einstellungen, mit Strg + Umschalt + V fügst du sie ein, in der Bibliothek bei allen ausgewählten Fotos.
 
 ## Export (Strg + E)
 
-JPEG, PNG oder TIFF mit 16 Bit, in voller Größe oder mit begrenzter langer Kante. Vorhandene Dateien werden nie überschrieben. Alle drei sind immer in sRGB.
+Du exportierst als JPEG, PNG oder TIFF mit 16 Bit, in voller Größe oder mit begrenzter langer Kante. Alle drei Formate werden in sRGB gespeichert. Vorhandene Dateien werden nie überschrieben.
 
-Bei PNG gibt es *Motiv freistellen*: Nur was die erste Maske mit einem Motiv oder Objekt zeigt, bleibt übrig, der Rest ist durchsichtig. Erstelle diese Maske vorher. Auch deine Korrekturen an der Maske zählen, ihre Regler brauchst du dafür nicht.
+Bei PNG kannst du das *Motiv freistellen*. Dafür brauchst du eine Maske mit einem Motiv oder Objekt, bei mehreren zählt die erste. Alles außerhalb der Maske wird transparent. Deine Korrekturen an der Maske werden übernommen, ihre Regler musst du nicht verändern.
 
-DNG behält die RAW-Daten verlustfrei und ist deshalb nur für RAW-Fotos möglich. Deine Bearbeitung verändert die Bilddaten nicht. Sie liegt als `.xmp`-Datei daneben, die nur dieses Programm versteht.
+DNG speichert die RAW-Daten verlustfrei und steht deshalb nur für RAW-Fotos zur Verfügung. Deine Bearbeitung wird nicht in die Bilddaten eingerechnet, sondern liegt als `.xmp`-Datei daneben. Andere Programme können diese Bearbeitung nicht lesen.
 
 ## HDR aus Belichtungsreihen
 
-Hat eine Szene mehr Kontrast, als auf ein Foto passt, nimmst du mehrere RAW-Fotos mit verschiedener Belichtung auf, zum Beispiel mit der Reihenautomatik der Kamera. Wähle sie in der Bibliothek aus und klicke in der Leiste über den Fotos auf *HDR*, oder klicke rechts und wähle *Belichtungsreihe zu HDR zusammenführen*.
+Ist der Kontrast einer Szene zu groß für ein einzelnes Foto, nimm mehrere RAW-Fotos mit unterschiedlicher Belichtung auf, zum Beispiel mit der Belichtungsreihe (Bracketing) deiner Kamera. Wähle sie in der Bibliothek aus und klicke in der Leiste über den Fotos auf *HDR*, oder per Rechtsklick auf *Belichtungsreihe zu HDR zusammenführen*.
 
-- Das Ergebnis ist eine neue DNG-Datei neben den Fotos, `NAME-HDR.dng`. Die Originale bleiben, wie sie sind. Sie hat die Zeichnung des dunklen Fotos in hellen Stellen und die sauberen Schatten des hellen Fotos und wird wie jedes andere RAW-Foto entwickelt.
-- Sie startet mit der Tonwertumsetzung *AgX*, damit die hellen Stellen sichtbar sind. *Lichter*, *Tiefen* und *Belichtung* haben jetzt viel mehr Spielraum.
-- Aus der Hand aufgenommene Fotos werden übereinandergelegt. Was am Rand fehlt, wird abgeschnitten. Wo sich etwas bewegt hat, zählt nur das Foto mit der mittleren Belichtung.
-- Möglich sind 2 bis 9 RAW-Fotos derselben Kamera in gleicher Größe. JPEGs lassen sich nicht zusammenführen.
+- Das Ergebnis `NAME-HDR.dng` wird neben den Fotos gespeichert, die Originale bleiben unverändert. Es vereint die Zeichnung in den Lichtern des dunklen Fotos mit den sauberen Schatten des hellen und lässt sich wie jedes andere RAW-Foto entwickeln.
+- Als Tonwertumsetzung ist *AgX* voreingestellt, damit die Lichter nicht ausbrennen. *Lichter*, *Tiefen* und *Belichtung* haben hier deutlich mehr Spielraum.
+- Freihandaufnahmen werden automatisch zur Deckung gebracht, dabei fällt am Rand etwas weg. Wo sich etwas bewegt hat, wird nur das Foto mit der mittleren Belichtung verwendet.
+- Zusammenführen kannst du 2 bis 9 RAW-Fotos derselben Kamera in gleicher Größe, JPEGs dagegen nicht.
 
 ## Panorama
 
-Wähle in der Bibliothek 2 bis 30 überlappende RAW-Fotos und klicke in der Leiste über den Fotos auf *Panorama*. Die Reihenfolge ist egal, auch mehrere Reihen übereinander sind möglich.
+Wähle in der Bibliothek 2 bis 30 überlappende RAW-Fotos aus und klicke in der Leiste über den Fotos auf *Panorama*. Die Reihenfolge spielt keine Rolle, und auch mehrreihige Panoramen sind möglich.
 
-- **Projektion:** *Automatisch* passt meistens. *Perspektive* lässt gerade Linien gerade, geht aber nur für schmale Ausschnitte. *Zylinder* ist für breite Landschaften, *Kugel* für Ansichten, die breit und hoch zugleich sind.
-- **Aufnehmen:** Lass die Fotos sich etwa zu einem Drittel überlappen. Drehe die Kamera auf der Stelle, statt zu gehen, und behalte die Brennweite bei, möglichst auch Belichtung und Schärfe. Verschiedene Helligkeit wird ausgeglichen.
-- **Das Ergebnis** ist eine neue DNG-Datei `NAME-Pano.dng`, die wie jedes andere RAW-Foto entwickelt wird. Der Horizont wird begradigt. Die Nähte verlaufen um Dinge herum, die sich bewegt haben. Die ungleichen Ränder sind nur durch den Zuschnitt verborgen, mit dem Werkzeug zum Zuschneiden holst du mehr davon hervor.
-- Objektivfehler sind schon korrigiert, deshalb bleibt die *Objektivkorrektur* bei diesem Foto aus. Sehr große Panoramen werden auf 90 Megapixel verkleinert.
-- Für ein Panorama mit großem Helligkeitsumfang führst du zuerst jede Belichtungsreihe zu HDR zusammen und setzt danach die Ergebnisse zusammen.
+- **Projektion:** *Automatisch* passt meistens. *Perspektive* hält gerade Linien gerade, eignet sich aber nur für kleine Bildwinkel. *Zylinder* ist für breite Landschaften gedacht, *Kugel* für Panoramen, die zugleich breit und hoch sind.
+- **Tipps für die Aufnahme:** Die Fotos sollten sich etwa zu einem Drittel überlappen. Bleib auf der Stelle stehen und drehe nur die Kamera. Verändere die Brennweite nicht, möglichst auch Belichtung und Fokus. Kleinere Helligkeitsunterschiede gleicht speedRaw aus.
+- **Ergebnis:** Es entsteht eine neue Datei `NAME-Pano.dng`, die du wie jedes andere RAW-Foto entwickelst. Der Horizont wird begradigt, und die Übergänge werden um bewegte Objekte herumgelegt. Die ungleichmäßigen Ränder sind nur durch den Zuschnitt verdeckt. Mit *Zuschneiden* kannst du den Ausschnitt wieder vergrößern.
+- Objektivfehler sind im Panorama bereits korrigiert, deshalb ist die *Objektivkorrektur* dafür ausgeschaltet. Sehr große Panoramen werden auf 90 Megapixel verkleinert.
+- Für ein HDR-Panorama führst du zuerst jede Belichtungsreihe zu einem HDR-Foto zusammen und setzt anschließend diese Fotos zum Panorama zusammen.
 
 ## Stichwörter und Bildinhalt
 
-Beides arbeitet mit einem Modell, das auf deinem Rechner läuft. Klicke in den Einstellungen unter *Stichwörter und Suche nach Bildinhalt* auf *Modell herunterladen*. Es wird einmalig von huggingface.co geladen (972 MB) und funktioniert danach ohne Internet. Ohne das Modell ändert sich nichts, und *Modell entfernen* löscht es wieder.
+Stichwortvorschläge und die Suche nach Bildinhalt nutzen ein Modell, das auf deinem Rechner läuft. Klicke dafür in den Einstellungen unter *Stichwörter und Suche nach Bildinhalt* auf *Modell herunterladen*. Es wird einmalig von huggingface.co geladen (972 MB) und funktioniert danach ohne Internet. Mit *Modell entfernen* löschst du es wieder. Ohne das Modell fallen nur diese beiden Funktionen weg.
 
-Das Programm wertet dann die geöffneten Fotos im Hintergrund aus, wenn möglich auf der Grafikkarte. Den Fortschritt siehst du oben rechts. Die Ergebnisse werden aufbewahrt, jedes Foto wird also nur einmal ausgewertet.
+speedRaw wertet die geöffneten Fotos dann im Hintergrund aus, wenn möglich auf der Grafikkarte. Den Fortschritt siehst du oben rechts. Die Ergebnisse werden gespeichert, sodass jedes Foto nur einmal ausgewertet werden muss.
 
-- **Vorschläge** stehen unter den Stichwörtern der gewählten Fotos, die sichersten zuerst. Die Zahl sagt, zu wie vielen der gewählten Fotos ein Stichwort passt. Ein Klick vergibt es an genau diese, *Alle Vorschläge übernehmen* vergibt alles. Für einen ganzen Ordner drückst du vorher Strg + A.
-- **Suche nach Bildinhalt:** Das normale Suchfeld kann beides. Beim Tippen findet es Namen, Stichwörter und Aufnahmedaten. Mit der Eingabetaste findest du zusätzlich Fotos, auf denen das Eingegebene zu sehen ist. Du kannst es mit eigenen Worten beschreiben, zum Beispiel *Reiterin mit roter Jacke*. Fotos, in denen die Wörter vorkommen, stehen vorn, danach folgen die Bilder, die am besten passen. Durchsucht werden nur die geöffneten Fotos, für den ganzen Katalog wählst du also *Alle Fotos*. Andere Filter gelten zusätzlich.
-- Das Modell macht Fehler, und einzelne Tiere kann es nicht unterscheiden. Ohne deinen Klick wird nichts vergeben.
+- **Vorschläge** stehen unter den Stichwörtern der ausgewählten Fotos, die treffsichersten zuerst. Die Zahl zeigt, zu wie vielen dieser Fotos ein Stichwort passt. Mit einem Klick vergibst du es an genau diese Fotos, mit *Alle Vorschläge übernehmen* gleich sämtliche Vorschläge. Mit Strg + A wählst du vorher alle Fotos eines Ordners aus.
+- **Suche nach Bildinhalt:** Dafür nutzt du das normale Suchfeld. Schon beim Tippen findet es Namen, Stichwörter und Aufnahmedaten. Drückst du die Eingabetaste, sucht es zusätzlich nach Fotos, auf denen das Beschriebene zu sehen ist. Formuliere einfach in eigenen Worten, zum Beispiel *Reiterin mit roter Jacke*. Zuerst erscheinen Fotos, deren Angaben die Wörter enthalten, danach die ähnlichsten Bilder. Durchsucht werden nur die geöffneten Fotos, für den ganzen Katalog wählst du *Alle Fotos*. Weitere Filter gelten zusätzlich.
+- Das Modell kann sich irren und einzelne Tiere nicht auseinanderhalten. Stichwörter werden deshalb nur vergeben, wenn du sie anklickst.
 
 ## Personen
 
-Das Programm kann Gesichter finden und Personen wiedererkennen, die du benannt hast. Das ist ausgeschaltet, bis du in den Einstellungen unter *Personen* auf *Modell herunterladen* klickst (39 MB).
+speedRaw kann Gesichter finden und Personen wiedererkennen, denen du einen Namen gegeben hast. Die Funktion ist ausgeschaltet, bis du in den Einstellungen unter *Personen* auf *Modell herunterladen* klickst (39 MB).
 
-- **Benennen:** Die Gruppe *Personen* links zeigt Gesichter, die auf mehreren Fotos vorkommen. Klicke eins an, um seine Fotos zu sehen, schreibe den Namen und drücke die Eingabetaste. Gesichter im gewählten Foto stehen auch rechts unter den Stichwörtern.
-- **Stichwörter:** Benannte Personen werden als Stichwort vorgeschlagen. Klicke links auf eine Person, um den Namen an alle ihre Fotos auf einmal zu vergeben.
-- **Fehler:** Rechtsklick auf ein Gesicht rechts und *Das ist nicht …* wählen, oder anklicken und einen anderen Namen schreiben. Je mehr Beispiele es gibt, desto besser klappt es. Unscharfe und sehr kleine Gesichter bleiben außen vor. Auch Tiere haben Gesichter: Sie werden weggelassen, wenn das Modell für Stichwörter ebenfalls geladen ist. Taucht trotzdem eins auf, wähle mit Rechtsklick *Keine Person, entfernen*. Das Programm merkt sich das und lässt auch ähnliche Gesichter weg. In den Einstellungen kannst du entfernte Gesichter wieder anzeigen.
-- **Privatsphäre:** Gesichter und Namen werden nur auf deinem Rechner gespeichert und nie in Fotos geschrieben, nur Stichwörter, die du vergibst. *Diese Person vergessen* und *Alle Gesichter und Namen löschen* löschen wirklich. Überlege vor dem Benennen, ob die Person damit einverstanden wäre.
+- **Benennen:** Links unter *Personen* siehst du Gesichter, die auf mehreren Fotos vorkommen. Klicke ein Gesicht an, um die zugehörigen Fotos zu sehen, tippe den Namen ein und drücke die Eingabetaste. Die Gesichter auf dem ausgewählten Foto stehen außerdem rechts unter den Stichwörtern.
+- **Stichwörter:** Personen mit Namen werden als Stichwort vorgeschlagen. Klicke links auf eine Person, um ihren Namen allen zugehörigen Fotos auf einmal zuzuweisen.
+- **Fehler korrigieren:** Klicke rechts mit der rechten Maustaste auf das Gesicht und wähle *Das ist nicht …*, oder klicke es an und gib den richtigen Namen ein. Je mehr Beispiele speedRaw kennt, desto besser klappt die Erkennung. Unscharfe und sehr kleine Gesichter werden ignoriert. Tiergesichter werden aussortiert, sofern auch das Modell für Stichwörter installiert ist. Taucht trotzdem eines auf, wähle per Rechtsklick *Keine Person, entfernen*. speedRaw merkt sich das und blendet auch ähnliche Gesichter aus. In den Einstellungen kannst du entfernte Gesichter wieder anzeigen.
+- **Privatsphäre:** Gesichter und Namen bleiben auf deinem Rechner. Neben den Fotos werden nur die Stichwörter gespeichert, die du selbst vergibst. Mit *Diese Person vergessen* und *Alle Gesichter und Namen löschen* werden die Daten endgültig gelöscht. Überlege vor dem Benennen, ob die Person damit einverstanden wäre.
 
 ## KI-Assistenten (MCP)
 
-Ein Assistent, der das Model Context Protocol beherrscht, zum Beispiel Claude, kann mit deinen Fotos arbeiten: suchen, bewerten, Stichwörter vergeben, mit Reglern, Presets, Zuschnitt, Masken und Reparaturen komplett entwickeln, das Ergebnis ansehen und exportieren. Das Programm `speedraw-mcp` gehört zum Paket und braucht kein Fenster. Der Assistent startet es selbst, du trägst es nur in seinen Einstellungen ein:
+KI-Assistenten, die das Model Context Protocol (MCP) unterstützen, zum Beispiel Claude, können mit deinen Fotos arbeiten. Sie suchen und bewerten Fotos, vergeben Stichwörter, nutzen Regler, Presets, Zuschnitt, Masken und Reparaturen, sehen sich das Ergebnis an und exportieren es. Das nötige Programm `speedraw-mcp` ist im Paket enthalten und läuft unsichtbar im Hintergrund. Der Assistent startet es selbst, du musst es nur in seinen Einstellungen eintragen:
 
 ```json
 {
@@ -161,32 +161,32 @@ Ein Assistent, der das Model Context Protocol beherrscht, zum Beispiel Claude, k
 }
 ```
 
-In Claude Code geht dasselbe mit: `claude mcp add speedraw -- /pfad/zu/speedraw-mcp --allow-edit`
+In Claude Code genügt dieser Befehl: `claude mcp add speedraw -- /pfad/zu/speedraw-mcp --allow-edit`
 
 | Option | Wirkung |
 |---|---|
-| keine | Der Assistent kann Fotos des Katalogs nur suchen und ansehen |
-| `--allow-edit` | Bewertungen, Stichwörter, Alben und Bearbeitungen |
-| `--export-folder <Ordner>` | Exportieren, nur in diesen Ordner |
-| `--folder <Ordner>` | Auch diesen Ordner außerhalb des Katalogs nutzen, mit Unterordnern |
-| `--no-catalog` | Den Katalog nicht nutzen |
-| `--share-location` | Auch verraten, wo Fotos entstanden sind |
+| keine | Fotos im Katalog nur suchen und ansehen |
+| `--allow-edit` | Bewertungen, Stichwörter, Alben und Bearbeitungen ändern |
+| `--export-folder <Ordner>` | Fotos in diesen Ordner exportieren, sonst nirgendwohin |
+| `--folder <Ordner>` | Zusätzlich auf diesen Ordner samt Unterordnern zugreifen, auch außerhalb des Katalogs |
+| `--no-catalog` | Kein Zugriff auf den Katalog |
+| `--share-location` | Auch den Aufnahmeort weitergeben |
 
-- **Privatsphäre:** Ein Assistent in der Cloud bekommt die Bilder, die er ansieht, und die Aufnahmedaten. Ohne diese Einrichtung verlassen deine Fotos den Rechner nie.
-- **Sicherheit:** Originale werden nie verändert, und löschen lässt sich nichts. Bevor der Assistent ein Foto zum ersten Mal ändert, wird dein Stand als Version *Vor KI-Bearbeitung* festgehalten.
-- **Offenes Fenster:** F5 zeigt die Änderungen. Bearbeite nicht gleichzeitig dasselbe Foto, wer zuletzt speichert, gewinnt.
+- **Privatsphäre:** Läuft der Assistent in der Cloud, werden die Bilder, die er ansieht, und ihre Aufnahmedaten dorthin übertragen. Solange du keinen Assistenten einrichtest, verlassen deine Fotos den Rechner nicht.
+- **Sicherheit:** Der Assistent kann weder Originale verändern noch Fotos löschen. Bevor er ein Foto zum ersten Mal bearbeitet, wird dein bisheriger Stand als Version *Vor KI-Bearbeitung* gesichert.
+- **Wenn speedRaw geöffnet ist:** Mit F5 siehst du die Änderungen des Assistenten. Bearbeitet nicht beide gleichzeitig dasselbe Foto, denn es bleibt nur die zuletzt gespeicherte Fassung erhalten.
 
 ## Einstellungen
 
-- **Sprache:** voreingestellt ist Englisch.
-- **Farbprofil des Monitors:** Meist passt *Vom System*. Wirken die Farben falsch, wähle das Profil deines Monitors als Datei.
-- **Objektivkorrektur:** korrigiert normalerweise alle RAW-Fotos automatisch. Schaltest du das aus, werden nur Fotos korrigiert, bei denen du die *Objektivkorrektur* unter *Optik* einschaltest. Das gilt auch für schon bearbeitete Fotos und beim Export.
-- **Rechnen auf:** Die Grafikkarte ist deutlich schneller. Wähle den Prozessor, falls die Grafikkarte Probleme macht.
-- **Zweite Seite, *Künstliche Intelligenz*:** Modelle für Stichwörter, Personen und Masken herunterladen und entfernen, Auswertung ein- und ausschalten.
+- **Sprache:** Voreingestellt ist Englisch.
+- **Farbprofil des Monitors:** In der Regel passt *Vom System*. Wirken die Farben falsch, wähle die Profildatei deines Monitors aus.
+- **Objektivkorrektur:** Ist sie eingeschaltet, werden alle RAW-Fotos automatisch korrigiert. Andernfalls werden nur Fotos korrigiert, bei denen du die *Objektivkorrektur* unter *Optik* selbst einschaltest. Das gilt auch für bereits bearbeitete Fotos und für den Export.
+- **Rechnen auf:** Die Grafikkarte ist deutlich schneller. Stelle auf den Prozessor um, falls sie Probleme macht.
+- **Zweite Seite, *Künstliche Intelligenz*:** Hier lädst du die Modelle für die KI-Funktionen herunter, entfernst sie wieder und schaltest die Auswertung im Hintergrund ein oder aus.
 
-Das Programm merkt sich außerdem sein Fenster (Größe, Position, maximiert oder nicht, Monitor) und die Oberfläche: sichtbare Leisten und die Breite der linken, aufgeklappte Bereiche, Größe der Vorschaubilder, Sortierung und Histogramm-Kanal. Ein Ordner, der ohne Katalog geöffnet war, öffnet sich beim nächsten Start wieder, sofern er erreichbar ist, sonst erscheint der Katalog. Ist der Monitor nicht mehr angeschlossen, öffnet sich das Fenster auf einem anderen und wird bei Bedarf kleiner.
+speedRaw merkt sich außerdem, wie du es verlassen hast: Größe, Position und Monitor des Fensters, sichtbare Leisten und aufgeklappte Bereiche, die Größe der Vorschaubilder, die Sortierung und den Kanal im Histogramm. Hattest du zuletzt einen Ordner ohne Katalog geöffnet, erscheint er beim nächsten Start wieder. Ist er nicht erreichbar, wird stattdessen der Katalog angezeigt. Fehlt der letzte Monitor, öffnet sich das Fenster auf einem anderen und wird bei Bedarf verkleinert.
 
-## Wo deine Daten liegen
+## Speicherorte
 
 | Was | Wo |
 |---|---|
@@ -197,11 +197,11 @@ Das Programm merkt sich außerdem sein Fenster (Größe, Position, maximiert ode
 
 Das Flatpak hat eigene Ordner: `~/.var/app/org.speedraw.speedRaw` mit `data`, `config` und `cache`.
 
-Ist ein Ordner schreibgeschützt, bleiben Bearbeitungen im Datenordner des Programms und wandern neben das Foto, sobald das geht. Sichere die `.xmp`-Dateien zusammen mit deinen Fotos.
+Ist ein Ordner schreibgeschützt, speichert speedRaw deine Bearbeitungen vorerst im eigenen Datenordner und legt sie neben den Fotos ab, sobald das möglich ist. Denke daran, die `.xmp`-Dateien zusammen mit deinen Fotos zu sichern.
 
-## Wenn etwas nicht klappt
+## Hilfe bei Problemen
 
-- **Das Programm startet nicht:** noch einmal starten. Nach einem gescheiterten Start läuft es auf der CPU und mit OpenGL, das umgeht die meisten Treiberprobleme.
-- **Es ist abgestürzt:** Die Statuszeile zeigt, wo der Bericht liegt. Berichte bleiben auf deinem Rechner. Prüfe sie vor dem Weitergeben auf Dateinamen.
-- **Ein Foto lässt sich nicht öffnen:** Betroffen ist nur dieses Foto. Ganz neue Kameras fehlen eventuell noch.
-- **Bearbeiten ist gesperrt:** Die `.xmp`-Datei ist beschädigt oder stammt aus einer neueren Version. Sie bleibt absichtlich unverändert.
+- **Das Programm startet nicht:** Starte es einfach noch einmal. Nach einem fehlgeschlagenen Start nutzt es den Prozessor und OpenGL, damit lassen sich die meisten Treiberprobleme umgehen.
+- **Das Programm ist abgestürzt:** Beim nächsten Start zeigt die Statuszeile, wo der Absturzbericht liegt. Er bleibt auf deinem Rechner. Falls du ihn weitergibst, sieh vorher nach, ob Dateinamen darin stehen.
+- **Ein Foto lässt sich nicht öffnen:** Wahrscheinlich ist die Datei beschädigt, oder deine Kamera ist noch zu neu und wird noch nicht unterstützt.
+- **Bearbeiten ist gesperrt:** Die `.xmp`-Datei ist beschädigt oder stammt aus einer neueren Programmversion. speedRaw lässt sie absichtlich unverändert, damit nichts verloren geht.

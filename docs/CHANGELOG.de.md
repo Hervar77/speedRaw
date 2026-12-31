@@ -1,38 +1,38 @@
 # Änderungen
 
-Übersetzung von [CHANGELOG.md](../CHANGELOG.md), die Website zeigt sie auf Deutsch. Beide haben immer gleich viele Einträge in derselben Reihenfolge.
+Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide haben immer gleich viele Einträge in derselben Reihenfolge.
 
-## Noch nicht veröffentlicht
+## In Arbeit
 
 ### Neu
 
-- **KI-Assistenten:** Über einen Server für das Model Context Protocol (MCP) können Assistenten wie Claude Fotos suchen, entwickeln und exportieren, wenn du es erlaubst.
-- **Stichwortvorschläge** von einem Modell, das auf deinem eigenen Rechner läuft.
-- **Suche nach Bildinhalt:** Beschreibe mit eigenen Worten, was auf dem Foto zu sehen ist.
-- **Personen:** erkennt Menschen wieder, die du benannt hast.
-- **Keine Person:** Ein Rechtsklick sortiert Gesichter aus, die zu niemandem gehören.
-- **Automatische Masken** für Motiv, Hintergrund, Himmel und jedes Objekt, das du anklickst.
-- **Freistellen:** Exportiere das Motiv als PNG mit durchsichtigem Hintergrund.
-- **Tonwertumsetzung:** Standard, Linear, ACES Filmic oder AgX.
-- **HDR:** führt RAW-Fotos mit verschiedener Belichtung zusammen.
-- **KI-Entrauschen** für RAW-Fotos, mit zwei Modellen zur Auswahl.
-- **Panorama:** setzt überlappende RAW-Fotos zusammen, auch in mehreren Reihen.
-- **Entfernen (KI):** Male über das, was stört, und ein Modell ergänzt den Hintergrund.
-- **Stärke von Presets** von 0 bis 200 %.
-- **Alben, die sich selbst füllen** mit allen Fotos, die zu einem Filter passen.
-- **Film-Looks:** 18 Looks von Farb-, Dia- und Schwarzweißfilm und von alten Abzügen. Alle Presets sind in Gruppen sortiert.
-- **Zoom** mit dem Mausrad und einem Knopf für 100 %, auch beim Reparieren und Maskieren.
-- **Das Handbuch** ist Teil des Programms, mit Kapiteln und Suche (F1).
-- **Pakete** für Debian und Ubuntu, Fedora und openSUSE sowie Arch, dazu ein Flatpak.
+- **KI-Assistenten:** Assistenten wie Claude können über das Model Context Protocol (MCP) Fotos suchen, entwickeln und exportieren, wenn du es erlaubst.
+- **Stichwortvorschläge:** Ein Modell auf deinem Rechner schlägt passende Stichwörter vor.
+- **Suche nach Bildinhalt:** Beschreibe in eigenen Worten, was auf dem Foto zu sehen ist.
+- **Personen:** speedRaw erkennt Personen wieder, die du benannt hast.
+- **Gesichter aussortieren:** Was keine Person ist, entfernst du mit einem Rechtsklick.
+- **Automatische Masken:** Motiv, Hintergrund, Himmel oder ein beliebiges Objekt mit einem Klick auswählen.
+- **Freistellen:** Das Motiv lässt sich als PNG mit transparentem Hintergrund exportieren.
+- **Tonwertumsetzung:** Zur Wahl stehen Standard, Linear, ACES Filmic und AgX.
+- **HDR:** Belichtungsreihen aus RAW-Fotos zu einem Bild zusammenführen.
+- **KI-Entrauschen:** Zwei Modelle entfernen das Rauschen aus RAW-Fotos.
+- **Panorama:** Überlappende RAW-Fotos zusammensetzen, auch in mehreren Reihen.
+- **Entfernen (KI):** Störendes übermalen, der Hintergrund wird automatisch ergänzt.
+- **Stärke von Presets:** Jedes Preset lässt sich von 0 bis 200 % dosieren.
+- **Selbstfüllende Alben:** Sie enthalten immer alle Fotos, die zu einem Filter passen.
+- **Filmlooks:** 18 neue Looks nach dem Vorbild von Farb-, Dia- und Schwarzweißfilm und alten Abzügen. Alle Presets sind jetzt nach Gruppen sortiert.
+- **Zoom:** Mit dem Mausrad oder dem Knopf *100 %*, auch beim Reparieren und Maskieren.
+- **Handbuch im Programm:** Mit F1 öffnen, nach Kapiteln geordnet und durchsuchbar.
+- **Linux-Pakete:** Für Debian und Ubuntu, Fedora und openSUSE sowie Arch, dazu ein Flatpak.
 
 ### Behoben
 
-- Tiere wurden für Personen gehalten.
-- Das Einstellungsfenster änderte mit jeder Seite seine Höhe.
-- Das Bildraster ruckelte in großen Fenstern.
-- Die Meldung über einen abgebrochenen Import war in jeder Sprache teilweise deutsch.
-- Kataloge der vorherigen Version ließen sich nicht öffnen.
-- Das Foto verdeckte einen Teil der Seitenleiste, während ein Modell heruntergeladen wurde.
-- Ein Wechsel zu *Entfernen (KI)* wandelte vorhandene Reparaturen um.
-- Umschalt und Mausrad änderten direkt nach einer Reparatur die Größe nicht.
-- Auf Deutsch hieß die manuelle Belichtung „Handbuch“ statt „Manuell“.
+- Tiere wurden als Personen erkannt.
+- Das Einstellungsfenster änderte beim Wechseln der Seite seine Höhe.
+- Das Scrollen durch die Bibliothek ruckelte in großen Fenstern.
+- Die Meldung nach einem abgebrochenen Import war in allen Sprachen teilweise deutsch.
+- Der Katalog der Vorversion ließ sich nicht öffnen.
+- Während ein Modell heruntergeladen wurde, verdeckte das Foto einen Teil der Seitenleiste.
+- Beim Wechsel zu *Entfernen (KI)* wurden vorhandene Reparaturen umgewandelt.
+- Direkt nach einer Reparatur ließ sich die Pinselgröße nicht mit Umschalt und Mausrad ändern.
+- Die manuelle Belichtung hieß auf Deutsch „Handbuch“ statt „Manuell“.

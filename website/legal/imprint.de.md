@@ -1,13 +1,13 @@
 # Impressum
 
-## Verantwortlich für diese Seite
+## Betreiber und verantwortlich für den Inhalt
 
 {owner}
 
 E-Mail: {email}
 
-speedRaw ist ein privates Projekt ohne Einnahmen. Es gibt hier keine Werbung und nichts zu kaufen.
+speedRaw ist ein privates Projekt. Auf dieser Website gibt es keine Werbung, und es wird nichts verkauft.
 
-## Verweise
+## Links
 
-Einzelne Verweise führen zu Seiten anderer Anbieter, zum Beispiel GitHub. Für deren Inhalte sind die jeweiligen Betreiber verantwortlich.
+Diese Website enthält Links zu anderen Anbietern, zum Beispiel zu GitHub. Für deren Inhalte sind allein die jeweiligen Betreiber verantwortlich.

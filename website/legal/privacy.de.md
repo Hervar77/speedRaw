@@ -1,37 +1,37 @@
 # Datenschutzerklärung
 
-## Kurz gesagt
+## Das Wichtigste in Kürze
 
-Diese Seite verwendet keine Cookies, keine Statistik, keine Werbung und keine Inhalte von fremden Servern. Schrift, Bilder und Programmcode liegen alle hier.
+Diese Website kommt ohne Cookies, Statistik und Werbung aus. Sie lädt auch nichts von fremden Servern nach: Schrift, Bilder und Programmcode liegen alle hier.
 
-## Verantwortlich
+## Verantwortlicher
 
 {owner}
 
 E-Mail: {email}
 
-## Aufruf der Seite
+## Besuch der Website
 
-Diese Seite liegt bei Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Deutschland. Beim Aufruf überträgt dein Browser technisch notwendige Angaben, die der Server in einem Protokoll festhalten kann: IP-Adresse, Datum und Uhrzeit, aufgerufene Datei, übertragene Datenmenge, Browser und Betriebssystem sowie die zuvor besuchte Seite.
+Die Website liegt bei der Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen. Hetzner verarbeitet die Daten in meinem Auftrag. Bei jedem Aufruf übermittelt dein Browser technisch notwendige Daten, die der Server protokollieren kann: IP-Adresse, Datum und Uhrzeit, aufgerufene Datei, übertragene Datenmenge, Browser und Betriebssystem sowie die zuvor besuchte Seite.
 
-Das ist nötig, um die Seite auszuliefern und um Störungen und Angriffe zu erkennen. Rechtsgrundlage ist das berechtigte Interesse daran (Art. 6 Abs. 1 Buchst. f DSGVO). Hetzner verarbeitet die Daten im Auftrag.
+Diese Daten sind nötig, um die Website auszuliefern und um Störungen und Angriffe zu erkennen. Darin liegt mein berechtigtes Interesse (Art. 6 Abs. 1 Buchst. f DSGVO).
 
-Deine IP-Adresse wird in den Protokollen gekürzt, sodass sie nicht mehr direkt auf dich hinweist. Protokolle mit vollständiger IP-Adresse löscht Hetzner nach sieben Tagen. Die gekürzten Protokolle können länger bestehen bleiben und werden nicht mit anderen Daten zusammengeführt.
+In den Protokollen wird deine IP-Adresse gekürzt, sodass sie nicht mehr direkt auf dich hinweist. Protokolle mit vollständiger IP-Adresse löscht Hetzner nach sieben Tagen. Die gekürzten Protokolle können länger gespeichert bleiben. Sie werden nicht mit anderen Daten zusammengeführt.
 
-## E-Mail
+## Kontakt per E-Mail
 
-Schreibst du eine E-Mail, werden deine Angaben nur verwendet, um dir zu antworten. Danach werden sie gelöscht, sobald sie nicht mehr gebraucht werden. Rechtsgrundlage ist ebenfalls Art. 6 Abs. 1 Buchst. f DSGVO.
+Wenn du mir eine E-Mail schreibst, verwende ich deine Angaben nur, um dir zu antworten. Ich lösche sie, sobald ich sie nicht mehr brauche. Rechtsgrundlage ist auch hier Art. 6 Abs. 1 Buchst. f DSGVO.
 
-## Verweise auf GitHub
+## Links zu GitHub
 
-Quelltext und Downloads liegen bei GitHub. Erst wenn du einen solchen Verweis anklickst, erfährt GitHub von deinem Besuch. Dort gilt die Datenschutzerklärung von GitHub.
+Quelltext und Downloads liegen bei GitHub. Daten werden erst dann dorthin übertragen, wenn du einen solchen Link anklickst. Ab da gilt die Datenschutzerklärung von GitHub.
 
 ## Das Programm speedRaw
 
-speedRaw sendet keine Daten an den Entwickler, weder Fotos noch Nutzungsdaten oder Absturzberichte. Nur wenn du in den Einstellungen ein KI-Modell herunterlädst, stellt das Programm eine Verbindung her, und zwar zu huggingface.co oder github.com. Diese erfahren dabei deine IP-Adresse.
+speedRaw schickt mir keine Daten, weder Fotos noch Nutzungsdaten oder Absturzberichte. Eine Verbindung ins Internet baut das Programm nur auf, wenn du in den Einstellungen ein KI-Modell herunterlädst. Es kommt von huggingface.co oder github.com, dabei wird deine IP-Adresse dorthin übertragen.
 
-Verbindest du selbst einen KI-Assistenten mit speedRaw, bekommt dieser die Fotos und Aufnahmedaten, die er ansieht. Dafür gelten die Bedingungen seines Anbieters.
+Verbindest du selbst einen KI-Assistenten mit speedRaw, erhält er die Fotos, die er sich ansieht, samt Aufnahmedaten. Dafür gelten die Bedingungen des jeweiligen Anbieters.
 
 ## Deine Rechte
 
-Du kannst Auskunft über deine Daten verlangen, sie berichtigen oder löschen lassen, ihre Verarbeitung einschränken lassen und ihr widersprechen. Eine E-Mail genügt. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren.
+Du kannst Auskunft über deine Daten verlangen, sie berichtigen oder löschen lassen, die Verarbeitung einschränken lassen und ihr widersprechen. Eine E-Mail genügt. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren.
