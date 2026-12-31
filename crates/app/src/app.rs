@@ -2106,14 +2106,14 @@ mod tests {
         assert!(SHORTCUTS.iter().any(|(keys, _)| *keys == "E"));
         for (entry, content) in [
             ("Keys", "Back to the library"),
-            ("Manual", "Search the manual"),
+            ("User manual", "Search the manual"),
             ("About the program", rd_core::COPYRIGHT),
         ] {
             harness.get_by_label("Menu").click();
             steps(&mut harness, 5);
             harness.get_by_label_contains(entry).click();
             steps(&mut harness, 5);
-            if entry == "Manual" {
+            if entry == "User manual" {
                 // The chapters lead to their text, and the search to the chapter.
                 harness.get_by_label("Export (Ctrl + E)").click();
                 steps(&mut harness, 3);

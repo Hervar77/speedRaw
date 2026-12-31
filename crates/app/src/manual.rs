@@ -328,7 +328,7 @@ impl App {
         let mut typing = false;
         dialog::show(ctx, tr("Help"), &mut open, WIDTH, |ui| {
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut help.page, Page::Manual, tr("Manual"));
+                ui.selectable_value(&mut help.page, Page::Manual, tr("User manual"));
                 ui.selectable_value(&mut help.page, Page::Keys, tr("Keys"));
             });
             ui.add_space(8.0);

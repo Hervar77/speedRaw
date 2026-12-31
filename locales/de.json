@@ -268,7 +268,7 @@
     "Luminance": "Luminanz",
     "Luminance range": "Helligkeitsbereich",
     "Magenta": "Magenta",
-    "Manual": "Handbuch",
+    "Manual": "Manuell",
     "Manual exposure": "Manuelle Belichtung",
     "Mark areas without detail on/off": "Stellen ohne Zeichnung markieren ein/aus",
     "Mask color": "Farbe der Maske",
@@ -740,6 +740,7 @@
     "Keys": "Tasten",
     "Search the manual": "Handbuch durchsuchen",
     "Manual and all keys": "Handbuch und alle Tasten",
-    "Nothing found": "Nichts gefunden"
+    "Nothing found": "Nichts gefunden",
+    "User manual": "Handbuch"
   }
 }

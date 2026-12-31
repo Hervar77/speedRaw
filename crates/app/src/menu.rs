@@ -54,7 +54,7 @@ impl App {
             if entry(ui, tr("Settings"), tr("Ctrl + ,")) {
                 self.settings_open = true;
             }
-            if entry(ui, tr("Manual"), "F1") {
+            if entry(ui, tr("User manual"), "F1") {
                 (self.help.open, self.help.page) = (true, Page::Manual);
             }
             if entry(ui, tr("Keys"), "") {
