@@ -2,7 +2,7 @@
 """Builds the website speedraw.org in target/website. Needs nothing but Python. The web server needs PHP.
 
 website/build.py             draft for looking at it, missing details are marked
-website/build.py --publish   for uploading, stops if anything is missing
+website/build.py --publish   for uploading, also as target/speedraw-website.zip, stops if anything is missing
 website/build.py --serve     builds the draft and shows it on http://localhost:8421
 
 Name and address are in website/owner.json, which stays on your computer (see owner.example.json)."""
@@ -269,6 +269,9 @@ def build(publish):
     write("robots.txt", robots)
     size = sum(f.stat().st_size for f in TARGET.rglob("*") if f.is_file())
     print(f"{TARGET.relative_to(ROOT)}: {size / 1e6:.1f} MB" + (f", still missing: {', '.join(missing)}" if missing else ""))
+    if publish:
+        archive = shutil.make_archive(str(TARGET.with_name("speedraw-website")), "zip", TARGET)
+        print(Path(archive).relative_to(ROOT))
     if publish and not PUBLIC:
         print("without links to GitHub, because PUBLIC is still False")
 

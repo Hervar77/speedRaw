@@ -44,7 +44,7 @@ The scripts for macOS and Windows have been written but not run yet.
 1. Fill in `website/owner.json` with name, address and email (see `owner.example.json`). The file stays on your computer and is not part of the repository.
 2. For the first release, set `RELEASED` and `PUBLIC` to `True` at the top of `website/build.py`.
 3. Run `website/build.py --publish`. It stops if anything is missing.
-4. Upload everything in `target/website`, including the hidden files `.htaccess`. The web server needs PHP 8.
+4. Empty the folder of the web server, then upload everything in `target/website` (or the contents of `target/speedraw-website.zip`), including the hidden files `.htaccess`. The web server needs PHP 8.
 
 The download always leads to the latest version, and the web server fetches the changelog from GitHub once an hour (`website/lib/changelog.php`), so nothing has to be uploaded for a new release. Only upload again if the texts or the manual have changed.
 

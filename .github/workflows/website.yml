@@ -45,9 +45,9 @@ jobs:
           expect /lib/changelog.php "$browser" 403
           expect /lib/changelog.en.md "$browser" 403
           leads() { got=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Host: $1" -H "Accept-Language: $2" "http://127.0.0.1:8421$3"); echo "$got ($1 $2 $3)"; [ "$got" = "$4" ]; }
-          leads 127.0.0.1 "de-DE,de;q=0.9,en;q=0.8" / "302 http://127.0.0.1/de/"
-          leads 127.0.0.1 "en-US,en;q=0.9,de;q=0.8" / "302 http://127.0.0.1/en/"
-          leads 127.0.0.1 "fr" / "302 http://127.0.0.1/en/"
+          leads 127.0.0.1 "de-DE,de;q=0.9,en;q=0.8" / "302 http://127.0.0.1:8421/de/"
+          leads 127.0.0.1 "en-US,en;q=0.9,de;q=0.8" / "302 http://127.0.0.1:8421/en/"
+          leads 127.0.0.1 "fr" / "302 http://127.0.0.1:8421/en/"
           # Whoever has chosen a language keeps it.
           leads 127.0.0.1 "de" /en/ "200 "
           leads www.speedraw.org "de" /de/handbuch/ "301 https://speedraw.org/de/handbuch/"
