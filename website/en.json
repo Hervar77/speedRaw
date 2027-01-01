@@ -38,6 +38,7 @@
   "switch_head": ["Program", "Organizing", "Developing"],
   "switch_rows": [["Lightroom Classic", "The whole catalog: stars, flags, colors, keywords and collections", "Light, colors, curves, details, crop"], ["Camera Raw, Bridge", "Stars, colors, keywords", "Light, colors, curves, details, crop"], ["Capture One", "Stars and keywords of sessions", "Light, colors, curves, rotation, crop"], ["DxO PhotoLab", "Stars, keywords", "Light, colors, curves, horizon, crop"], ["RawTherapee, ART", "Stars", "Light, colors, rotation, crop"], ["darktable, Ansel", "Stars, keywords", "Exposure, rotation, crop"], ["digiKam, Photo Mechanic", "Stars, keywords", "–"]],
   "switch_note": "Every program computes differently, so the result looks similar, but not the same. Masks and retouching are left out.",
+  "switch_marks": "All product names and trademarks belong to their respective owners. speedRaw is not affiliated with them, and they neither support nor endorse it.",
   "more_title": "And everything else you need",
   "more": [["Light and color", "Tone curves, color mixer, color grading, four ways of tone mapping"], ["Noise", "Two optional models clean up photos taken in little light"], ["Lenses", "Corrects distortion and color fringes automatically"], ["Crop", "Straightens horizons and converging lines by itself"], ["Undo everything", "A history of all steps, and versions of each photo"], ["AI assistants", "Claude and others can develop photos through MCP, if you allow it"]],
   "promise_title": "Your photos stay with you.",

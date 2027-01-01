@@ -128,6 +128,8 @@ speedRaw reads what other programs have stored with your photos and leaves their
 
 Every program computes differently, so the result looks similar, but not the same. Masks and retouching are left out. More in the [manual](docs/MANUAL.md#coming-from-another-program).
 
+<sub>All product names and trademarks belong to their respective owners. speedRaw is not affiliated with them, and they neither support nor endorse it.</sub>
+
 ## AI assistants (MCP)
 
 `speedraw-mcp` is a server for the [Model Context Protocol](https://modelcontextprotocol.io). It lets assistants such as Claude work with your photos: search, look at them, develop them, organize and export. It runs locally and without a window, and the assistant starts it itself.
