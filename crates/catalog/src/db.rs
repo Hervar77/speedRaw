@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rd_core::{EditState, PhotoInfo};
 use rd_library::PhotoEntry;
-use rd_sidecar::{Flag, Record, Snapshot};
+use rd_sidecar::{Flag, Label, Record, Snapshot};
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -80,6 +80,11 @@ ALTER TABLE photos DROP COLUMN recognized;
     "
 -- Conditions as JSON of albums that fill themselves, NULL for the others
 ALTER TABLE albums ADD COLUMN rule TEXT;
+",
+    "
+-- Color label, 0 for none
+ALTER TABLE photos ADD COLUMN label INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE versions ADD COLUMN label INTEGER NOT NULL DEFAULT 0;
 ",
 ];
 
@@ -277,8 +282,9 @@ impl Catalog {
         let conditions = "p.rating >= ?1 AND (?2 IS NULL OR p.flag = ?2) AND (?3 = 0 OR p.edit IS NOT NULL)
              AND (?4 IS NULL OR p.id IN (SELECT k.photo_id FROM photo_keywords k
                   JOIN keywords w ON w.id = k.keyword_id WHERE w.name = ?4))
-             AND (?5 IS NULL OR p.folder_id = ?5)";
-        let values = params![rule.stars, rule.flag.map(flag_number), rule.edited, rule.keyword, rule.folder];
+             AND (?5 IS NULL OR p.folder_id = ?5) AND (?6 IS NULL OR p.label = ?6)";
+        let (flag, label) = (rule.flag.map(flag_number), rule.label.map(Label::number));
+        let values = params![rule.stars, flag, rule.edited, rule.keyword, rule.folder, label];
         let words = rule.words();
         if words.is_empty() {
             let mut statement = self.db.prepare(&format!("SELECT p.id FROM photos p WHERE {conditions}"))?;
@@ -350,7 +356,8 @@ impl Catalog {
         let folders: HashMap<i64, PathBuf> = self.folders()?.into_iter().map(|f| (f.id, f.path)).collect();
         let mut statement = self.db.prepare(&format!(
             "SELECT p.id, p.folder_id, p.name, p.size, p.modified, p.taken, p.make, p.model, p.lens, p.iso,
-                    p.shutter, p.aperture, p.focal, p.rating, p.flag, p.edit, p.sidecar_stamp, p.missing, p.snapshots
+                    p.shutter, p.aperture, p.focal, p.rating, p.flag, p.edit, p.sidecar_stamp, p.missing, p.snapshots,
+                    p.label
              FROM photos p WHERE {condition}
              ORDER BY p.taken IS NULL, p.taken, p.folder_id, p.name"
         ))?;
@@ -363,6 +370,7 @@ impl Catalog {
                 edit: edit_from(r.get(15)?),
                 rating: r.get::<_, i64>(13)?.clamp(0, 5) as u8,
                 flag: flag_from(r.get(14)?),
+                label: Label::from_number(r.get(19)?),
                 keywords: Vec::new(),
                 snapshots: snapshots_from(r.get(18)?),
             };
@@ -447,8 +455,8 @@ impl Catalog {
             let changed = transaction
                 .prepare_cached(
                     "INSERT OR IGNORE INTO photos (folder_id, name, size, modified, hash, taken, make, model,
-                         lens, iso, shutter, aperture, focal, rating, flag, edit, sidecar_stamp, snapshots)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
+                         lens, iso, shutter, aperture, focal, rating, flag, edit, sidecar_stamp, snapshots, label)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
                 )?
                 .execute(params![
                     folder,
@@ -469,6 +477,7 @@ impl Catalog {
                     edit_text(&new.record.edit),
                     new.stamp,
                     snapshots_text(&new.record.snapshots),
+                    new.record.label.number(),
                 ])?;
             if changed == 1 {
                 added += 1;
@@ -530,12 +539,13 @@ impl Catalog {
     }
 
     pub fn record(&self, id: i64) -> Result<Option<Record>> {
-        let sql = "SELECT edit, rating, flag, snapshots FROM photos WHERE id = ?1";
+        let sql = "SELECT edit, rating, flag, snapshots, label FROM photos WHERE id = ?1";
         let found = self.db.query_row(sql, [id], |r| {
             Ok(Record {
                 edit: edit_from(r.get(0)?),
                 rating: r.get::<_, i64>(1)? as u8,
                 flag: flag_from(r.get(2)?),
+                label: Label::from_number(r.get(4)?),
                 keywords: Vec::new(),
                 snapshots: snapshots_from(r.get(3)?),
             })
@@ -565,14 +575,15 @@ impl Catalog {
                     if let Some(old) = replaced {
                         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
                         transaction.execute(
-                            "INSERT INTO versions (photo_id, created, edit, rating, flag)
-                             VALUES (?1, ?2, ?3, ?4, ?5)",
+                            "INSERT INTO versions (photo_id, created, edit, rating, flag, label)
+                             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                             params![
                                 id,
                                 now.as_secs() as i64,
                                 edit_text(&old.edit),
                                 old.rating,
-                                flag_number(old.flag)
+                                flag_number(old.flag),
+                                old.label.number()
                             ],
                         )?;
                     }
@@ -588,7 +599,7 @@ impl Catalog {
 
     pub fn versions(&self, photo: i64) -> Result<Vec<Version>> {
         let mut statement = self.db.prepare(
-            "SELECT id, created, edit, rating, flag FROM versions WHERE photo_id = ?1 ORDER BY id DESC",
+            "SELECT id, created, edit, rating, flag, label FROM versions WHERE photo_id = ?1 ORDER BY id DESC",
         )?;
         let rows = statement.query_map([photo], |r| {
             Ok(Version {
@@ -598,6 +609,7 @@ impl Catalog {
                     edit: edit_from(r.get(2)?),
                     rating: r.get::<_, i64>(3)? as u8,
                     flag: flag_from(r.get(4)?),
+                    label: Label::from_number(r.get(5)?),
                     ..Record::default()
                 },
             })
@@ -696,13 +708,14 @@ impl Catalog {
 }
 
 fn set_record(db: &Transaction, id: i64, record: &Record) -> rusqlite::Result<()> {
-    let sql = "UPDATE photos SET rating = ?2, flag = ?3, edit = ?4, snapshots = ?5 WHERE id = ?1";
+    let sql = "UPDATE photos SET rating = ?2, flag = ?3, edit = ?4, snapshots = ?5, label = ?6 WHERE id = ?1";
     db.prepare_cached(sql)?.execute(params![
         id,
         record.rating,
         flag_number(record.flag),
         edit_text(&record.edit),
-        snapshots_text(&record.snapshots)
+        snapshots_text(&record.snapshots),
+        record.label.number()
     ])?;
     set_keywords(db, id, &record.keywords)
 }
@@ -728,7 +741,13 @@ mod tests {
     /// fingerprint here. The others never change.
     #[test]
     fn migrations_are_only_appended() {
-        let known = ["f443d66581f05745", "68e5b1d9e2a4699f", "3f7ad408277fdf61", "8f414236511943c2"];
+        let known = [
+            "f443d66581f05745",
+            "68e5b1d9e2a4699f",
+            "3f7ad408277fdf61",
+            "8f414236511943c2",
+            "2c630c37d3ea871f",
+        ];
         let found: Vec<String> =
             MIGRATIONS.iter().map(|m| blake3::hash(m.as_bytes()).to_hex()[..16].to_owned()).collect();
         assert_eq!(found, known);

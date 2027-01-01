@@ -4,7 +4,7 @@ What is new for the people who use speedRaw. Every entry counts one for the last
 
 ## Not released yet
 
-Since 0.3.36: 4 new features and 4 fixes, which makes 0.4.44 so far.
+Since 0.3.36: 6 new features and 5 fixes, which makes 0.4.47 so far.
 
 ### New
 
@@ -12,12 +12,15 @@ Since 0.3.36: 4 new features and 4 fixes, which makes 0.4.44 so far.
 - **Adobe settings:** takes over exposure, colors, curves, details and crop from Lightroom Classic and Camera Raw, for as many photos as you like. A mark shows which photos have some. The result is similar, not the same.
 - **DxO PhotoLab:** reads stars and keywords from `.dop` files and takes over crop, horizon, light, colors and curves.
 - **RawTherapee, ART, darktable and Ansel:** takes over exposure, rotation and crop, from RawTherapee and ART also light and colors.
+- **Capture One:** reads stars and keywords of sessions and takes over light, colors, curves, rotation and crop.
+- **Color labels:** mark photos in five colors, filter by them and use them for albums. They are also read from other programs.
 
 ### Fixed
 
 - Finished pictures that Adobe programs had converted to DNG could not be opened.
 - DNG files that Adobe programs had saved smaller were much too bright.
 - Importing with copying left files of other programs behind, and their stars and keywords with them.
+- Raw photos of many cameras were a little darker than in the camera.
 - Edits made outside the program were sometimes only shown after opening the catalog again.
 
 ## 0.3.36 (2027-01-01)

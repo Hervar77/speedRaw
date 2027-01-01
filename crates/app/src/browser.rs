@@ -12,14 +12,14 @@ use rd_catalog::Album;
 use rd_export::panorama::Projection;
 use rd_export::{hdr, panorama};
 use rd_library::PhotoEntry;
-use rd_sidecar::Flag;
+use rd_sidecar::{Flag, Label};
 
 use crate::looks::preset_menu;
 use crate::offer::paint_mark;
 use crate::saver::Merge;
 use crate::theme;
 use crate::thumbs::{Thumb, Thumbs};
-use crate::widgets::{paint_flag, paint_sliders, paint_star};
+use crate::widgets::{label_color, paint_flag, paint_sliders, paint_star};
 use crate::zoom::unit_uv;
 
 const GAP: f32 = 8.0;
@@ -32,6 +32,7 @@ pub const FILMSTRIP_HEIGHT: f32 = 92.0;
 pub struct Badge {
     pub rating: u8,
     pub flag: Flag,
+    pub label: Label,
     pub edited: bool,
     /// Settings of another program could be taken over.
     pub waiting: bool,
@@ -434,6 +435,11 @@ fn paint_badge(ui: &Ui, space: Rect, badge: Badge) {
         painter.rect_filled(back, 4, shade);
         let color = if badge.flag == Flag::Reject { theme::ERROR } else { theme::TEXT };
         paint_flag(painter, back.center(), badge.flag, color);
+    }
+    if let Some(color) = label_color(badge.label).filter(|_| !badge.missing) {
+        let center = space.right_top() + vec2(-11.0, 11.0);
+        painter.circle_filled(center, 8.0, shade);
+        painter.circle_filled(center, 5.5, color);
     }
     if badge.missing {
         let font = FontId::proportional(11.0);

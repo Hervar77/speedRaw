@@ -18,7 +18,7 @@ use rd_core::{EditState, Geometry, PhotoInfo};
 use rd_library::{PhotoEntry, folder_name};
 use rd_pipeline::{Clipping, Engine, GpuContext, Histogram, Overlay, Picture, wgpu};
 use rd_presets::Collection;
-use rd_sidecar::{Flag, Place, Record, Store};
+use rd_sidecar::{Flag, Label, Place, Record, Store};
 use serde::{Deserialize, Serialize};
 
 use crate::ai::Ai;
@@ -50,7 +50,7 @@ use crate::smart::Smart;
 use crate::theme;
 use crate::thumbs::Thumbs;
 use crate::tools::{Kind, Placing, Tools};
-use crate::widgets::{Slider, decimal, flag_button, rating};
+use crate::widgets::{Slider, decimal, flag_button, label_name, labels, rating};
 use crate::worker::{Automatic, Command, Event, Opened, RenderRequest, Worker};
 use crate::zoom::Zoom;
 use crate::{Args, Backend, StartView};
@@ -87,6 +87,7 @@ pub const SHORTCUTS: &[(&str, &str)] = &[
     (mark("R, Shift + R"), mark("Rotate selected photos right, left")),
     (mark("Right click on a photo"), mark("Albums, export, presets, transfer settings")),
     ("P, X, U", mark("Pick, reject, remove flag")),
+    (mark("6 to 9"), mark("Red, yellow, green or blue label, once more removes it")),
     (mark("Ctrl + Z, Ctrl + Shift + Z"), mark("Undo, redo")),
     (mark("Ctrl + E"), mark("Export photo")),
     (mark("Space or Z"), mark("Switch between fit and 100 %")),
@@ -1135,6 +1136,11 @@ impl App {
                 self.change_targets(|r| r.flag = flag);
             }
         }
+        for (key, label) in [Key::Num6, Key::Num7, Key::Num8, Key::Num9].into_iter().zip(Label::COLORS) {
+            if pressed(Modifiers::NONE, key) {
+                self.change_label(label);
+            }
+        }
         if self.crop.is_some() {
             // Arrows and letters would otherwise end cropping by accident.
             if pressed(Modifiers::NONE, Key::Enter) || pressed(Modifiers::NONE, Key::C) {
@@ -1476,6 +1482,16 @@ impl App {
         section(ui, tr("Rating"), |ui| self.rating_bar(ui));
     }
 
+    /// A label that all selected photos have already is removed.
+    fn change_label(&mut self, label: Label) {
+        let all = self
+            .targets()
+            .iter()
+            .all(|i| matches!(self.records.get(*i), Some(Saved::Known(r)) if r.label == label));
+        let label = if all { Label::None } else { label };
+        self.change_targets(|r| r.label = label);
+    }
+
     fn rating_bar(&mut self, ui: &mut Ui) {
         let record = self.record();
         ui.horizontal(|ui| {
@@ -1490,6 +1506,12 @@ impl App {
                     }
                 }
             });
+        });
+        ui.horizontal(|ui| {
+            let hint = |label: Label| label_name(label).to_owned();
+            if let Some(label) = labels(ui, record.label, &hint) {
+                self.change_label(label);
+            }
         });
     }
 
@@ -1772,6 +1794,7 @@ fn badge(folder: &Folder, records: &[Saved], index: usize) -> Badge {
         Saved::Known(r) => Badge {
             rating: r.rating,
             flag: r.flag,
+            label: r.label,
             edited: r.edit != EditState::default(),
             missing,
             waiting: false,
@@ -2281,6 +2304,19 @@ mod tests {
         click(&mut harness, place);
         harness.step();
         assert_eq!(known(harness.state()), [(4, Flag::Pick), (0, Flag::Pick)]);
+
+        // Labels work the same way. Once more removes them, but only if all photos have it.
+        let colors = |a: &App| -> Vec<Label> {
+            let label = |r: &Saved| if let Saved::Known(r) = r { r.label } else { Label::None };
+            a.records.iter().take(2).map(label).collect()
+        };
+        press(&mut harness, Key::Num7);
+        assert_eq!(colors(harness.state()), [Label::Yellow; 2]);
+        harness.state_mut().change_and_save(0, &|r| r.label = Label::Red);
+        press(&mut harness, Key::Num7);
+        assert_eq!(colors(harness.state()), [Label::Yellow; 2]);
+        press(&mut harness, Key::Num7);
+        assert_eq!(colors(harness.state()), [Label::None; 2]);
     }
 
     /// Without the model there is no trace of it. With it, keywords are suggested for each photo and

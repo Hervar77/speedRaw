@@ -2,7 +2,7 @@
 
 use rd_core::{EditState, PhotoInfo};
 use rd_library::folder_name;
-use rd_sidecar::{Flag, Record};
+use rd_sidecar::{Flag, Label, Record};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -16,6 +16,8 @@ pub struct Rule {
     pub stars: u8,
     /// `None`: any.
     pub flag: Option<Flag>,
+    /// `None`: any.
+    pub label: Option<Label>,
     pub edited: bool,
     pub keyword: Option<String>,
     /// Folder of the catalog, `None`: all.
@@ -31,6 +33,7 @@ impl Rule {
     pub fn marks(&self, record: Option<&Record>) -> bool {
         record.map_or(0, |r| r.rating) >= self.stars
             && self.flag.is_none_or(|f| f == record.map_or(Flag::None, |r| r.flag))
+            && self.label.is_none_or(|l| l == record.map_or(Label::None, |r| r.label))
             && self.keyword.as_ref().is_none_or(|k| record.is_some_and(|r| r.keywords.contains(k)))
             && (!self.edited || record.is_some_and(|r| r.edit != EditState::default()))
     }

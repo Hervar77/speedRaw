@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashSet};
 
 use rd_catalog::Rule;
 use rd_core::EditState;
-use rd_sidecar::{Flag, Record};
+use rd_sidecar::{Flag, Label, Record};
 
 use crate::folder::Folder;
 
@@ -30,6 +30,8 @@ pub struct Filter {
     pub stars: u8,
     /// `None`: any.
     pub flag: Option<Flag>,
+    /// `None`: any.
+    pub label: Option<Label>,
     pub edited: bool,
     pub keyword: Option<String>,
     /// Photos of a person. It also decides the order.
@@ -47,6 +49,8 @@ pub struct Counts {
     pub rejected: usize,
     pub rated: usize,
     pub edited: usize,
+    /// In the order of [`Label::COLORS`].
+    pub labels: [usize; 5],
     pub keywords: BTreeMap<String, usize>,
 }
 
@@ -58,6 +62,9 @@ impl Counts {
                 Flag::Pick => counts.picked += 1,
                 Flag::Reject => counts.rejected += 1,
                 Flag::None => {}
+            }
+            if let Some(count) = counts.labels.get_mut(usize::from(record.label.number()).wrapping_sub(1)) {
+                *count += 1;
             }
             counts.rated += usize::from(record.rating > 0);
             counts.edited += usize::from(record.edit != EditState::default());
@@ -78,6 +85,7 @@ impl Filter {
         !self.text.trim().is_empty()
             || self.stars > 0
             || self.flag.is_some()
+            || self.label.is_some()
             || self.edited
             || self.keyword.is_some()
             || self.found.is_some()
@@ -89,6 +97,7 @@ impl Filter {
             text: self.text.trim().to_owned(),
             stars: self.stars,
             flag: self.flag,
+            label: self.label,
             edited: self.edited,
             keyword: self.keyword.clone(),
             folder,
@@ -99,7 +108,7 @@ impl Filter {
     pub fn use_rule(&mut self, rule: &Rule) {
         self.clear();
         (self.text, self.stars, self.flag) = (rule.text.clone(), rule.stars, rule.flag);
-        (self.edited, self.keyword) = (rule.edited, rule.keyword.clone());
+        (self.edited, self.keyword, self.label) = (rule.edited, rule.keyword.clone(), rule.label);
     }
 
     /// Removes all conditions, the order stays.

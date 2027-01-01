@@ -5,7 +5,7 @@ use std::sync::atomic::AtomicBool;
 use rd_catalog::import::{self, CopyTo, Job, NewPhoto, Progress};
 use rd_catalog::{Catalog, Rule, Scope, sync};
 use rd_core::EditState;
-use rd_sidecar::{Flag, Place, Record, Snapshot, Store, beside, stamp};
+use rd_sidecar::{Flag, Label, Place, Record, Snapshot, Store, beside, stamp};
 
 #[path = "../../raw/tests/support/mod.rs"]
 mod support;
@@ -67,6 +67,7 @@ impl Setup {
 fn record(exposure: f32, rating: u8, keywords: &[&str]) -> Record {
     let mut record =
         Record { edit: EditState { exposure, ..Default::default() }, rating, ..Default::default() };
+    record.label = Label::Purple;
     record.set_keywords(keywords.iter().map(|k| k.to_string()));
     record
 }
@@ -300,6 +301,8 @@ fn albums_fill_themselves() {
     assert_eq!(fits(Rule { stars: 4, ..all() }), ["a.dng", "c.dng"]);
     assert!(fits(Rule { stars: 5, ..all() }).is_empty());
     assert_eq!(fits(Rule { flag: Some(Flag::None), ..all() }), ["b.dng"]);
+    assert!(fits(Rule { label: Some(Label::Green), ..all() }).is_empty());
+    assert!(fits(Rule { label: Some(Label::Purple), ..all() }).contains(&"a.dng".to_owned()));
     assert_eq!(fits(Rule { edited: true, flag: Some(Flag::Pick), ..all() }).len(), 2);
     assert_eq!(fits(Rule { keyword: Some("Island Ponies".into()), ..all() }).len(), 2);
     assert!(fits(Rule { keyword: Some("Island".into()), ..all() }).is_empty());

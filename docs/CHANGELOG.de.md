@@ -4,7 +4,7 @@ Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide hab
 
 ## In Arbeit
 
-Seit 0.3.36: 4 neue Funktionen und 4 Korrekturen, das ergibt bisher 0.4.44.
+Seit 0.3.36: 6 neue Funktionen und 5 Korrekturen, das ergibt bisher 0.4.47.
 
 ### Neu
 
@@ -12,12 +12,15 @@ Seit 0.3.36: 4 neue Funktionen und 4 Korrekturen, das ergibt bisher 0.4.44.
 - **Adobe-Einstellungen:** Belichtung, Farben, Kurven, Details und Zuschnitt aus Lightroom Classic und Camera Raw übernehmen, für beliebig viele Fotos. Ein Zeichen am Foto zeigt, wo es welche gibt. Das Ergebnis ist ähnlich, aber nicht gleich.
 - **DxO PhotoLab:** Sterne und Stichwörter aus `.dop`-Dateien lesen und Zuschnitt, Horizont, Licht, Farben und Kurven übernehmen.
 - **RawTherapee, ART, darktable und Ansel:** Belichtung, Drehung und Zuschnitt übernehmen, aus RawTherapee und ART auch Licht und Farben.
+- **Capture One:** Sterne und Stichwörter aus Sessions lesen und Licht, Farben, Kurven, Drehung und Zuschnitt übernehmen.
+- **Farbmarkierungen:** Fotos mit fünf Farben markieren, danach filtern und für Alben nutzen. Auch Farben aus anderen Programmen werden gelesen.
 
 ### Behoben
 
 - Fertige Bilder, die Adobe-Programme in DNG umgewandelt hatten, ließen sich nicht öffnen.
 - DNG-Dateien, die Adobe-Programme verkleinert gespeichert hatten, waren viel zu hell.
 - Beim Importieren mit Kopieren blieben Dateien anderer Programme zurück und damit auch deren Sterne und Stichwörter.
+- RAW-Fotos vieler Kameras waren etwas dunkler als in der Kamera.
 - Außerhalb des Programms geänderte Bearbeitungen erschienen manchmal erst, wenn man den Katalog neu öffnete.
 
 ## 0.3.36 (01.01.2027)

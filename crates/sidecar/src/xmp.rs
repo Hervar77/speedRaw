@@ -5,6 +5,8 @@ use std::ops::Range;
 
 use roxmltree::{Document, Node};
 
+use crate::Label;
+
 const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 const DC: &str = "http://purl.org/dc/elements/1.1/";
 const XMP: &str = "http://ns.adobe.com/xap/1.0/";
@@ -16,6 +18,7 @@ const PHOTO_MECHANIC: &str = "http://ns.camerabits.com/photomechanic/1.0/";
 const PHOTOSHOP: &str = "http://ns.adobe.com/photoshop/1.0/";
 /// Flag that says "none" although another program has set one.
 const NO_FLAG: &str = "none";
+const DARKTABLE: &str = "http://darktable.sf.net/";
 /// Stays the same even after the program is renamed.
 const OWN: &str = "urn:x-lrc:edit:1";
 
@@ -33,6 +36,7 @@ pub struct Content {
     pub flag: Option<String>,
     pub edit: Option<String>,
     pub snapshots: Option<String>,
+    pub label: Label,
     /// `dc:subject`, which other programs read as well.
     pub keywords: Vec<String>,
 }
@@ -80,6 +84,23 @@ fn foreign_flag(document: &Document) -> Option<&'static str> {
     }
 }
 
+/// Color label in the way darktable and digiKam store it.
+fn foreign_label(document: &Document) -> Label {
+    let number = |text: &str| text.trim().parse::<i64>().ok();
+    // The first color of darktable is 0, and there may be several.
+    if let Some(color) = items(document, DARKTABLE, "colorlabels").find_map(number) {
+        return Label::from_number(color + 1);
+    }
+    match value(document, DIGIKAM, "ColorLabel").and_then(number) {
+        Some(1) => Label::Red,
+        Some(3) => Label::Yellow,
+        Some(4) => Label::Green,
+        Some(5) => Label::Blue,
+        Some(6) => Label::Purple,
+        _ => Label::None,
+    }
+}
+
 /// Keywords as paths such as `Animals|Horse`, the last part counts.
 fn nested(document: &Document) -> Vec<String> {
     let paths = items(document, LIGHTROOM, "hierarchicalSubject").map(|t| (t, '|'));
@@ -107,6 +128,12 @@ pub fn read(text: &str) -> Option<Content> {
         // Some programs write "3.0".
         rating: value(&document, XMP, "Rating").and_then(|v| v.trim().parse::<f32>().ok()).map(|v| v as i32),
         flag: owned("Flag").or_else(|| foreign_flag(&document).map(str::to_owned)),
+        label: match value(&document, XMP, "Label").map(Label::from_name) {
+            Some(label) if label != Label::None => label,
+            // Ours are in the entry above, so nothing else counts after saving once.
+            _ if value(&document, OWN, "Flag").is_some() => Label::None,
+            _ => foreign_label(&document),
+        },
         edit: owned("Edit"),
         snapshots: owned("Snapshots"),
         keywords: {
@@ -123,10 +150,18 @@ pub fn update(text: &str, content: &Content) -> Option<String> {
     let document = Document::parse(text).ok()?;
     let target = descriptions(&document).next()?;
 
+    // Names the user has made up, or the name of the same color in another language, stay.
+    let label = value(&document, XMP, "Label");
+    let same_label = label.is_none_or(|l| Label::from_name(l) == content.label);
+    let new_label = if label.is_some() && same_label { None } else { content.label.name() };
+
     let mut removed: Vec<Range<usize>> = Vec::new();
-    let known = [(XMP, "Rating"), (OWN, "Flag"), (OWN, "Edit"), (OWN, "Snapshots"), (DC, "subject")];
+    let mut known = vec![(XMP, "Rating"), (OWN, "Flag"), (OWN, "Edit"), (OWN, "Snapshots"), (DC, "subject")];
+    if !same_label {
+        known.push((XMP, "Label"));
+    }
     for description in descriptions(&document) {
-        for (namespace, name) in known {
+        for &(namespace, name) in &known {
             if let Some(a) = description.attribute_node((namespace, name)) {
                 // Including the whitespace before it, otherwise the file would grow with every
                 // save.
@@ -152,8 +187,11 @@ pub fn update(text: &str, content: &Content) -> Option<String> {
     };
     attribute(&xmp, "Rating", content.rating.map(|r| r.to_string()));
     // Otherwise what another program has written would count again.
-    let foreign = foreign_flag(&document).is_some() || !nested(&document).is_empty();
+    let foreign = foreign_flag(&document).is_some()
+        || !nested(&document).is_empty()
+        || foreign_label(&document) != Label::None;
     attribute(&own, "Flag", content.flag.clone().or_else(|| foreign.then(|| NO_FLAG.to_owned())));
+    attribute(&xmp, "Label", new_label.map(str::to_owned));
     attribute(&own, "Edit", content.edit.clone());
     attribute(&own, "Snapshots", content.snapshots.clone());
 

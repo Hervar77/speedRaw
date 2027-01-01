@@ -13,8 +13,8 @@ Both ways can be mixed. If you edit a photo directly in its folder, the catalog 
 
 speedRaw reads what other programs have stored with your photos, without changing their files:
 
-- **Stars, flags and keywords** appear by themselves when you open or import a folder. This works with Lightroom Classic, Bridge, Camera Raw, darktable, digiKam and Photo Mechanic, as long as they write XMP, and with the files of DxO PhotoLab (`.dop`), RawTherapee (`.pp3`) and ART (`.arp`). In JPEG, TIFF and DNG photos the information may also be inside the photo.
-- **Develop settings** of Lightroom Classic, Camera Raw, DxO PhotoLab, RawTherapee, ART, darktable and Ansel: photos that have some carry an orange mark at the bottom right, and a bar above the photos offers to take them over. For single photos, select them and right click, *Take over settings of other programs*. *Later* hides the bar until the next start, and you can turn it off in the settings. Exposure, colors, curves, details and crop are taken over. The result is only similar, because each program computes differently. Masks, retouching, camera profiles and film looks are left out, and with PhotoLab also white balance, noise reduction and Smart Lighting, with RawTherapee white balance and curves. From darktable only exposure, rotation and crop can be used, because its other modules work in a different way. Ctrl + Z undoes it.
+- **Stars, flags, color labels and keywords** appear by themselves when you open or import a folder. This works with Lightroom Classic, Bridge, Camera Raw, darktable, digiKam and Photo Mechanic, as long as they write XMP, and with the files of DxO PhotoLab (`.dop`), RawTherapee (`.pp3`), ART (`.arp`) and sessions of Capture One. In JPEG, TIFF and DNG photos the information may also be inside the photo.
+- **Develop settings** of Lightroom Classic, Camera Raw, DxO PhotoLab, Capture One, RawTherapee, ART, darktable and Ansel: photos that have some carry an orange mark at the bottom right, and a bar above the photos offers to take them over. For single photos, select them and right click, *Take over settings of other programs*. *Later* hides the bar until the next start, and you can turn it off in the settings. Exposure, colors, curves, details and crop are taken over. The result is only similar, because each program computes differently. Masks, retouching, camera profiles and film looks are left out, and with PhotoLab also white balance, noise reduction and Smart Lighting, with Capture One layers and white balance, with RawTherapee white balance and curves. From darktable only exposure, rotation and crop can be used, because its other modules work in a different way. Ctrl + Z undoes it.
 
 In Lightroom Classic, first select all photos there and choose *Metadata > Save Metadata to File*. Otherwise everything is only in its catalog, which speedRaw cannot read. This also goes for albums (collections). As soon as you change something in speedRaw, its own file counts. Photos that are already in the catalog keep their stars and keywords.
 
@@ -42,6 +42,7 @@ A folder disappears by itself as soon as it has no photos left in the catalog.
 | R, Shift + R | Rotate right, left |
 | 0 to 5 | Stars |
 | P, X, U | Pick, reject, remove flag |
+| 6 to 9 | Red, yellow, green or blue label, once more removes it |
 | Ctrl + F | Search in name, folder, camera, lens, date and keywords |
 
 Select several photos with Ctrl or Shift and a click. Ratings, keywords, presets and copied settings then apply to all of them. A right click opens more commands.
@@ -59,7 +60,7 @@ It is always visible. While developing, the same information is behind the symbo
 - **Shot:** sensitivity, aperture, time, exposure compensation, focal length, exposure program, metering, flash, format and position. Hover over a symbol to see its meaning. If the sensor is smaller than full frame, the focal length below also shows the full-frame value, for example *9 mm (24 mm full frame)*.
 - **Everything else in the file** follows in groups: camera and lens, image and file, description and rights, location. Entries that are missing in the photo are left out.
 - **Keywords** can be changed right there.
-- **Rating:** stars and flags for all selected photos, right below the histogram. While developing, the group is with the information (I). The keys 0 to 5, P, X and U work everywhere.
+- **Rating:** stars, flags and color labels for all selected photos, right below the histogram. Labels are free to mean what you like, such as “to print”. The colors on the left under *Filter* show only photos with that label. While developing, the group is with the information (I). The keys 0 to 9, P, X and U work everywhere.
 - **Export** is the last section of the library, for all selected photos.
 
 ## Developing

@@ -8,7 +8,7 @@ use rd_core::{CropEdit, EditState, MAX_MASKS, Mask, PhotoInfo, Rect, WhiteBalanc
 use rd_export::{Format, Options, export, export_dng, free_path};
 use rd_i18n::tr_name;
 use rd_pipeline::{Overlay, Picture, Prepared, Rgba8Image, histogram};
-use rd_sidecar::{Flag, Record};
+use rd_sidecar::{Flag, Label, Record};
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
@@ -98,6 +98,30 @@ enum Mark {
     None,
 }
 
+#[derive(Clone, Copy, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum Color {
+    Red,
+    Yellow,
+    Green,
+    Blue,
+    Purple,
+    None,
+}
+
+impl From<Color> for Label {
+    fn from(color: Color) -> Self {
+        match color {
+            Color::Red => Label::Red,
+            Color::Yellow => Label::Yellow,
+            Color::Green => Label::Green,
+            Color::Blue => Label::Blue,
+            Color::Purple => Label::Purple,
+            Color::None => Label::None,
+        }
+    }
+}
+
 impl From<Mark> for Flag {
     fn from(mark: Mark) -> Self {
         match mark {
@@ -120,6 +144,8 @@ struct Search {
     /// 0 to 5
     min_rating: Option<u8>,
     flag: Option<Mark>,
+    /// Color label.
+    label: Option<Color>,
     /// Only edited (true) or unedited (false) photos.
     edited: Option<bool>,
     /// First day, such as 2024-03-09, 2024-03 or 2024.
@@ -165,6 +191,8 @@ struct Rate {
     /// 0 to 5 stars.
     rating: Option<u8>,
     flag: Option<Mark>,
+    /// Color label.
+    label: Option<Color>,
 }
 
 #[derive(Deserialize, schemars::JsonSchema)]
@@ -380,6 +408,7 @@ fn describe(path: &Path, record: &Record, info: &PhotoInfo) -> Value {
         "focal_length": info.focal_length.map(|f| format!("{f} mm")),
         "rating": record.rating,
         "flag": flag_name(record.flag),
+        "label": record.label.name().map(str::to_lowercase),
         "keywords": record.keywords,
         "edited": record.edit != EditState::default(),
     }))
@@ -621,6 +650,7 @@ fn search(library: &Library, s: Search) -> Result<Vec<ContentBlock>> {
         keyword: s.keyword,
         min_rating: s.min_rating.unwrap_or(0),
         flag: s.flag.map(Flag::from),
+        label: s.label.map(Label::from),
         edited: s.edited,
         from: day("taken_from", s.taken_from)?,
         to: day("taken_to", s.taken_to)?,
@@ -704,7 +734,7 @@ impl Server {
         .await
     }
 
-    /// Sets stars and flags of one or more photos. Whatever is left out stays.
+    /// Sets stars, flags and color labels of one or more photos. Whatever is left out stays.
     #[tool(annotations(read_only_hint = false, destructive_hint = false, idempotent_hint = true))]
     async fn rate_photos(&self, Parameters(p): Parameters<Rate>) -> CallToolResult {
         run(&self.library, move |library| {
@@ -715,6 +745,7 @@ impl Server {
                 library.change(photo, |r| {
                     r.rating = p.rating.unwrap_or(r.rating);
                     r.flag = p.flag.map_or(r.flag, Flag::from);
+                    r.label = p.label.map_or(r.label, Label::from);
                     Ok(())
                 })?;
                 Ok(None)
@@ -1194,11 +1225,11 @@ mod tests {
 
         // One missing photo does not stop the others.
         let missing = dir.path().join("c.jpg");
-        let rate = json!({ "photos": [photos[0], missing, photos[1]], "rating": 4, "flag": "pick" });
+        let rate = json!({ "photos": [photos[0], missing, photos[1]], "rating": 4, "flag": "pick", "label": "green" });
         let (result, _) = call(&client, "rate_photos", rate).await.unwrap();
         assert_eq!((&result["done"], result["failed"].as_array().unwrap().len()), (&json!(2), 1));
         call(&client, "tag_photos", json!({ "photos": photos, "add": ["Test"] })).await.unwrap();
-        let search = json!({ "folder": dir.path(), "keyword": "test", "min_rating": 4, "flag": "pick" });
+        let search = json!({ "folder": dir.path(), "keyword": "test", "min_rating": 4, "flag": "pick", "label": "green" });
         assert_eq!(call(&client, "search_photos", search).await.unwrap().0["found"], 2);
     }
 

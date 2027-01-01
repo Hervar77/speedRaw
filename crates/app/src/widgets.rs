@@ -7,7 +7,7 @@ use eframe::egui::{
 use rd_core::{CurvePoints, curve};
 use rd_i18n::tr;
 use rd_pipeline::Histogram;
-use rd_sidecar::Flag;
+use rd_sidecar::{Flag, Label};
 
 use crate::theme;
 
@@ -493,6 +493,50 @@ pub fn flag_button(ui: &mut Ui, flag: Flag, current: Flag, hint: &str) -> bool {
     paint_flag(ui.painter(), rect.center(), flag, color);
     response.widget_info(|| WidgetInfo::selected(Role::Button, true, flag == current, hint));
     response.on_hover_text(hint).clicked()
+}
+
+pub fn label_color(label: Label) -> Option<Color32> {
+    Some(match label {
+        Label::None => return None,
+        Label::Red => Color32::from_rgb(226, 88, 80),
+        Label::Yellow => Color32::from_rgb(232, 200, 76),
+        Label::Green => Color32::from_rgb(104, 182, 96),
+        Label::Blue => Color32::from_rgb(88, 144, 222),
+        Label::Purple => Color32::from_rgb(166, 112, 208),
+    })
+}
+
+/// A row of colors. Returns the one that was clicked. `count` is shown in the hint.
+pub fn labels(ui: &mut Ui, current: Label, hint: &dyn Fn(Label) -> String) -> Option<Label> {
+    let mut clicked = None;
+    ui.spacing_mut().item_spacing.x = 2.0;
+    for label in Label::COLORS {
+        let (rect, response) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
+        let color = label_color(label).unwrap_or(theme::TEXT);
+        let on = label == current;
+        let fill = if on || response.hovered() { color } else { color.gamma_multiply(0.55) };
+        ui.painter().circle_filled(rect.center(), 6.0, fill);
+        if on {
+            ui.painter().circle_stroke(rect.center(), 8.5, Stroke::new(1.5, theme::TEXT));
+        }
+        let hint = hint(label);
+        response.widget_info(|| WidgetInfo::selected(Role::Button, true, on, &hint));
+        if response.on_hover_text(hint).clicked() {
+            clicked = Some(label);
+        }
+    }
+    clicked
+}
+
+pub fn label_name(label: Label) -> &'static str {
+    match label {
+        Label::None => tr("No color"),
+        Label::Red => tr("Red"),
+        Label::Yellow => tr("Yellow"),
+        Label::Green => tr("Green"),
+        Label::Blue => tr("Blue"),
+        Label::Purple => tr("Purple"),
+    }
 }
 
 /// Brightness distribution. `channel`: 0 shows red, green and blue on top of each other, 1 to 4 a

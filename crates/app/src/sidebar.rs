@@ -8,7 +8,7 @@ use eframe::egui::{
 use rd_catalog::{Album, Rule, Scope};
 use rd_i18n::tr;
 use rd_library::folder_name;
-use rd_sidecar::Flag;
+use rd_sidecar::{Flag, Label};
 
 use crate::app::App;
 use crate::browser::Action;
@@ -19,7 +19,7 @@ use crate::library::Ask;
 use crate::manage::{Naming, Purpose, accept_photos, conditions};
 use crate::panel::section;
 use crate::theme;
-use crate::widgets::{Icon, icon_button, rating};
+use crate::widgets::{Icon, icon_button, label_name, labels, rating};
 
 /// Entry of a list with a number on the right.
 pub fn row(ui: &mut Ui, selected: bool, text: &str, count: usize) -> Response {
@@ -347,6 +347,14 @@ impl App {
             ui.weak(tr("at least"));
             if let Some(stars) = ui.scope(|ui| rating(ui, filter.stars)).inner {
                 filter.stars = stars;
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.add_space(10.0);
+            let counts = self.counts.labels;
+            let hint = |l: Label| format!("{} ({})", label_name(l), counts[usize::from(l.number()) - 1]);
+            if let Some(label) = labels(ui, filter.label.unwrap_or_default(), &hint) {
+                filter.label = (filter.label != Some(label)).then_some(label);
             }
         });
 

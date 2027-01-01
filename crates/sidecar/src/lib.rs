@@ -9,10 +9,12 @@ mod darktable;
 mod dxo;
 mod embedded;
 mod frame;
+mod label;
 mod rawtherapee;
 mod xmp;
 
 pub use embedded::can_contain as can_contain_xmp;
+pub use label::Label;
 
 use adobe::Adobe;
 use capture_one::CaptureOne;
@@ -50,6 +52,7 @@ pub struct Record {
     /// 0 to 5 stars.
     pub rating: u8,
     pub flag: Flag,
+    pub label: Label,
     /// Sorted and without duplicates, see [`Record::set_keywords`].
     pub keywords: Vec<String>,
     /// Snapshots created by the user, oldest first.
@@ -297,6 +300,7 @@ fn foreign(photo: &Path) -> Option<Record> {
             record.rating = record.rating.max(file.rating);
             let keywords = std::mem::take(&mut record.keywords);
             record.set_keywords(keywords.into_iter().chain(file.keywords));
+            record.label = if record.label == Label::None { file.label } else { record.label };
             record.flag = if record.flag == Flag::None { file.flag } else { record.flag };
         }
         Some(record).filter(|r| *r != Record::default())
@@ -356,6 +360,7 @@ fn parse(path: &Path, text: &str) -> Result<Record, Error> {
     let found = xmp::read(text).ok_or_else(|| Error::Invalid(path.to_owned()))?;
     let mut record = with_rating(Record::default(), found.rating.unwrap_or(0));
     record.set_keywords(found.keywords);
+    record.label = found.label;
     match found.flag.as_deref() {
         Some("pick") => record.flag = Flag::Pick,
         Some("reject") => record.flag = Flag::Reject,
@@ -400,6 +405,7 @@ fn write(path: &Path, record: &Record) -> Result<(), Error> {
         },
         edit,
         snapshots,
+        label: record.label,
         keywords: record.keywords.clone(),
     };
     let text = xmp::update(old.as_deref().unwrap_or(xmp::EMPTY), &content)
@@ -452,6 +458,7 @@ mod tests {
             },
             rating: 4,
             flag: Flag::Pick,
+            label: Label::Blue,
             keywords: vec!["Horse".into(), "Müller & Sons".into()],
             snapshots: vec![Snapshot {
                 name: "Black <white>".into(),
@@ -531,6 +538,8 @@ mod tests {
     #[test]
     fn foreign_content_survives() {
         let (_dir, photo, store) = setup();
+        // A color would replace the name the user has made up.
+        let plain = Record { label: Label::None, ..record() };
         let foreign = r#"<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/">
  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
@@ -546,9 +555,9 @@ mod tests {
         assert_eq!(store.load(&photo).unwrap().unwrap().rating, 2);
         assert_eq!(store.load(&photo).unwrap().unwrap().keywords, ["Horse"]);
         for _ in 0..3 {
-            store.save(&photo, &record()).unwrap();
+            store.save(&photo, &plain).unwrap();
         }
-        assert_eq!(store.load(&photo).unwrap(), Some(record()));
+        assert_eq!(store.load(&photo).unwrap(), Some(plain.clone()));
         let text = std::fs::read_to_string(beside(&photo)).unwrap();
         for part in [
             "xap:Label=\"Red &amp; Blue\"",
@@ -561,7 +570,7 @@ mod tests {
         }
         assert_eq!(text.matches("Rating").count(), 1);
         assert_eq!(text.matches("dc:subject").count(), 2);
-        let without = Record { keywords: Vec::new(), ..record() };
+        let without = Record { keywords: Vec::new(), ..plain.clone() };
         store.save(&photo, &without).unwrap();
         assert_eq!(store.load(&photo).unwrap(), Some(without));
     }
@@ -582,7 +591,14 @@ mod tests {
         let adobe = photo.with_extension("xmp");
         let text = xmp::update(
             xmp::EMPTY,
-            &xmp::Content { rating: Some(-1), flag: None, edit: None, keywords: Vec::new(), snapshots: None },
+            &xmp::Content {
+                rating: Some(-1),
+                flag: None,
+                edit: None,
+                keywords: Vec::new(),
+                snapshots: None,
+                label: Label::None,
+            },
         )
         .unwrap();
         std::fs::write(&adobe, &text).unwrap();
@@ -661,6 +677,44 @@ mod tests {
     }
 
     #[test]
+    fn color_labels_of_other_programs() {
+        let (_dir, photo, store) = setup();
+        let list = |v: &str| {
+            format!(
+                r#"xmlns:darktable="http://darktable.sf.net/"><darktable:colorlabels><rdf:Seq>{v}</rdf:Seq></darktable:colorlabels>"#
+            )
+        };
+        for (entries, label) in [
+            (r#"xmp:Label="Gelb">"#.to_owned(), Label::Yellow),
+            (r#"xmp:Label="red">"#.to_owned(), Label::Red),
+            (r#"xmp:Label="To print">"#.to_owned(), Label::None),
+            (r#"digiKam:ColorLabel="5">"#.to_owned(), Label::Blue),
+            (list("<rdf:li>0</rdf:li>"), Label::Red),
+        ] {
+            let text = foreign_text(&entries);
+            std::fs::write(beside(&photo), &text).unwrap();
+            let found = store.load(&photo).unwrap().unwrap_or_default();
+            assert_eq!(found.label, label, "{entries}");
+            // Saved without a change, the name another program has given stays.
+            store.save(&photo, &Record { rating: 2, ..found }).unwrap();
+            let saved = std::fs::read_to_string(beside(&photo)).unwrap();
+            assert_eq!(saved.contains("xmp:Label=\"Gelb\""), text.contains("Gelb"));
+            assert_eq!(saved.contains("To print"), text.contains("To print"));
+            assert_eq!(store.load(&photo).unwrap().unwrap().label, label);
+            // What is removed or changed here does not come back.
+            for new in [Label::None, Label::Green] {
+                store.save(&photo, &Record { label: new, ..Record::default() }).unwrap();
+                assert_eq!(store.load(&photo).unwrap().unwrap().label, new, "{entries}");
+            }
+        }
+        for label in Label::COLORS {
+            assert_eq!(Label::from_name(label.name().unwrap()), label);
+            assert_eq!(Label::from_number(label.number().into()), label);
+        }
+        assert_eq!((Label::None.number(), Label::from_number(9)), (0, Label::None));
+    }
+
+    #[test]
     fn adobe_files_belong_to_one_kind_of_photo() {
         let (dir, photo, store) = setup();
         let picture = dir.path().join("IMG & Co (1).jpg");
@@ -725,7 +779,14 @@ mod tests {
         let edit = Some(format!("{{\"process_version\":{}}}", PROCESS_VERSION + 1));
         let newer = xmp::update(
             xmp::EMPTY,
-            &xmp::Content { rating: None, flag: None, edit, keywords: Vec::new(), snapshots: None },
+            &xmp::Content {
+                rating: None,
+                flag: None,
+                edit,
+                keywords: Vec::new(),
+                snapshots: None,
+                label: Label::None,
+            },
         )
         .unwrap();
         std::fs::write(beside(&photo), &newer).unwrap();

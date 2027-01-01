@@ -198,10 +198,12 @@ Workspace, CI für drei Plattformen, `cli`, das eine RAW-Datei dekodiert, auf GP
 | Canon EOS R6 Mark II | 35 | 3200–20000 | 9,6 | +0,3 Blenden |
 | Sony Alpha 6500 (ILCE-6500) | 289 (73 verglichen) | 100–3200 | 4,1 | +0,5 Blenden |
 | Canon EOS 70D | 17 | 100 | 4,3 | +0,45 Blenden |
+| Sony Alpha 6300 (ILCE-6300) | 35 | 100–2500 | – | +0,6 Blenden |
+| Sony Alpha 7 IV (ILCE-7M4) | 21 | 100 | – | +0,6 Blenden |
 
 Offen: ein dritter Hersteller (bisher Sony und Canon) und der erste CI-Lauf für Windows und macOS.
 
-**Erkenntnis:** Jede Kamera braucht eine eigene Grundhelligkeit (`BASELINE_EXPOSURE` in `crates/raw/src/camera.rs`, DNG-Dateien bringen sie mit). Unbekannte Kameras starten mit +0,3 und können etwas zu hell oder zu dunkel sein. Die Form der Grundkurve passt dagegen bei allen vier Kameras. Später lässt sich der Wert automatisch aus dem eingebetteten JPEG schätzen.
+**Erkenntnis:** Jede Kamera braucht eine eigene Grundhelligkeit (`BASELINE_EXPOSURE` in `crates/raw/src/camera.rs`, DNG-Dateien bringen sie mit). Unbekannte Kameras starten mit +0,45 und können etwas zu hell oder zu dunkel sein. Die Form der Grundkurve passt dagegen bei allen vier Kameras. Später lässt sich der Wert automatisch aus dem eingebetteten JPEG schätzen.
 
 **Erkenntnis:** Kompaktkameras mit starkem Weitwinkel zeigen ohne Objektivkorrektur schwarze Ecken. Lensfun kennt die RX100 VII; die Korrektur sollte deshalb schon in Etappe 2 kommen.
 

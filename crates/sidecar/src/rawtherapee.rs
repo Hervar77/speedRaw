@@ -5,8 +5,8 @@ use std::collections::HashMap;
 
 use rd_core::EditState;
 
-use crate::Flag;
 use crate::frame::centered;
+use crate::{Flag, Label};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RawTherapee {
@@ -22,6 +22,7 @@ pub struct RawTherapee {
     mirrored: [bool; 2],
     pub rating: u8,
     pub flag: Flag,
+    pub label: Label,
     pub keywords: Vec<String>,
 }
 
@@ -94,6 +95,7 @@ pub fn read(text: &str) -> Option<RawTherapee> {
         mirrored: [yes(coarse, "HorizontalFlip"), yes(coarse, "VerticalFlip")],
         rating: number("General", "Rank").unwrap_or(0.0).clamp(0.0, 5.0) as u8,
         keywords: get("IPTC", "Keywords").unwrap_or_default().split(';').map(str::to_owned).collect(),
+        label: Label::from_number(number("General", "ColorLabel").unwrap_or(0.0) as i64),
         flag: if yes("General", "InTrash") { Flag::Reject } else { Flag::None },
     })
 }
@@ -164,11 +166,11 @@ mod tests {
 
     #[test]
     fn switched_off_sections_do_not_count() {
-        let text = "[Version]\nVersion=353\n[General]\nRank=4\nInTrash=true\n[Exposure]\nCompensation=0.5\nContrast=-20\n\
+        let text = "[Version]\nVersion=353\n[General]\nRank=4\nColorLabel=3\nInTrash=true\n[Exposure]\nCompensation=0.5\nContrast=-20\n\
                     [Vibrance]\nEnabled=false\nPastels=50\n[Shadows & Highlights]\nEnabled=true\nHighlights=30\nShadows=10\n\
                     [Crop]\nEnabled=false\nX=-1\nY=-1\nW=15000\nH=15000\n[IPTC]\nKeywords=Horse;Müller;\n";
         let found = read(text).unwrap();
-        assert_eq!((found.rating, found.flag), (4, Flag::Reject));
+        assert_eq!((found.rating, found.flag, found.label), (4, Flag::Reject, Label::Green));
         assert_eq!(found.keywords[..2], ["Horse", "Müller"]);
         let wanted = EditState {
             exposure: 0.5,

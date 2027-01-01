@@ -25,6 +25,7 @@ use crate::panel::{section, section_as};
 use crate::saver::Task;
 use crate::settings::MonitorProfile;
 use crate::theme;
+use crate::widgets::label_name;
 
 /// What a folder or file is being picked for.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -135,6 +136,9 @@ pub fn conditions(rule: &Rule) -> String {
         Some(Flag::Pick) => all.push(tr("Picked").to_owned()),
         Some(Flag::Reject) => all.push(tr("Rejected").to_owned()),
         _ => {}
+    }
+    if let Some(label) = rule.label {
+        all.push(label_name(label).to_owned());
     }
     if rule.edited {
         all.push(tr("Edited").to_owned());
@@ -613,7 +617,7 @@ impl App {
         });
         if let Some(old) = restore {
             self.change_edits(&[self.selected], None, &|_| old.edit.clone());
-            self.change_record(|r| (r.rating, r.flag) = (old.rating, old.flag));
+            self.change_record(|r| (r.rating, r.flag, r.label) = (old.rating, old.flag, old.label));
         }
     }
 

@@ -11,7 +11,7 @@ use rd_i18n::tr;
 use rd_library::{FolderSource, PhotoSource, subfolders};
 use rd_pipeline::{BackendChoice, Engine};
 use rd_presets::{Collection, Preset, built_in};
-use rd_sidecar::{Flag, Place, Record, Snapshot, Store, stamp};
+use rd_sidecar::{Flag, Label, Place, Record, Snapshot, Store, stamp};
 use serde::Deserialize;
 
 pub type Result<T, E = String> = std::result::Result<T, E>;
@@ -84,6 +84,7 @@ pub struct Wanted {
     pub keyword: Option<String>,
     pub min_rating: u8,
     pub flag: Option<Flag>,
+    pub label: Option<Label>,
     pub edited: Option<bool>,
     /// Beginning of the capture time in EXIF format, inclusive.
     pub from: Option<String>,
@@ -100,6 +101,7 @@ impl Wanted {
         let before = |to: &String| taken.is_some_and(|t| t.get(..to.len()).unwrap_or(t) <= to.as_str());
         record.rating >= self.min_rating
             && self.flag.is_none_or(|f| f == record.flag)
+            && self.label.is_none_or(|l| l == record.label)
             && self.edited.is_none_or(|e| e == (record.edit != EditState::default()))
             && self.keyword.as_ref().is_none_or(|k| record.keywords.iter().any(|r| same(r, k)))
             && self.from.as_ref().is_none_or(after)

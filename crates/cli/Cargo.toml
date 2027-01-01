@@ -23,4 +23,3 @@ rd-sidecar.workspace = true
 [dev-dependencies]
 image.workspace = true
 rd-lens.workspace = true
-rayon.workspace = true

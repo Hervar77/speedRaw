@@ -777,6 +777,9 @@
     "1 photo has develop settings from {program}.": "Zu 1 Foto gibt es Entwicklungseinstellungen aus {program}.",
     "{n} photos have develop settings from {program}.": "Zu {n} Fotos gibt es Entwicklungseinstellungen aus {program}.",
     "other programs": "anderen Programmen",
-    "Offer develop settings of other programs": "Entwicklungseinstellungen anderer Programme anbieten"
+    "Offer develop settings of other programs": "Entwicklungseinstellungen anderer Programme anbieten",
+    "No color": "Keine Farbe",
+    "6 to 9": "6 bis 9",
+    "Red, yellow, green or blue label, once more removes it": "Rot, Gelb, Grün oder Blau markieren, noch einmal entfernt die Farbe"
   }
 }

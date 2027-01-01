@@ -13,8 +13,8 @@ Du kannst beides kombinieren: Wenn du ein Foto direkt im Ordner bearbeitest, üb
 
 speedRaw liest, was andere Programme zu deinen Fotos gespeichert haben, und lässt deren Dateien dabei unverändert:
 
-- **Sterne, Markierungen und Stichwörter** erscheinen von selbst, wenn du einen Ordner öffnest oder importierst. Das klappt mit Lightroom Classic, Bridge, Camera Raw, darktable, digiKam und Photo Mechanic, sofern sie XMP schreiben, und mit den Dateien von DxO PhotoLab (`.dop`), RawTherapee (`.pp3`) und ART (`.arp`). Bei JPEG, TIFF und DNG dürfen die Angaben auch im Foto selbst stecken.
-- **Entwicklungseinstellungen** aus Lightroom Classic, Camera Raw, DxO PhotoLab, RawTherapee, ART, darktable und Ansel: Gibt es welche, trägt das Foto unten rechts ein oranges Zeichen, und eine Leiste über den Fotos bietet die Übernahme an. Für einzelne Fotos wählst du sie aus und klickst mit der rechten Maustaste auf *Einstellungen anderer Programme übernehmen*. *Später* blendet die Leiste bis zum nächsten Start aus, in den Einstellungen lässt sie sich ganz abschalten. Belichtung, Farben, Kurven, Details und Zuschnitt werden übernommen. Das Ergebnis ist nur ähnlich, weil jedes Programm anders rechnet. Masken, Retusche, Kameraprofile und Filmlooks bleiben außen vor, bei PhotoLab außerdem Weißabgleich, Rauschminderung und Smart Lighting, bei RawTherapee Weißabgleich und Kurven. Aus darktable lassen sich nur Belichtung, Drehung und Zuschnitt übernehmen, denn die anderen Module arbeiten dort ganz anders. Strg + Z macht alles rückgängig.
+- **Sterne, Markierungen, Farben und Stichwörter** erscheinen von selbst, wenn du einen Ordner öffnest oder importierst. Das klappt mit Lightroom Classic, Bridge, Camera Raw, darktable, digiKam und Photo Mechanic, sofern sie XMP schreiben, und mit den Dateien von DxO PhotoLab (`.dop`), RawTherapee (`.pp3`), ART (`.arp`) und Sessions von Capture One. Bei JPEG, TIFF und DNG dürfen die Angaben auch im Foto selbst stecken.
+- **Entwicklungseinstellungen** aus Lightroom Classic, Camera Raw, DxO PhotoLab, Capture One, RawTherapee, ART, darktable und Ansel: Gibt es welche, trägt das Foto unten rechts ein oranges Zeichen, und eine Leiste über den Fotos bietet die Übernahme an. Für einzelne Fotos wählst du sie aus und klickst mit der rechten Maustaste auf *Einstellungen anderer Programme übernehmen*. *Später* blendet die Leiste bis zum nächsten Start aus, in den Einstellungen lässt sie sich ganz abschalten. Belichtung, Farben, Kurven, Details und Zuschnitt werden übernommen. Das Ergebnis ist nur ähnlich, weil jedes Programm anders rechnet. Masken, Retusche, Kameraprofile und Filmlooks bleiben außen vor, bei PhotoLab außerdem Weißabgleich, Rauschminderung und Smart Lighting, bei Capture One Ebenen und Weißabgleich, bei RawTherapee Weißabgleich und Kurven. Aus darktable lassen sich nur Belichtung, Drehung und Zuschnitt übernehmen, denn die anderen Module arbeiten dort ganz anders. Strg + Z macht alles rückgängig.
 
 In Lightroom Classic wählst du vorher alle Fotos aus und klickst auf *Metadaten > Metadaten in Datei speichern*. Sonst steht alles nur im dortigen Katalog, und den kann speedRaw nicht lesen. Das gilt auch für Alben (Sammlungen). Sobald du in speedRaw etwas änderst, zählt dessen eigene Datei. Fotos, die schon im Katalog sind, behalten ihre Sterne und Stichwörter.
 
@@ -42,6 +42,7 @@ Sobald keines seiner Fotos mehr im Katalog ist, verschwindet ein Ordner von selb
 | R, Umschalt + R | Nach rechts, links drehen |
 | 0 bis 5 | Sterne |
 | P, X, U | Auswählen, ablehnen, Markierung entfernen |
+| 6 bis 9 | Rot, Gelb, Grün oder Blau markieren, noch einmal entfernt die Farbe |
 | Strg + F | Suche in Name, Ordner, Kamera, Objektiv, Datum und Stichwörtern |
 
 Mehrere Fotos wählst du aus, indem du beim Klicken Strg oder Umschalt gedrückt hältst. Bewertungen, Stichwörter, Presets und kopierte Einstellungen gelten dann für alle ausgewählten Fotos. Weitere Befehle findest du per Rechtsklick.
@@ -59,7 +60,7 @@ Sie ist immer sichtbar. Beim Entwickeln erreichst du dieselben Angaben über das
 - **Aufnahme:** Empfindlichkeit, Blende, Zeit, Belichtungskorrektur, Brennweite, Belichtungsprogramm, Messung, Blitz, Format und Position. Was ein Symbol bedeutet, siehst du, wenn du mit der Maus darauf zeigst. Bei Sensoren unter Vollformat steht zusätzlich die auf Kleinbild umgerechnete Brennweite dabei, zum Beispiel *9 mm (24 mm Kleinbild)*.
 - **Weitere Angaben aus der Datei** folgen nach Themen: Kamera und Objektiv, Bild und Datei, Beschreibung und Rechte, Aufnahmeort. Was im Foto nicht gespeichert ist, erscheint auch nicht.
 - **Stichwörter** kannst du direkt hier hinzufügen und entfernen.
-- **Bewertung:** Sterne und Fähnchen für alle ausgewählten Fotos stehen direkt unter dem Histogramm, beim Entwickeln unter *Informationen* (I). Die Tasten 0 bis 5, P, X und U funktionieren überall.
+- **Bewertung:** Sterne, Fähnchen und Farben für alle ausgewählten Fotos stehen direkt unter dem Histogramm, beim Entwickeln unter *Informationen* (I). Was eine Farbe bedeutet, entscheidest du selbst, zum Beispiel „drucken“. Mit den Farbpunkten links unter *Filter* siehst du nur die Fotos mit dieser Farbe. Die Tasten 0 bis 9, P, X und U funktionieren überall.
 - **Exportieren** steht ganz unten und gilt für alle ausgewählten Fotos.
 
 ## Entwickeln
