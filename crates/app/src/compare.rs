@@ -145,6 +145,11 @@ impl App {
                 );
                 let hint = tr("Switch between fit and 100 % (Space or Z). The mouse wheel zooms smoothly.");
                 self.zoom.switch |= ui.add(button).on_hover_text(hint).clicked();
+                let button = egui::Button::selectable(self.proofing.on, tr("Soft proof"));
+                let hint = tr("Shows how the photo will look in another color space or printed (S)");
+                if ui.add(button).on_hover_text(hint).clicked() {
+                    self.toggle_proof();
+                }
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if icon_button(ui, Icon::PanelRight, tr("Right panel on/off"), self.panel_open).clicked() {
@@ -155,7 +160,7 @@ impl App {
                 if ui.available_width() > 100.0
                     && ui.add_enabled(free, button).on_hover_text(tr("Ctrl + E")).clicked()
                 {
-                    self.export.open = true;
+                    self.open_export();
                 }
             });
         });

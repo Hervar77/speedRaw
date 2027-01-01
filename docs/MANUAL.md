@@ -134,6 +134,20 @@ PNG can *cut out the subject*: only what the first mask with a subject or object
 
 DNG keeps the original raw data without loss, so it is only available for raw photos. Your edits do not change the picture data. They are stored next to it as an `.xmp` file, which only this program understands.
 
+## Soft proof: seeing the print in advance
+
+Paper shows fewer colors than a monitor, and black looks weaker on it. Press **S** or click *Soft proof* above the photo to see while developing how the photo will look in print.
+
+Choose the profile on the left of the bar. *Printers and papers on this computer* lists the profiles that came with your system or printer driver. Load the one of your lab or paper with *Own profile …*, the `.icc` file is usually on the website of the company. CMYK profiles of print shops work here, too.
+
+- **Mark colors:** colors that cannot be printed become magenta. Take back the saturation there, for example. Small areas usually do not matter.
+- **Show paper:** imitates the tone of the paper and its weaker black. This looks dull at first, until your eyes have adjusted. The area around the photo gets the color of the paper for this reason.
+- **Keep gradations:** moves all colors a little closer together, so that strong colors keep their detail. Without it, only colors that cannot be printed are replaced and all others stay exact. Try what suits the photo better.
+- **Comparing:** the comparison views then show the photo without and with soft proof.
+- **Exporting** takes the chosen profile along, if photos can be saved with it. This is not possible with CMYK profiles, ask your print shop which color space they want.
+
+The soft proof is only reliable on a calibrated monitor. It changes neither the file nor your edits.
+
 ## HDR from several exposures
 
 If a scene has more contrast than one photo can hold, take several raw photos with different exposures, for example with the bracketing function of the camera. Select them in the library and click *HDR* in the bar above the photos, or right click and choose *Merge exposures to HDR*.

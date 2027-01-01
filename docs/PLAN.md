@@ -316,7 +316,7 @@ Eine Reihe mit verschobenem Fokus wird zu einem durchgehend scharfen Foto, als D
 
 ### Etappe 9: Farbprofile für Export und Druck (geplant)
 1. **Export mit Farbprofil (umgesetzt 2027-01-01):** außer sRGB auch Display P3, Adobe RGB, ProPhoto RGB (16 Bit) und eigene ICC-Profile für RGB (`crates/export/src/color.rs`). Große Farbräume rechnet immer die CPU, weil die GPU nur 8 Bit sRGB liefert. Mit LittleCMS nachgemessen: innerhalb von sRGB im Mittel 0,7 von 255 Stufen Abweichung.
-2. **Softproof beim Entwickeln:** Profil von Drucker und Papier wählen, Art der Umrechnung (wahrnehmungsorientiert oder relativ farbmetrisch, Tiefenkompensation), Papierweiß zeigen, nicht druckbare Farben markieren. Vergleich mit und ohne Softproof nebeneinander. Der Export bietet dasselbe Profil an.
+2. **Softproof beim Entwickeln (umgesetzt 2027-01-01, `Color::proof` in `crates/export/src/color.rs`, Leiste in `crates/app/src/proof.rs`):** Profil von Drucker und Papier wählen, Art der Umrechnung (wahrnehmungsorientiert oder relativ farbmetrisch, Tiefenkompensation), Papierweiß zeigen, nicht druckbare Farben markieren. Vergleich mit und ohne Softproof nebeneinander. Der Export bietet dasselbe Profil an.
 
 - **Vorhanden:** Arbeitsfarbraum Rec.2020 linear, Monitorprofile (`display/`), ICC lesen und umrechnen mit `moxcms`.
 - **Zuerst klären:** ob `moxcms` CMYK- und Druckprofile mit Tabellen in beide Richtungen zuverlässig umrechnet; Abgleich mit LittleCMS. Für die Anzeige muss der Softproof auch auf der GPU vor dem Beschneiden auf sRGB ansetzen.

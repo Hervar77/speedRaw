@@ -254,7 +254,32 @@ pub struct Overlay {
     pub mask: Option<usize>,
     /// Converts to the colors of the monitor.
     pub monitor: Option<Arc<Lut>>,
+    /// Shows the photo as it will be printed. Takes the place of `monitor`, which it includes.
+    pub proof: Option<Proof>,
     pub clipping: Clipping,
+}
+
+/// How a print looks on this monitor.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Proof {
+    /// From Rec.2020 with the curve of sRGB, which has room for all colors. The fourth value is how far
+    /// the print is from the color that was wanted, as a multiple of what is tolerated.
+    pub table: Arc<Lut>,
+    /// Mark colors that cannot be printed.
+    pub mark: bool,
+}
+
+impl Proof {
+    /// `color` is encoded as sRGB, but may lie outside of it.
+    fn show(&self, color: [f32; 3]) -> [f32; 3] {
+        let linear = rd_core::mat_vec(&rd_core::SRGB_TO_REC2020, color.map(cpu::srgb_decode_wide));
+        let [r, g, b, distance] = self.table.look_up(linear.map(|v| cpu::srgb_encode(v.clamp(0.0, 1.0))));
+        if self.mark && distance > 1.0 { params::UNPRINTABLE } else { [r, g, b] }
+    }
+
+    fn bits(&self) -> u32 {
+        4 | u32::from(self.mark) << 3
+    }
 }
 
 /// Which areas without detail are marked in color.
@@ -369,9 +394,7 @@ impl Prepared {
         let mut data = Vec::with_capacity(region.width * region.height * 4);
         for y in (0..region.height).step_by(rows) {
             let strip = Rect { y: region.y + y, height: rows.min(region.height - y), ..region };
-            data.extend(
-                gpu.read(&self.develop_gpu(gpu, edit, strip, None, None, Clipping::default())?)?.data,
-            );
+            data.extend(gpu.read(&self.develop_gpu(gpu, edit, strip, None, None, 0)?)?.data);
         }
         Ok(Rgba8Image { width: region.width as u32, height: region.height as u32, data })
     }
@@ -385,10 +408,19 @@ impl Prepared {
         overlay: &Overlay,
     ) -> Result<Picture, PipelineError> {
         self.check(region)?;
-        let Overlay { mask, monitor, clipping } = overlay;
+        let Overlay { mask, monitor, proof, clipping } = overlay;
         Ok(match &self.image {
             Backend::Gpu(p) => {
-                Picture::Gpu(self.develop_gpu(p, edit, region, *mask, monitor.as_deref(), *clipping)?)
+                let (table, bits) = match proof {
+                    Some(proof) => (Some(&*proof.table), proof.bits()),
+                    None => (monitor.as_deref(), 0),
+                };
+                Picture::Gpu(self.develop_gpu(p, edit, region, *mask, table, clipping.bits() | bits)?)
+            }
+            Backend::Cpu(_) if proof.is_some() => {
+                let show = |p| to_rgba8(proof.as_ref().map_or(p, |proof| proof.show(p)));
+                let pixels = self.develop_cpu::<_, true>(edit, region, *mask, *clipping, show);
+                Picture::Cpu(pixels.into_image(region))
             }
             Backend::Cpu(_) => {
                 let mut image =
@@ -426,14 +458,14 @@ impl Prepared {
         edit: &EditState,
         region: Rect,
         shown: Option<usize>,
-        monitor: Option<&Lut>,
-        clipping: Clipping,
+        table: Option<&Lut>,
+        bits: u32,
     ) -> Result<wgpu::Texture, PipelineError> {
         let mut plan = self.plan(edit, region, shown);
-        plan.develop.mask_offset[2] = monitor.map_or(0, |m| m.size() as u32);
-        plan.develop.mask_offset[3] = clipping.bits();
+        plan.develop.mask_offset[2] = table.map_or(0, |t| t.size() as u32);
+        plan.develop.mask_offset[3] = bits;
         let masks = plan.masks.as_ref().map(|(m, p)| (m, p));
-        gpu.develop(&plan.develop, plan.detail.as_ref(), masks, monitor, region)
+        gpu.develop(&plan.develop, plan.detail.as_ref(), masks, table, region)
     }
 
     fn develop_cpu<T: Send + Clone + Default, const WIDE: bool>(

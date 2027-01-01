@@ -42,11 +42,12 @@ struct Params {
 @group(0) @binding(3) var<storage, read> local_map: array<vec4<f32>>;
 @group(0) @binding(4) var<storage, read> adjust: array<array<vec4<f32>, 5>>;
 @group(0) @binding(5) var<storage, read> weights: array<u32>;
-// sRGB to the colors of the monitor, red runs fastest.
+// sRGB to the colors of the monitor, or Rec.2020 to those of a print on it. Red runs fastest.
 @group(0) @binding(6) var<storage, read> monitor: array<vec4<f32>>;
 
 const OVERLAY = vec3(0.95, 0.1, 0.15);
 const MID: f32 = 0.18;
+const UNPRINTABLE = vec3(1.0, 0.0, 0.85);
 const DARKEST: f32 = 1.0 / 4096.0;
 
 fn tone(v: vec3<f32>, contrast: f32) -> vec3<f32> {
@@ -94,6 +95,15 @@ fn srgb_encode(v: vec3<f32>) -> vec3<f32> {
 
 fn srgb_decode(v: vec3<f32>) -> vec3<f32> {
     return select(pow((v + 0.055) / 1.055, vec3(2.4)), v / 12.92, v <= vec3(0.04045));
+}
+
+fn is_proof() -> bool {
+    return (params.mask_offset.w & 4u) != 0u;
+}
+
+// Colors outside of sRGB only count for a proof.
+fn limited(color: vec3<f32>) -> vec3<f32> {
+    return select(max(color, vec3(0.0)), color, is_proof());
 }
 
 fn curve(x: f32, channel: u32) -> f32 {
@@ -166,7 +176,7 @@ fn mix_colors(color: vec3<f32>) -> vec3<f32> {
 }
 
 fn grade(color: vec3<f32>) -> vec3<f32> {
-    let lab = to_oklab(max(color, vec3(0.0)));
+    let lab = to_oklab(limited(color));
     let dark = 1.0 - smoothstep(params.ranges.x, params.ranges.y, lab.x);
     let bright = smoothstep(params.ranges.y, params.ranges.z, lab.x);
     let middle = max(1.0 - dark - bright, 0.0);
@@ -198,21 +208,21 @@ fn apply(m: array<vec4<f32>, 3>, v: vec3<f32>) -> vec3<f32> {
     return vec3(dot(m[0].xyz, v), dot(m[1].xyz, v), dot(m[2].xyz, v));
 }
 
-// Corresponds to `Lut::apply`.
-fn to_monitor(color: vec3<f32>) -> vec3<f32> {
+// Corresponds to `Lut::look_up`.
+fn look_up(color: vec3<f32>) -> vec4<f32> {
     let size = params.mask_offset.z;
     let at = clamp(color, vec3(0.0), vec3(1.0)) * f32(size - 1u);
     let low = vec3<u32>(at);
     let high = min(low + 1u, vec3(size - 1u));
     let t = at - vec3<f32>(low);
-    var planes: array<vec3<f32>, 2>;
+    var planes: array<vec4<f32>, 2>;
     for (var b = 0; b < 2; b++) {
         let blue = select(low.b, high.b, b == 1) * size;
         let near = (blue + low.g) * size;
         let far = (blue + high.g) * size;
         planes[b] = mix(
-            mix(monitor[near + low.r].rgb, monitor[near + high.r].rgb, t.r),
-            mix(monitor[far + low.r].rgb, monitor[far + high.r].rgb, t.r),
+            mix(monitor[near + low.r], monitor[near + high.r], t.r),
+            mix(monitor[far + low.r], monitor[far + high.r], t.r),
             t.g,
         );
     }
@@ -308,15 +318,21 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         color = grade(color);
     }
     if any(local[3] != vec4(0.0)) {
-        let lab = to_oklab(max(color, vec3(0.0)));
+        let lab = to_oklab(limited(color));
         let room = min(lab.x * 4.0, 1.0) * clamp((1.0 - lab.x) * 8.0, 0.0, 1.0);
         color = from_oklab(lab + vec3(0.0, local[3].xy) * room);
     }
     var encoded = srgb_encode(clamp(color, vec3(0.0), vec3(1.0)));
+    if is_proof() {
+        encoded = sign(color) * srgb_encode(abs(color));
+    }
     if params.grain.x != 0.0 {
-        let bright = dot(encoded, vec3(0.3, 0.6, 0.1));
+        let bright = dot(clamp(encoded, vec3(0.0), vec3(1.0)), vec3(0.3, 0.6, 0.1));
         let change = grain(position * params.grain.yz) * params.grain.x * sqrt(max(4.0 * bright * (1.0 - bright), 0.0));
-        encoded = clamp(encoded + change, vec3(0.0), vec3(1.0));
+        encoded += change;
+        if !is_proof() {
+            encoded = clamp(encoded, vec3(0.0), vec3(1.0));
+        }
     }
     let level = 0.5 / 255.0;
     if (params.mask_offset.w & 2u) != 0u && any(encoded >= vec3(1.0 - level)) {
@@ -325,8 +341,16 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         encoded = vec3(0.15, 0.3, 1.0);
     }
     encoded = mix(encoded, OVERLAY, shown * 0.6);
-    if params.mask_offset.z > 0u {
-        encoded = to_monitor(encoded);
+    if is_proof() {
+        // Corresponds to `Proof::show`.
+        let wide = apply(params.from_display, sign(encoded) * srgb_decode(abs(encoded)));
+        let seen = look_up(srgb_encode(clamp(wide, vec3(0.0), vec3(1.0))));
+        encoded = seen.rgb;
+        if (params.mask_offset.w & 8u) != 0u && seen.a > 1.0 {
+            encoded = UNPRINTABLE;
+        }
+    } else if params.mask_offset.z > 0u {
+        encoded = look_up(encoded).rgb;
     }
     textureStore(target_image, id.xy, vec4(encoded, 1.0));
 }

@@ -15,7 +15,7 @@ use image::{ExtendedColorType, ImageEncoder};
 use rd_core::{EditState, Mask, Motif, Shape, SourceImage};
 use rd_pipeline::{Engine, PipelineError};
 
-pub use color::{Color, OwnProfile};
+pub use color::{Color, Intent, OwnProfile, installed_print_profiles};
 
 const SOFTWARE: &str = rd_core::APP_NAME;
 
@@ -428,8 +428,8 @@ mod tests {
         let image = rd_raw::load(&raw).unwrap();
         let own = dir.path().join("Own paper.icc");
         std::fs::write(&own, ColorProfile::new_bt2020().encode().unwrap()).unwrap();
-        let own = OwnProfile::load(&own).unwrap();
-        assert_eq!(own.name, "Own paper");
+        let own = OwnProfile::for_export(&own).unwrap();
+        assert_eq!(own.name, "Rec.2020");
         let edit = EditState { saturation: 60.0, ..Default::default() };
         let write = |color: Color, format: Format, name: &str| {
             let target = dir.path().join(name);
@@ -438,9 +438,10 @@ mod tests {
             target
         };
         let (_, srgb) = pixels(&write(Color::Srgb, Format::Tiff, "srgb.tif"));
-        for (i, color) in [Color::DisplayP3, Color::AdobeRgb, Color::ProPhoto, Color::Own(own.into())]
-            .into_iter()
-            .enumerate()
+        for (i, color) in
+            [Color::DisplayP3, Color::AdobeRgb, Color::ProPhoto, Color::Own(own.into(), Intent::Relative)]
+                .into_iter()
+                .enumerate()
         {
             let (profile, wide) = pixels(&write(color.clone(), Format::Tiff, &format!("{i}.tif")));
             // Back to sRGB with the library, which knows nothing of the computation here.
@@ -491,7 +492,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("a.icc");
         std::fs::write(&file, ColorProfile::new_gray_with_gamma(2.2).encode().unwrap()).unwrap();
-        assert!(OwnProfile::load(&file).unwrap_err().contains("RGB"));
+        assert!(OwnProfile::load(&file).is_err());
         std::fs::write(&file, b"not a profile").unwrap();
         assert!(OwnProfile::load(&file).is_err());
         assert!(OwnProfile::load(&dir.path().join("missing.icc")).is_err());

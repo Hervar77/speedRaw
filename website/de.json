@@ -135,8 +135,8 @@
       "Richtet schiefe Horizonte und stürzende Linien automatisch gerade"
     ],
     [
-      "Farbräume",
-      "Exportiert in sRGB, Display P3, Adobe RGB, ProPhoto RGB oder mit eigenem ICC-Profil"
+      "Farbräume und Softproof",
+      "Exportiert in sRGB, Display P3, Adobe RGB, ProPhoto RGB oder mit eigenem ICC-Profil und zeigt den Druck vorher am Bildschirm"
     ],
     [
       "Dateiformate",

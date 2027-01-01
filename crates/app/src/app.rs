@@ -40,6 +40,7 @@ use crate::manual::Help;
 use crate::menu::{About, menu_id};
 use crate::offer::Offer;
 use crate::panel::section;
+use crate::proof::Proofing;
 use crate::removing::Removing;
 use crate::saver::{Done, Saver, Task};
 use crate::screen::Screen;
@@ -79,6 +80,7 @@ pub const SHORTCUTS: &[(&str, &str)] = &[
     (mark("Del"), mark("Remove selected mask or repair")),
     ("C", mark("Crop, Enter applies, Esc cancels")),
     ("V", mark("Before/after")),
+    ("S", mark("Soft proof on/off")),
     (mark("Ctrl + U"), mark("Adjust light automatically")),
     ("I", mark("Information on/off")),
     ("J", mark("Mark areas without detail on/off")),
@@ -311,6 +313,7 @@ pub struct App {
     pub help: Help,
     pub about: About,
     pub export: ExportDialog,
+    pub proofing: Proofing,
 
     start_view: Option<StartView>,
     screenshot: Option<Screenshot>,
@@ -440,6 +443,7 @@ impl App {
             help: Help::default(),
             about: About::default(),
             export: ExportDialog::default(),
+            proofing: Proofing::default(),
             start_view: args.view,
             screenshot: args.screenshot.map(Screenshot::new),
             scroll_test: args.scroll_test.then(ScrollTest::default),
@@ -515,7 +519,7 @@ impl App {
         let title = match (&purpose, folder) {
             (Purpose::Open, true) => tr("Open folder"),
             (Purpose::Open, false) => tr("Open photo"),
-            (Purpose::MonitorProfile, _) => tr("Choose color profile (.icc or .icm)"),
+            (Purpose::MonitorProfile | Purpose::ProofProfile, _) => tr("Choose color profile (.icc or .icm)"),
             (Purpose::ImportSource, _) => tr("Import photos from"),
             (Purpose::ImportTarget, _) => tr("Copy photos to"),
             (Purpose::Relocate(_), _) => tr("New location of the folder"),
@@ -523,6 +527,9 @@ impl App {
             (Purpose::LightroomFolder(_), _) => tr("Folder with the photos"),
         };
         dialog = dialog.set_title(title);
+        if purpose == Purpose::ProofProfile {
+            dialog = dialog.add_filter("ICC", &["icc", "icm", "ICC", "ICM"]);
+        }
         if purpose == Purpose::LightroomCatalog {
             dialog = dialog.add_filter("Lightroom Classic", &["lrcat"]);
         }
@@ -665,6 +672,10 @@ impl App {
                             _ => self.start_smart(Placing { kind: Kind::Subject, combine: None }),
                         }
                     }
+                    Some(StartView::Proof) => {
+                        self.show_photo();
+                        self.toggle_proof();
+                    }
                     Some(StartView::PhotoInfo) => {
                         self.show_photo();
                         self.tab = Tab::Info;
@@ -752,11 +763,11 @@ impl App {
         if self.tab == Tab::Crop {
             self.tab = self.sliders;
         }
-        let overlay = Overlay { mask: None, monitor: self.screen.table.clone(), clipping: self.clipping };
+        let overlay = self.overlay(None);
         let request = RenderRequest {
             edit: self.settings.resolve(self.edit.clone()),
             overlay,
-            compare: self.compare.is_double().then(|| self.settings.resolve(self.edit.before())),
+            compare: self.compare.is_double().then(|| self.compared()),
             ..Default::default()
         };
         self.worker.send(Command::Open { id: self.photo_id, path: path.clone(), request });
@@ -1044,13 +1055,23 @@ impl App {
         }
     }
 
+    fn overlay(&self, mask: Option<usize>) -> Overlay {
+        let monitor = self.screen.table.clone();
+        Overlay { mask, monitor, proof: self.proof(), clipping: self.clipping }
+    }
+
+    /// What the edited photo is compared with: the one before, or the same without soft proof.
+    fn compared(&self) -> EditState {
+        self.settings.resolve(if self.proofing.on { self.edit.clone() } else { self.edit.before() })
+    }
+
     pub fn render(&self, draft: bool) {
         let (edit, region) = match (&self.crop, &self.photo) {
             (Some(crop), _) => (EditState { crop: crop.crop, ..self.edit.clone() }, None),
             (None, photo) => {
                 let edit = match &self.looks.preview {
                     Some(preview) => preview.clone(),
-                    None if self.compare == Compare::Before => self.edit.before(),
+                    None if self.compare == Compare::Before && !self.proofing.on => self.edit.before(),
                     None => self.edit.clone(),
                 };
                 (edit, photo.as_ref().and_then(|p| p.region))
@@ -1059,7 +1080,7 @@ impl App {
         let backdrop = self.crop.is_some();
         let plain = !backdrop && self.compare == Compare::Off && self.looks.preview.is_none();
         let mask = self.shown_mask().filter(|_| plain);
-        let overlay = Overlay { mask, monitor: self.screen.table.clone(), clipping: self.clipping };
+        let overlay = self.overlay(mask);
         let temporary = self.compare == Compare::Before || backdrop || self.looks.preview.is_some();
         self.worker.send(Command::Render(RenderRequest {
             edit: self.settings.resolve(edit),
@@ -1068,8 +1089,7 @@ impl App {
             backdrop,
             region,
             overlay,
-            compare: (self.compare.is_double() && !backdrop)
-                .then(|| self.settings.resolve(self.edit.before())),
+            compare: (self.compare.is_double() && !backdrop).then(|| self.compared()),
         }));
     }
 
@@ -1132,7 +1152,7 @@ impl App {
             self.set_clipping(Clipping { shadows: on, highlights: on });
         }
         if pressed(Modifiers::COMMAND, Key::E) && !self.photos().is_empty() {
-            self.export.open = true;
+            self.open_export();
         }
         // The export window has number fields.
         if pressed(Modifiers::COMMAND, Key::A) && self.view == View::Grid && !self.survey.is_open() {
@@ -1205,6 +1225,9 @@ impl App {
         if pressed(Modifiers::NONE, Key::C) {
             self.show_photo();
             self.start_crop();
+        }
+        if pressed(Modifiers::NONE, Key::S) && self.view == View::Photo {
+            self.toggle_proof();
         }
         if pressed(Modifiers::NONE, Key::V) && self.view == View::Photo {
             self.toggle_compare();
@@ -1802,9 +1825,11 @@ impl eframe::App for App {
         }
         if in_photo {
             Panel::top("edit bar").exact_size(ACTION_ROW).frame(bar(12, 0)).show(ui, |ui| self.edit_bar(ui));
+            self.proof_bar(ui);
         }
         self.offer_bar(ui);
         self.update_preview();
+        self.update_proof();
         self.update_overlay();
         egui::CentralPanel::default()
             .frame(Frame::new().fill(theme::CANVAS).corner_radius(CornerRadius::ZERO))
@@ -2366,6 +2391,54 @@ mod tests {
         harness.get_all_by_label("Remove from the comparison").next().unwrap().click();
         steps(&mut harness, 3);
         assert!(!harness.state().in_survey());
+    }
+
+    /// The photo as a print, compared with the same one without it.
+    #[test]
+    fn soft_proof_shows_the_print() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::from_pixel(300, 200, image::Rgb([200, 90, 40]))
+            .save(dir.path().join("a.jpg"))
+            .unwrap();
+        let mut harness = start(dir.path());
+        // In a narrow window the options are in a menu.
+        harness.set_size(vec2(1500.0, 800.0));
+        assert!(harness.state().proof().is_none());
+        press(&mut harness, Key::S);
+        steps(&mut harness, 5);
+        assert!(harness.state().proof().is_some_and(|p| !p.mark));
+        harness.get_by_label("Mark colors").click();
+        steps(&mut harness, 3);
+        assert!(harness.state().proof().is_some_and(|p| p.mark));
+        // Papers are only for printers.
+        assert!(harness.query_by_label("Show paper").is_none() && harness.state().paper_color().is_none());
+
+        harness.state_mut().set_compare(Compare::SideBySide);
+        wait(&mut harness, "both pictures", |a| a.before_fit.shown.is_some());
+        assert!(harness.query_by_label("After").is_none());
+        harness.state_mut().set_compare(Compare::Before);
+        assert!(harness.state().proof().is_none());
+        harness.state_mut().set_compare(Compare::Off);
+
+        // Exporting takes the color space along.
+        harness.state_mut().proofing.color = rd_export::Color::DisplayP3;
+        steps(&mut harness, 3);
+        harness.get_by_label("Export …").click();
+        steps(&mut harness, 5);
+        assert!(harness.state().export.open);
+        assert!(harness.query_by_label_contains("Stronger colors on newer phones").is_some());
+        harness.state_mut().export.open = false;
+        steps(&mut harness, 3);
+        press(&mut harness, Key::S);
+        assert!(harness.state().proof().is_none());
+
+        // A file that is no profile leaves everything as it was.
+        let broken = dir.path().join("x.icc");
+        std::fs::write(&broken, "nothing").unwrap();
+        harness.state_mut().proof_with(broken);
+        assert_eq!(harness.state().proofing.color, rd_export::Color::DisplayP3);
+        assert!(harness.state().settings.proof.profile.is_none());
     }
 
     /// ProPhoto RGB needs 16 bits, JPEG does not have them.

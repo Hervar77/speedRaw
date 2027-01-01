@@ -874,6 +874,51 @@ fn monitor_table_matches_on_both_backends() {
     assert!(worst.unwrap() <= 2, "{worst:?}");
 }
 
+/// A print must look the same on both backends, and colors outside of sRGB have to reach its table.
+#[test]
+fn proofs_match_on_both_backends() {
+    let source = image(96, 64, None, detailed);
+    let size = 17;
+    let at = |i: usize| [i % size, i / size % size, i / size / size].map(|v| v as f32 / (size - 1) as f32);
+    // What the table gets, and as distance how far red and blue are apart.
+    let plain = (0..size * size * size).map(at).map(|[r, g, b]| [r, g, b, 4.0 * (r - b).abs()]).collect();
+    let table = std::sync::Arc::new(rd_core::Lut::with_fourth(size, plain).unwrap());
+    let edit = EditState {
+        saturation: 60.0,
+        grading: Grading {
+            shadows: Tint { hue: 250.0, saturation: 40.0, luminance: 0.0 },
+            ..Default::default()
+        },
+        grain: Grain { amount: 30.0, size: 40.0 },
+        ..Default::default()
+    };
+    for mark in [false, true] {
+        let mut shown = Vec::new();
+        for engine in [Some(&Engine::cpu()), gpu()].into_iter().flatten() {
+            let prepared = engine.prepare(&source, &Geometry::plain(&source), &[], None).unwrap();
+            let proof = Some(rd_pipeline::Proof { table: table.clone(), mark });
+            let overlay = Overlay { proof, ..Default::default() };
+            shown.push(match prepared.picture(&edit, prepared.full(), &overlay).unwrap() {
+                Picture::Cpu(image) => image,
+                Picture::Gpu(texture) => prepared.read_back(&texture).unwrap(),
+            });
+        }
+        let marked = shown[0].data.as_chunks::<4>().0.iter().filter(|p| p[..3] == [255, 0, 217]).count();
+        assert_eq!(marked > 50, mark, "{marked}");
+        if let [cpu, gpu] = &shown[..] {
+            // Right at the limit a pixel may be marked on only one of them.
+            let pixels = cpu.data.as_chunks::<4>().0.iter().zip(gpu.data.as_chunks::<4>().0);
+            let off = pixels.filter(|(a, b)| a.iter().zip(*b).any(|(a, b)| a.abs_diff(*b) > 2)).count();
+            assert!(off <= if mark { 20 } else { 0 }, "{off}");
+        }
+        if !mark {
+            // In sRGB, nothing would be stronger than its own primaries, which are paler in Rec.2020.
+            let strongest = |p: &[u8; 4]| p[..3].iter().max().unwrap() - p[..3].iter().min().unwrap();
+            assert!(shown[0].data.as_chunks::<4>().0.iter().map(strongest).max().unwrap() > 120);
+        }
+    }
+}
+
 #[test]
 fn clipping_is_marked_on_both_backends() {
     let colors = [[0.0; 3], [0.2; 3], [6.0; 3]];

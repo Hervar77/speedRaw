@@ -192,8 +192,9 @@ fn main() -> Result<()> {
         "adobe-rgb" => Color::AdobeRgb,
         "prophoto" => Color::ProPhoto,
         file => {
-            let profile = OwnProfile::load(Path::new(file)).map_err(|e| anyhow::anyhow!("{file}: {e}"))?;
-            Color::Own(profile.into())
+            let profile =
+                OwnProfile::for_export(Path::new(file)).map_err(|e| anyhow::anyhow!("{file}: {e}"))?;
+            Color::Own(profile.into(), Default::default())
         }
     };
     if color.needs_16_bits() && matches!(format, Format::Jpeg { .. }) {

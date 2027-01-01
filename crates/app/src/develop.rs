@@ -698,6 +698,7 @@ impl App {
     }
 
     pub fn photo_view(&mut self, ui: &mut Ui) {
+        let paper = self.paper_color();
         let area = ui.available_rect_before_wrap();
         if !self.filmstrip_open {
             // Otherwise the filmstrip requests the previews.
@@ -818,6 +819,10 @@ impl App {
             (visible, compare::divider(ui, visible, &mut self.divider))
         });
         let painter = ui.painter_at(area);
+        if let Some(paper) = paper {
+            // Next to black, no paper would look white.
+            painter.rect_filled(area, 0, paper);
+        }
         if let Some((texture, _)) = self.fit.shown.or(thumb) {
             painter.image(texture, rect, unit_uv(), Color32::WHITE);
         }
@@ -867,17 +872,21 @@ impl App {
         if let Some((visible, x)) = divider {
             compare::paint_divider(&painter, visible, x);
         }
+        let (left, right) = match self.proofing.on {
+            true => (tr("Without soft proof"), tr("Soft proof")),
+            false => (tr("Before"), tr("After")),
+        };
         match (self.compare, before_area) {
             (Compare::Off, _) => {}
             (Compare::Slider, _) => {
-                compare::paint_label(&painter, whole, false, tr("Before"));
-                compare::paint_label(&painter, whole, true, tr("After"));
+                compare::paint_label(&painter, whole, false, left);
+                compare::paint_label(&painter, whole, true, right);
             }
             (_, Some(place)) => {
-                compare::paint_label(&painter, place, false, tr("Before"));
-                compare::paint_label(&painter, area, false, tr("After"));
+                compare::paint_label(&painter, place, false, left);
+                compare::paint_label(&painter, area, false, right);
             }
-            (_, None) => compare::paint_label(&painter, area, false, tr("Before")),
+            (_, None) => compare::paint_label(&painter, area, false, left),
         }
     }
 

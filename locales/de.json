@@ -822,6 +822,19 @@
     "More green and blue, for printing. Only if the lab or program asks for it, otherwise the photo looks pale.": "Mehr Grün und Blau, für den Druck. Nur wählen, wenn das Labor oder Programm danach fragt, sonst wirkt das Foto blass.",
     "Every color the program can compute, saved with 16 bits. For going on working in other programs.": "Alle Farben, die das Programm berechnen kann, gespeichert mit 16 Bit. Zum Weiterbearbeiten in anderen Programmen.",
     "Colors the profile does not have become the closest ones it has.": "Farben, die das Profil nicht enthält, werden durch die nächstliegenden ersetzt.",
-    "Choose color profile": "Farbprofil auswählen"
+    "Choose color profile": "Farbprofil auswählen",
+    "Soft proof": "Softproof",
+    "Without soft proof": "Ohne Softproof",
+    "Soft proof on/off": "Softproof ein/aus",
+    "Shows how the photo will look in another color space or printed (S)": "Zeigt, wie das Foto in einem anderen Farbraum oder gedruckt aussieht (S)",
+    "Printers and papers on this computer": "Drucker und Papiere auf diesem Rechner",
+    "Profile for the soft proof": "Profil für den Softproof",
+    "Show paper": "Papier zeigen",
+    "Shows the tone of the paper and how weak black is on it": "Zeigt den Farbton des Papiers und wie schwach Schwarz darauf wirkt",
+    "Keep gradations": "Abstufungen erhalten",
+    "All colors move closer together, so that gradations remain in strong colors. Otherwise only the colors that cannot be printed are replaced (perceptual instead of relative colorimetric).": "Alle Farben rücken enger zusammen, damit in kräftigen Farben die Abstufungen erhalten bleiben. Sonst werden nur die Farben ersetzt, die sich nicht drucken lassen (perzeptiv statt relativ farbmetrisch).",
+    "Mark colors": "Farben markieren",
+    "Colors that cannot be printed become magenta": "Farben, die sich nicht drucken lassen, werden magenta",
+    "Options": "Optionen"
   }
 }

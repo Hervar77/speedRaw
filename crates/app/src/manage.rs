@@ -33,6 +33,8 @@ use crate::widgets::label_name;
 pub enum Purpose {
     /// Color profile of the monitor.
     MonitorProfile,
+    /// Profile of a printer, for the soft proof.
+    ProofProfile,
     Open,
     ImportSource,
     ImportTarget,
@@ -907,6 +909,7 @@ impl App {
                 self.settings.monitor = MonitorProfile::File(path);
                 self.apply_settings();
             }
+            Purpose::ProofProfile => self.proof_with(path),
             Purpose::ImportSource => self.manage.import.source = Some(path),
             Purpose::ImportTarget => self.manage.import.target = Some(path),
             Purpose::LightroomCatalog => self.manage.lightroom.open(path),

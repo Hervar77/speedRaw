@@ -134,6 +134,20 @@ Bei PNG kannst du das *Motiv freistellen*. Dafür brauchst du eine Maske mit ein
 
 DNG speichert die RAW-Daten verlustfrei und steht deshalb nur für RAW-Fotos zur Verfügung. Deine Bearbeitung wird nicht in die Bilddaten eingerechnet, sondern liegt als `.xmp`-Datei daneben. Andere Programme können diese Bearbeitung nicht lesen.
 
+## Softproof: den Druck vorher ansehen
+
+Papier zeigt weniger Farben als ein Monitor, und Schwarz wirkt darauf schwächer. Mit **S** oder *Softproof* über dem Foto siehst du beim Entwickeln, wie das Foto gedruckt aussieht.
+
+Wähle links in der Leiste das Profil. Unter *Drucker und Papiere auf diesem Rechner* stehen Profile, die dein System oder Druckertreiber mitbringt. Das Profil deines Labors oder Papiers lädst du mit *Eigenes Profil …*, meist gibt es die `.icc`-Datei auf der Website des Anbieters. Auch CMYK-Profile von Druckereien funktionieren hier.
+
+- **Farben markieren:** Farben, die sich nicht drucken lassen, werden magenta. Nimm dort zum Beispiel die Sättigung zurück. Kleine Flächen stören meist nicht.
+- **Papier zeigen:** Ahmt den Farbton des Papiers und das schwächere Schwarz nach. Im ersten Moment wirkt das flau, nach kurzer Zeit gewöhnt sich das Auge daran. Auch die Fläche um das Foto bekommt deshalb die Farbe des Papiers.
+- **Abstufungen erhalten:** Rückt alle Farben etwas zusammen, damit in kräftigen Farben keine Zeichnung verloren geht. Ohne Häkchen werden nur die Farben ersetzt, die sich nicht drucken lassen, alle anderen bleiben genau. Probiere aus, was dem Foto besser steht.
+- **Vergleichen:** Die Vergleichsansichten zeigen dann das Foto ohne und mit Softproof.
+- **Exportieren** übernimmt das gewählte Profil, sofern sich Fotos damit speichern lassen. Bei CMYK-Profilen geht das nicht, frage deine Druckerei, welchen Farbraum sie haben möchte.
+
+Verbindlich ist der Softproof nur auf einem kalibrierten Monitor. Die Datei und deine Bearbeitung verändert er nicht.
+
 ## HDR aus Belichtungsreihen
 
 Ist der Kontrast einer Szene zu groß für ein einzelnes Foto, nimm mehrere RAW-Fotos mit unterschiedlicher Belichtung auf, zum Beispiel mit der Belichtungsreihe (Bracketing) deiner Kamera. Wähle sie in der Bibliothek aus und klicke in der Leiste über den Fotos auf *HDR*, oder per Rechtsklick auf *Belichtungsreihe zu HDR zusammenführen*.

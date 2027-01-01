@@ -1,6 +1,7 @@
 //! Window for exporting photos.
 
 use crate::dialog;
+use crate::proof::name;
 use crate::theme;
 use crate::widgets::Slider;
 use rd_i18n::tr;
@@ -10,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use eframe::egui::{self, ComboBox, Ui, vec2};
-use rd_export::{Color, Format, Options, OwnProfile};
+use rd_export::{Color, Format, Intent, Options, OwnProfile};
 
 /// Export in progress.
 struct Batch {
@@ -179,7 +180,7 @@ impl ExportDialog {
         match self.picked.1.try_recv() {
             Ok(Picked::Folder(folder)) => self.folder = Some(folder),
             Ok(Picked::Profile(Ok(profile))) => {
-                (self.color, self.color_error) = (Color::Own(profile.into()), None);
+                (self.color, self.color_error) = (Color::Own(profile.into(), Intent::Relative), None);
             }
             Ok(Picked::Profile(Err(e))) => self.color_error = Some(e),
             Err(_) => {}
@@ -255,14 +256,6 @@ impl ExportDialog {
         if self.kind == Kind::Jpeg && self.color.needs_16_bits() {
             self.color = Color::Srgb;
         }
-        let adobe = tr("Compatible with Adobe RGB (1998)");
-        let name = |color: &Color| match color {
-            Color::Srgb => "sRGB".to_owned(),
-            Color::DisplayP3 => "Display P3".to_owned(),
-            Color::AdobeRgb => adobe.to_owned(),
-            Color::ProPhoto => "ProPhoto RGB".to_owned(),
-            Color::Own(profile) => profile.name.clone(),
-        };
         dialog::group(ui, tr("Color space"), |ui| {
             let old = self.color.clone();
             let mut choose = false;
@@ -277,7 +270,7 @@ impl ExportDialog {
                         ui.selectable_value(&mut self.color, color, text);
                     }
                 }
-                if matches!(old, Color::Own(_)) {
+                if matches!(old, Color::Own(..)) {
                     let _ = ui.selectable_label(true, name(&old));
                 }
                 ui.separator();
@@ -303,13 +296,30 @@ impl ExportDialog {
                     Color::ProPhoto => tr(
                         "Every color the program can compute, saved with 16 bits. For going on working in other programs.",
                     ),
-                    Color::Own(_) => tr("Colors the profile does not have become the closest ones it has."),
+                    Color::Own(..) => tr("Colors the profile does not have become the closest ones it has."),
                 },
             );
+            if let Color::Own(profile, intent) = &mut self.color
+                && profile.has_intents
+            {
+                let mut keep = *intent == Intent::Perceptual;
+                ui.checkbox(&mut keep, tr("Keep gradations")).on_hover_text(tr(
+                    "All colors move closer together, so that gradations remain in strong colors. Otherwise only the colors that cannot be printed are replaced (perceptual instead of relative colorimetric).",
+                ));
+                *intent = if keep { Intent::Perceptual } else { Intent::Relative };
+            }
             if let Some(error) = &self.color_error {
                 ui.colored_label(theme::ERROR, error);
             }
         });
+    }
+
+    /// Opens the window with this color space.
+    pub fn use_color(&mut self, color: Color) {
+        if self.kind == Kind::Dng {
+            self.kind = Kind::Jpeg;
+        }
+        (self.open, self.color, self.color_error) = (true, color, None);
     }
 
     fn pick_profile(&self, ctx: &egui::Context) {
@@ -320,7 +330,7 @@ impl ExportDialog {
         let (sender, ctx) = (self.picked.0.clone(), ctx.clone());
         std::thread::spawn(move || {
             if let Some(file) = pollster::block_on(choice) {
-                let _ = sender.send(Picked::Profile(OwnProfile::load(file.path())));
+                let _ = sender.send(Picked::Profile(OwnProfile::for_export(file.path())));
                 ctx.request_repaint();
             }
         });

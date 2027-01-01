@@ -27,6 +27,7 @@ mod menu;
 mod offer;
 mod panel;
 mod people;
+mod proof;
 mod removing;
 mod saver;
 mod screen;
@@ -71,6 +72,8 @@ enum StartView {
     SideBySide,
     Stacked,
     Slider,
+    /// Photo as a print
+    Proof,
     /// Photo with an example mask
     Masks,
     Heal,

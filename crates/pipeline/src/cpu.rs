@@ -443,7 +443,7 @@ fn tone(p: &DevelopParams, v: f32, contrast: f32) -> f32 {
     x
 }
 
-fn srgb_encode(v: f32) -> f32 {
+pub fn srgb_encode(v: f32) -> f32 {
     if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }
 }
 

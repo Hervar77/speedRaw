@@ -50,6 +50,7 @@ speedRaw never writes to your originals. Edits go into a small XMP file next to 
 - **Start with one click:** light and white balance can be set automatically, crooked horizons and converging lines are straightened, and the lens is recognized and corrected with the profiles of the Lensfun project.
 - **Then go as deep as you like:** tone curves, an eight-color mixer, color grading, clarity and dehaze, sharpening, film grain, and four ways of tone mapping (standard, linear, ACES Filmic, AgX).
 - **High ISO:** two optional models remove noise from raw photos far better than a slider can.
+- **See the print in advance:** the soft proof shows a photo with the profile of your lab or paper, including its tone, and marks colors that cannot be printed.
 - **Change your mind:** compare before and after with a slider, jump to any step in the history, keep versions of a photo as snapshots, and copy settings to a whole series.
 
 **Formats:** raw files of all common cameras, JPEG, PNG, TIFF, HEIC, AVIF and JPEG XL. Export as JPEG, PNG or 16-bit TIFF in sRGB, Display P3, Adobe RGB, ProPhoto RGB or with your own ICC profile, or as DNG, which keeps the raw data without loss.

@@ -391,7 +391,7 @@ impl Loaded {
         };
         let size = self.geometry.full_size().map(|v| v as usize);
         let region = request.region.and_then(|r| clip(r, size));
-        let overlay = Overlay { mask: None, ..request.overlay.clone() };
+        let overlay = Overlay { mask: None, proof: None, ..request.overlay.clone() };
         let old = self.compared.take();
         if old.as_ref().is_some_and(|c| c.edit == *edit && c.region == region && c.overlay == overlay) {
             self.compared = old;
@@ -402,7 +402,7 @@ impl Loaded {
             old.filter(|c| c.edit.same_geometry(edit)).map_or((None, None), |c| (c.view, c.full));
         // The state before does not have the work of a model either.
         let noisy = self.noise.original.as_ref().filter(|_| edit.noise.ai != self.noise.applied);
-        let own = noisy.is_some() || !request.edit.spots.is_empty();
+        let own = noisy.is_some() || request.edit.spots != edit.spots;
         if let Some(original) = noisy {
             if view.is_none() || (region.is_some() && full.is_none()) {
                 let base = engine.load(original)?;

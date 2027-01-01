@@ -12,6 +12,7 @@ use crate::app::App;
 use crate::develop::name_list;
 use crate::dialog;
 use crate::manage::Purpose;
+use crate::proof::ProofSettings;
 
 /// Folder name for settings, catalog and cache.
 pub const FOLDER: &str = rd_core::APP_FOLDER;
@@ -32,6 +33,7 @@ pub struct Settings {
     pub people: bool,
     /// Offer settings other programs have stored with the photos.
     pub offer_settings: bool,
+    pub proof: ProofSettings,
 }
 
 /// Where the color profile of the monitor comes from.
@@ -55,6 +57,7 @@ impl Default for Settings {
             ai: true,
             people: false,
             offer_settings: true,
+            proof: ProofSettings::default(),
         }
     }
 }
@@ -219,6 +222,7 @@ mod tests {
             ai: false,
             people: true,
             offer_settings: false,
+            proof: ProofSettings { profile: Some("/p.icc".into()), paper: true, ..Default::default() },
         };
         settings.save(Some(&folder)).unwrap();
         assert_eq!(Settings::load(Some(&folder)), settings);

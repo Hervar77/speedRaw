@@ -4,11 +4,12 @@ Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide hab
 
 ## In Arbeit
 
-Seit 0.5.50: 1 neue Funktion, das ergibt bisher 0.6.51.
+Seit 0.5.50: 2 neue Funktionen, das ergibt bisher 0.6.52.
 
 ### Neu
 
 - **Farbräume beim Export:** Außer sRGB auch Display P3, Adobe RGB, ProPhoto RGB mit 16 Bit und eigene ICC-Profile.
+- **Softproof:** Zeigt beim Entwickeln, wie das Foto auf einem bestimmten Papier aussieht, und markiert Farben, die sich nicht drucken lassen.
 
 ## 0.5.50 (01.01.2027)
 

@@ -6,6 +6,8 @@ use rd_core::{
 use crate::local::LocalMap;
 use crate::tone;
 
+/// Color for what cannot be printed.
+pub const UNPRINTABLE: [f32; 3] = [1.0, 0.0, 0.85];
 /// Share of the channels in the brightness in Rec.2020.
 pub const LUMA: [f32; 3] = [0.2627, 0.678, 0.0593];
 /// Base curve for raw pictures: lifted midtones and base contrast. Both values were fitted to the
@@ -62,7 +64,8 @@ pub struct DevelopParams {
     /// Number of masks, width of their region, values per pixel, colored mask + 1.
     pub masks: [u32; 4],
     /// Position of the picture region in that of the masks, size of the monitor table (0 without),
-    /// clipping marks: 1 for shadows, 2 for highlights.
+    /// marks: 1 for clipped shadows, 2 for highlights. 4: the table is a proof, 8: mark what it cannot
+    /// show.
     pub mask_offset: [u32; 4],
     /// 2 for ACES, 3 for AgX, otherwise 0. Then factors for the light before and the result after.
     pub tone_map: [f32; 4],
