@@ -360,7 +360,7 @@ impl Prepared {
         self.check(region)?;
         let Backend::Gpu(gpu) = &self.image else {
             return Ok(self
-                .develop_cpu(edit, region, None, Clipping::default(), to_rgba8)
+                .develop_cpu::<_, false>(edit, region, None, Clipping::default(), to_rgba8)
                 .into_image(region));
         };
         // Large pictures in strips, so that the intermediate pictures fit into graphics memory.
@@ -391,7 +391,8 @@ impl Prepared {
                 Picture::Gpu(self.develop_gpu(p, edit, region, *mask, monitor.as_deref(), *clipping)?)
             }
             Backend::Cpu(_) => {
-                let mut image = self.develop_cpu(edit, region, *mask, *clipping, to_rgba8).into_image(region);
+                let mut image =
+                    self.develop_cpu::<_, false>(edit, region, *mask, *clipping, to_rgba8).into_image(region);
                 if let Some(monitor) = monitor {
                     monitor.apply_rgba8(&mut image.data);
                 }
@@ -435,7 +436,7 @@ impl Prepared {
         gpu.develop(&plan.develop, plan.detail.as_ref(), masks, monitor, region)
     }
 
-    fn develop_cpu<T: Send + Clone + Default>(
+    fn develop_cpu<T: Send + Clone + Default, const WIDE: bool>(
         &self,
         edit: &EditState,
         region: Rect,
@@ -453,7 +454,15 @@ impl Prepared {
             detail.map(|d| (detail::run(&image.pixels, width, &d, weights.as_ref()), d.size[0] as usize));
         let (pixels, width) = refined.as_ref().map_or((&image.pixels, width), |(p, w)| (p, *w));
         let map = &self.map;
-        cpu::develop_region((pixels, width), &develop, map, weights.as_ref(), region.width, &mut out, write);
+        cpu::develop_region::<_, WIDE>(
+            (pixels, width),
+            &develop,
+            map,
+            weights.as_ref(),
+            region.width,
+            &mut out,
+            write,
+        );
         out
     }
 
@@ -468,8 +477,22 @@ impl Prepared {
     /// 16 bits per channel, sRGB. `None` on the GPU, whose result only has 8 bits.
     pub fn render_rgb16(&self, edit: &EditState) -> Option<Vec<[u16; 3]>> {
         (!self.is_gpu()).then(|| {
-            self.develop_cpu(edit, self.full(), None, Clipping::default(), |p| {
+            self.develop_cpu::<_, false>(edit, self.full(), None, Clipping::default(), |p| {
                 p.map(|v| (v * 65535.0 + 0.5) as u16)
+            })
+        })
+    }
+
+    /// For color spaces larger than sRGB: `write` gets linear sRGB, where colors outside of it have
+    /// values below 0 or above 1. `None` on the GPU.
+    pub fn render_wide<T: Send + Clone + Default>(
+        &self,
+        edit: &EditState,
+        write: impl Fn([f32; 3]) -> T + Sync,
+    ) -> Option<Vec<T>> {
+        (!self.is_gpu()).then(|| {
+            self.develop_cpu::<_, true>(edit, self.full(), None, Clipping::default(), |p| {
+                write(p.map(cpu::srgb_decode_wide))
             })
         })
     }
@@ -487,7 +510,7 @@ impl Prepared {
             weights(m, &m.params(&self.color, &self.geometry, size, region), &self.small)
         });
         let mut out = vec![[0; 4]; region.width * region.height];
-        cpu::develop_region(
+        cpu::develop_region::<_, false>(
             (&self.small.pixels, region.width),
             &params,
             &self.map,

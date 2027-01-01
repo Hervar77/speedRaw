@@ -1,6 +1,7 @@
 //! Window for exporting photos.
 
 use crate::dialog;
+use crate::theme;
 use crate::widgets::Slider;
 use rd_i18n::tr;
 use std::path::{Path, PathBuf};
@@ -8,8 +9,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use eframe::egui::{self, Ui, vec2};
-use rd_export::{Format, Options};
+use eframe::egui::{self, ComboBox, Ui, vec2};
+use rd_export::{Color, Format, Options, OwnProfile};
 
 /// Export in progress.
 struct Batch {
@@ -36,11 +37,20 @@ pub struct ExportDialog {
     kind: Kind,
     quality: u8,
     cut_out: bool,
+    color: Color,
+    /// Why the chosen profile cannot be used.
+    color_error: Option<String>,
     limit: bool,
     max_edge: u32,
     /// `None`: subfolder "Export" next to the photo.
     folder: Option<PathBuf>,
-    picked: (Sender<PathBuf>, Receiver<PathBuf>),
+    picked: (Sender<Picked>, Receiver<Picked>),
+}
+
+/// Answer of a file dialog.
+enum Picked {
+    Folder(PathBuf),
+    Profile(Result<OwnProfile, String>),
 }
 
 impl Default for ExportDialog {
@@ -51,6 +61,8 @@ impl Default for ExportDialog {
             kind: Kind::Jpeg,
             quality: 90,
             cut_out: false,
+            color: Color::Srgb,
+            color_error: None,
             limit: false,
             max_edge: 2048,
             folder: None,
@@ -159,12 +171,18 @@ impl ExportDialog {
             Kind::Tiff => Format::Tiff,
             Kind::Dng => Format::Dng,
         };
-        (Options { format, max_edge: self.limit.then_some(self.max_edge) }, self.target(photo))
+        let max_edge = self.limit.then_some(self.max_edge);
+        (Options { format, color: self.color.clone(), max_edge }, self.target(photo))
     }
 
     fn options(&mut self, ui: &mut Ui, photo: &Path) {
-        if let Ok(folder) = self.picked.1.try_recv() {
-            self.folder = Some(folder);
+        match self.picked.1.try_recv() {
+            Ok(Picked::Folder(folder)) => self.folder = Some(folder),
+            Ok(Picked::Profile(Ok(profile))) => {
+                (self.color, self.color_error) = (Color::Own(profile.into()), None);
+            }
+            Ok(Picked::Profile(Err(e))) => self.color_error = Some(e),
+            Err(_) => {}
         }
         let folder = self.target(photo);
         dialog::group(ui, tr("Format"), |ui| {
@@ -214,6 +232,7 @@ impl ExportDialog {
             });
         }
         if self.kind != Kind::Dng {
+            self.colors(ui);
             dialog::group(ui, tr("Size"), |ui| {
                 ui.horizontal(|ui| {
                     ui.selectable_value(&mut self.limit, false, tr("Full"));
@@ -231,6 +250,82 @@ impl ExportDialog {
         });
     }
 
+    fn colors(&mut self, ui: &mut Ui) {
+        // 8 bits are not enough for it.
+        if self.kind == Kind::Jpeg && self.color.needs_16_bits() {
+            self.color = Color::Srgb;
+        }
+        let adobe = tr("Compatible with Adobe RGB (1998)");
+        let name = |color: &Color| match color {
+            Color::Srgb => "sRGB".to_owned(),
+            Color::DisplayP3 => "Display P3".to_owned(),
+            Color::AdobeRgb => adobe.to_owned(),
+            Color::ProPhoto => "ProPhoto RGB".to_owned(),
+            Color::Own(profile) => profile.name.clone(),
+        };
+        dialog::group(ui, tr("Color space"), |ui| {
+            let old = self.color.clone();
+            let mut choose = false;
+            // The side panel is narrower than the window.
+            let width = ui.available_width().min(300.0);
+            let list =
+                ComboBox::from_id_salt("color space").selected_text(name(&old)).width(width).truncate();
+            let list = list.show_ui(ui, |ui| {
+                for color in [Color::Srgb, Color::DisplayP3, Color::AdobeRgb, Color::ProPhoto] {
+                    if !(color.needs_16_bits() && self.kind == Kind::Jpeg) {
+                        let text = name(&color);
+                        ui.selectable_value(&mut self.color, color, text);
+                    }
+                }
+                if matches!(old, Color::Own(_)) {
+                    let _ = ui.selectable_label(true, name(&old));
+                }
+                ui.separator();
+                choose = ui.selectable_label(false, tr("Own profile …")).clicked();
+            });
+            crate::develop::name_list(&list.response, tr("Color space"));
+            if choose {
+                self.pick_profile(ui.ctx());
+            }
+            if self.color != old {
+                self.color_error = None;
+            }
+            dialog::hint(
+                ui,
+                match self.color {
+                    Color::Srgb => tr("Looks right everywhere: internet, phones and most photo labs."),
+                    Color::DisplayP3 => tr(
+                        "Stronger colors on newer phones, Apple devices and good monitors. Programs that ignore the profile show them too pale.",
+                    ),
+                    Color::AdobeRgb => tr(
+                        "More green and blue, for printing. Only if the lab or program asks for it, otherwise the photo looks pale.",
+                    ),
+                    Color::ProPhoto => tr(
+                        "Every color the program can compute, saved with 16 bits. For going on working in other programs.",
+                    ),
+                    Color::Own(_) => tr("Colors the profile does not have become the closest ones it has."),
+                },
+            );
+            if let Some(error) = &self.color_error {
+                ui.colored_label(theme::ERROR, error);
+            }
+        });
+    }
+
+    fn pick_profile(&self, ctx: &egui::Context) {
+        let choice = rfd::AsyncFileDialog::new()
+            .set_title(tr("Choose color profile"))
+            .add_filter("ICC", &["icc", "icm"])
+            .pick_file();
+        let (sender, ctx) = (self.picked.0.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            if let Some(file) = pollster::block_on(choice) {
+                let _ = sender.send(Picked::Profile(OwnProfile::load(file.path())));
+                ctx.request_repaint();
+            }
+        });
+    }
+
     fn pick_folder(&self, ctx: &egui::Context, current: &Path) {
         let start = current.ancestors().find(|p| p.is_dir()).unwrap_or(current);
         let choice = rfd::AsyncFileDialog::new()
@@ -240,7 +335,7 @@ impl ExportDialog {
         let (sender, ctx) = (self.picked.0.clone(), ctx.clone());
         std::thread::spawn(move || {
             if let Some(folder) = pollster::block_on(choice) {
-                let _ = sender.send(folder.path().to_owned());
+                let _ = sender.send(Picked::Folder(folder.path().to_owned()));
                 ctx.request_repaint();
             }
         });

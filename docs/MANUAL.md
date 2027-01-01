@@ -116,7 +116,19 @@ Ctrl + Shift + C copies settings, Ctrl + Shift + V pastes them, in the library t
 
 ## Export (Ctrl + E)
 
-JPEG, PNG or TIFF with 16 bits, at full size or limited to a long edge. Existing files are never overwritten. All three always use sRGB.
+JPEG, PNG or TIFF with 16 bits, at full size or limited to a long edge. Existing files are never overwritten.
+
+Choose the **color space** below. The matching color profile is always part of the file:
+
+| Color space | For |
+|---|---|
+| sRGB | The internet, phones and most photo labs. Always right if you are not sure. |
+| Display P3 | Stronger colors on newer phones, Apple devices and good monitors |
+| Compatible with Adobe RGB (1998) | Printing, if the lab or program asks for it |
+| ProPhoto RGB | Going on working in other programs, only as TIFF or PNG, with 16 bits |
+| Own profile … | An ICC profile from a file, for example from a lab. It has to be for RGB, not for CMYK. |
+
+Larger is not automatically better: programs and labs that ignore the profile show a photo in a large color space too pale. While developing, you only see colors within sRGB, so very strong ones can be a little stronger in the file.
 
 PNG can *cut out the subject*: only what the first mask with a subject or object shows remains, the rest is transparent. Create that mask first. Corrections you made to the mask count too, its sliders are optional.
 

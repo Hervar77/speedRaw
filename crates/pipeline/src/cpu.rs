@@ -33,8 +33,9 @@ impl CpuImage {
 }
 
 /// Develops a region to sRGB, 0 to 1. `pixels` has `width` columns, `params.offset` is the position
-/// of the region in it. `write` stores each pixel.
-pub fn develop_region<T: Send>(
+/// of the region in it. `write` stores each pixel. `WIDE` keeps colors outside of sRGB, as values below
+/// 0 and above 1.
+pub fn develop_region<T: Send, const WIDE: bool>(
     (pixels, width): (&[Rgb], usize),
     params: &DevelopParams,
     map: &LocalMap,
@@ -57,7 +58,7 @@ pub fn develop_region<T: Send>(
                     shown = f32::from(w.values[pixel * w.stride + mask]) / 65535.0;
                 }
             }
-            let color = develop(params, map, *p, [x, y], &local);
+            let color = develop::<WIDE>(params, map, *p, [x, y], &local);
             let color = mark_clipping(params.mask_offset[3], color);
             *out = write(std::array::from_fn(|c| color[c] + (OVERLAY[c] - color[c]) * shown * 0.6));
         }
@@ -255,7 +256,13 @@ fn mul(m: &[[f32; 4]; 3], v: Rgb) -> Rgb {
     std::array::from_fn(|r| m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2])
 }
 
-fn develop(p: &DevelopParams, map: &LocalMap, source: Rgb, pixel: [usize; 2], local: &Adjust) -> Rgb {
+fn develop<const WIDE: bool>(
+    p: &DevelopParams,
+    map: &LocalMap,
+    source: Rgb,
+    pixel: [usize; 2],
+    local: &Adjust,
+) -> Rgb {
     let [exposure, contrast, highlights, shadows] = local[0];
     let (highlights, shadows) = (p.highlights + highlights, p.shadows + shadows);
     let (clarity, dehaze) = (p.clarity + local[1][2], (p.dehaze + local[1][3]).clamp(-1.0, 1.0));
@@ -326,20 +333,21 @@ fn develop(p: &DevelopParams, map: &LocalMap, source: Rgb, pixel: [usize; 2], lo
     let saturation = (p.saturation * (1.0 + p.vibrance * 0.8 * paleness) + colorful).max(0.0);
     let mut color = mul(&p.to_display, toned.map(|v| luma + (v - luma) * saturation));
     if p.use_grading != 0.0 {
-        color = grade(p, color);
+        color = grade::<WIDE>(p, color);
     }
     if local[3] != [0.0; 4] {
-        let lab = oklab::from_linear(color.map(|v| v.max(0.0)));
+        let lab = oklab::from_linear(if WIDE { color } else { color.map(|v| v.max(0.0)) });
         let room = (lab[0] * 4.0).min(1.0) * ((1.0 - lab[0]) * 8.0).clamp(0.0, 1.0);
         color = oklab::to_linear([lab[0], lab[1] + room * local[3][0], lab[2] + room * local[3][1]]);
     }
-    let mut encoded = color.map(|v| srgb_encode(v.clamp(0.0, 1.0)));
+    let mut encoded = color.map(|v| if WIDE { srgb_encode_wide(v) } else { srgb_encode(v.clamp(0.0, 1.0)) });
     if p.grain[0] != 0.0 {
-        let bright = 0.3 * encoded[0] + 0.6 * encoded[1] + 0.1 * encoded[2];
+        let [r, g, b] = encoded.map(|v| v.clamp(0.0, 1.0));
+        let bright = 0.3 * r + 0.6 * g + 0.1 * b;
         let speck = grain([position[0] * p.grain[1], position[1] * p.grain[2]]);
         // There is no grain in pure black and white.
         let change = speck * p.grain[0] * (4.0 * bright * (1.0 - bright)).max(0.0).sqrt();
-        encoded = encoded.map(|v| (v + change).clamp(0.0, 1.0));
+        encoded = encoded.map(|v| if WIDE { v + change } else { (v + change).clamp(0.0, 1.0) });
     }
     encoded
 }
@@ -360,8 +368,8 @@ fn mix_colors(p: &DevelopParams, color: Rgb) -> Rgb {
     oklab::to_linear([light, (a * cos - b * sin) * scale, (a * sin + b * cos) * scale])
 }
 
-fn grade(p: &DevelopParams, color: Rgb) -> Rgb {
-    let lab = oklab::from_linear(color.map(|v| v.max(0.0)));
+fn grade<const WIDE: bool>(p: &DevelopParams, color: Rgb) -> Rgb {
+    let lab = oklab::from_linear(if WIDE { color } else { color.map(|v| v.max(0.0)) });
     let dark = 1.0 - smoothstep(p.ranges[0], p.ranges[1], lab[0]);
     let bright = smoothstep(p.ranges[1], p.ranges[2], lab[0]);
     let weights = [dark, (1.0 - dark - bright).max(0.0), bright, 1.0];
@@ -437,6 +445,15 @@ fn tone(p: &DevelopParams, v: f32, contrast: f32) -> f32 {
 
 fn srgb_encode(v: f32) -> f32 {
     if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }
+}
+
+fn srgb_encode_wide(v: f32) -> f32 {
+    srgb_encode(v.abs()).copysign(v)
+}
+
+/// The other way round from values that may lie outside of sRGB.
+pub fn srgb_decode_wide(v: f32) -> f32 {
+    srgb_decode(v.abs()).copysign(v)
 }
 
 fn srgb_decode(v: f32) -> f32 {

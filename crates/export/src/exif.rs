@@ -9,7 +9,8 @@ enum Value {
     Rational(u32, u32),
 }
 
-pub fn build(info: &PhotoInfo, software: &str) -> Vec<u8> {
+/// `srgb`: the picture is in this color space, otherwise only its profile tells.
+pub fn build(info: &PhotoInfo, software: &str, srgb: bool) -> Vec<u8> {
     let text = |tag: u16, value: &str| (!value.is_empty()).then(|| (tag, Value::Ascii(value.to_owned())));
     let thousandths = |v: f32| Value::Rational((v * 1000.0).round() as u32, 1000);
     let shutter = info
@@ -22,6 +23,7 @@ pub fn build(info: &PhotoInfo, software: &str) -> Vec<u8> {
         info.iso.map(|v| (0x8827, Value::Short(v.min(65535) as u16))),
         info.taken.as_deref().and_then(|v| text(0x9003, v)),
         info.focal_length.map(|v| (0x920A, thousandths(v))),
+        Some((0xA001, Value::Short(if srgb { 1 } else { 0xFFFF }))),
         info.lens.as_deref().and_then(|v| text(0xA434, v)),
     ]
     .into_iter()

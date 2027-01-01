@@ -1002,7 +1002,8 @@ impl Server {
                 Kind::Tiff => Format::Tiff,
                 Kind::Dng => Format::Dng,
             };
-            let options = Options { format, max_edge: p.max_edge.map(|e| e.max(16)) };
+            let options =
+                Options { format, color: Default::default(), max_edge: p.max_edge.map(|e| e.max(16)) };
             each(library, &p.photos, MAX_EXPORTS, |photo| export_one(library, photo, folder, &options))
         })
         .await

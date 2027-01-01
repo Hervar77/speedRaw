@@ -1,12 +1,12 @@
 //! Develops a file without an interface: `rd-cli photo.cr3 photo.jpg --exposure 0.5`
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, ValueEnum};
 use rd_core::{AiNoise, DenoiseModel, ToneMap};
-use rd_export::{Format, Options, export, focus, hdr, panorama};
+use rd_export::{Color, Format, Options, OwnProfile, export, focus, hdr, panorama};
 use rd_pipeline::{BackendChoice, Engine};
 use rd_sidecar::{Record, Store};
 
@@ -66,6 +66,9 @@ struct Args {
     /// JPEG quality
     #[arg(long, default_value_t = 90, value_parser = clap::value_parser!(u8).range(1..=100))]
     quality: u8,
+    /// Color space: srgb, display-p3, adobe-rgb, prophoto (only for TIFF and PNG), or an ICC profile
+    #[arg(long, default_value = "srgb", value_name = "NAME OR FILE")]
+    color: String,
     /// PNG with only the subject on a transparent background. Needs a mask made in the program.
     #[arg(long)]
     cut_out: bool,
@@ -183,9 +186,24 @@ fn main() -> Result<()> {
     }
 
     let start = Instant::now();
-    let options = Options { format, max_edge: args.max_edge };
+    let color = match args.color.as_str() {
+        "srgb" => Color::Srgb,
+        "display-p3" => Color::DisplayP3,
+        "adobe-rgb" => Color::AdobeRgb,
+        "prophoto" => Color::ProPhoto,
+        file => {
+            let profile = OwnProfile::load(Path::new(file)).map_err(|e| anyhow::anyhow!("{file}: {e}"))?;
+            Color::Own(profile.into())
+        }
+    };
+    if color.needs_16_bits() && matches!(format, Format::Jpeg { .. }) {
+        bail!("ProPhoto RGB needs 16 bits, choose .tif or .png");
+    }
+    let options = Options { format, color, max_edge: args.max_edge };
     let written = export(&engine, &source, &edit, &options, &args.output, args.overwrite)?;
-    if engine.is_gpu() && !written.on_gpu && !matches!(format, Format::Tiff | Format::Png { cut_out: true }) {
+    let for_cpu =
+        options.color != Color::Srgb || matches!(format, Format::Tiff | Format::Png { cut_out: true });
+    if engine.is_gpu() && !written.on_gpu && !for_cpu {
         eprintln!("Note: the GPU could not process the picture, the CPU took over.");
     }
     println!(

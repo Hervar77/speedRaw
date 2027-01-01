@@ -210,7 +210,7 @@ mod tests {
             let task = Task::Export {
                 photo: photo.clone(),
                 record: Box::new(record.clone()),
-                options: Options { format: Format::Dng, max_edge: None },
+                options: Options { format: Format::Dng, color: Default::default(), max_edge: None },
                 folder: dir.path().join("out"),
                 engine: Engine::cpu(),
                 cancel: Arc::default(),

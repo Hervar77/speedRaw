@@ -1641,7 +1641,7 @@ impl App {
                 record.edit = self.settings.resolve(record.edit);
             }
             let photo = self.photos()[index].path.clone();
-            let (options, folder, engine) = (options, folder.clone(), engine.clone());
+            let (options, folder, engine) = (options.clone(), folder.clone(), engine.clone());
             self.saver.send(Task::Export { photo, record, options, folder, engine, cancel: cancel.clone() });
         }
     }
@@ -2022,7 +2022,7 @@ mod tests {
         app.saver.send(Task::Export {
             photo: dir.join("a.jpg"),
             record: Box::new(Record { edit, ..Default::default() }),
-            options: rd_export::Options { format, max_edge: Some(200) },
+            options: rd_export::Options { format, color: Default::default(), max_edge: Some(200) },
             folder: dir.join("Export"),
             engine: Engine::cpu(),
             cancel,
@@ -2366,6 +2366,37 @@ mod tests {
         harness.get_all_by_label("Remove from the comparison").next().unwrap().click();
         steps(&mut harness, 3);
         assert!(!harness.state().in_survey());
+    }
+
+    /// ProPhoto RGB needs 16 bits, JPEG does not have them.
+    #[test]
+    fn color_spaces_fit_the_format() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::new(60, 40).save(dir.path().join("a.jpg")).unwrap();
+        let mut harness = start(dir.path());
+        harness.state_mut().export.open = true;
+        steps(&mut harness, 5);
+        let choose = |harness: &mut Harness<'_, App>, name: &str| {
+            harness.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Color space").click();
+            steps(harness, 5);
+            let found =
+                harness.query_by_role_and_label(egui::accesskit::Role::Button, name).map(|n| n.click());
+            steps(harness, 5);
+            found.is_some()
+        };
+        assert!(choose(&mut harness, "Display P3"));
+        assert!(!choose(&mut harness, "ProPhoto RGB"));
+        press(&mut harness, Key::Escape);
+        harness.state_mut().export.open = true;
+        steps(&mut harness, 5);
+        harness.get_by_label("PNG").click();
+        steps(&mut harness, 5);
+        assert!(choose(&mut harness, "ProPhoto RGB"));
+        assert!(harness.query_by_label_contains("saved with 16 bits").is_some());
+        harness.get_by_label("JPEG").click();
+        steps(&mut harness, 5);
+        assert!(harness.query_by_label_contains("Looks right everywhere").is_some());
     }
 
     /// Two exposures become a third photo in the open folder.
@@ -3413,6 +3444,7 @@ mod tests {
                 record: Box::default(),
                 options: rd_export::Options {
                     format: rd_export::Format::Jpeg { quality: 80 },
+                    color: Default::default(),
                     max_edge: None,
                 },
                 folder: target.clone(),

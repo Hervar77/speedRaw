@@ -2,6 +2,14 @@
 
 What is new for the people who use speedRaw. Every entry counts one for the last part of the version number, see [docs/RELEASING.md](docs/RELEASING.md). Work on the website, the packaging scripts or the code itself is not listed.
 
+## Not released yet
+
+Since 0.5.50: 1 new feature, which makes 0.6.51 so far.
+
+### New
+
+- **Color spaces for export:** besides sRGB also Display P3, Adobe RGB, ProPhoto RGB with 16 bits, and your own ICC profiles.
+
 ## 0.5.50 (2027-01-01)
 
 ### New

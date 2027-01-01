@@ -135,6 +135,14 @@
       "Richtet schiefe Horizonte und stürzende Linien automatisch gerade"
     ],
     [
+      "Farbräume",
+      "Exportiert in sRGB, Display P3, Adobe RGB, ProPhoto RGB oder mit eigenem ICC-Profil"
+    ],
+    [
+      "Dateiformate",
+      "JPEG, PNG und TIFF mit 16 Bit, dazu DNG für die unveränderten RAW-Daten"
+    ],
+    [
       "Verlauf und Versionen",
       "Jeder Schritt lässt sich zurücknehmen, jeder Stand als Version festhalten"
     ],

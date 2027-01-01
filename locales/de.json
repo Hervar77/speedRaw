@@ -812,6 +812,16 @@
     "N, G or Esc": "N, G oder Esc",
     "Click selects, double click shows 100 %, Ctrl + dragging moves one photo alone": "Klick wählt aus, Doppelklick zeigt 100 %, Strg + Ziehen verschiebt ein Foto allein",
     "Remove from the comparison": "Aus dem Vergleich entfernen",
-    "Compare 2 to 8 selected photos side by side": "2 bis 8 ausgewählte Fotos nebeneinander vergleichen"
+    "Compare 2 to 8 selected photos side by side": "2 bis 8 ausgewählte Fotos nebeneinander vergleichen",
+    "This is not a usable color profile": "Dieses Farbprofil lässt sich nicht verwenden",
+    "Only color profiles for RGB are possible, not for CMYK or gray": "Möglich sind nur Farbprofile für RGB, nicht für CMYK oder Graustufen",
+    "Compatible with Adobe RGB (1998)": "Kompatibel zu Adobe RGB (1998)",
+    "Own profile …": "Eigenes Profil …",
+    "Looks right everywhere: internet, phones and most photo labs.": "Sieht überall richtig aus: im Internet, auf Handys und bei den meisten Fotolaboren.",
+    "Stronger colors on newer phones, Apple devices and good monitors. Programs that ignore the profile show them too pale.": "Kräftigere Farben auf neueren Handys, Apple-Geräten und guten Monitoren. Programme, die das Profil nicht beachten, zeigen das Foto zu blass.",
+    "More green and blue, for printing. Only if the lab or program asks for it, otherwise the photo looks pale.": "Mehr Grün und Blau, für den Druck. Nur wählen, wenn das Labor oder Programm danach fragt, sonst wirkt das Foto blass.",
+    "Every color the program can compute, saved with 16 bits. For going on working in other programs.": "Alle Farben, die das Programm berechnen kann, gespeichert mit 16 Bit. Zum Weiterbearbeiten in anderen Programmen.",
+    "Colors the profile does not have become the closest ones it has.": "Farben, die das Profil nicht enthält, werden durch die nächstliegenden ersetzt.",
+    "Choose color profile": "Farbprofil auswählen"
   }
 }

@@ -1,6 +1,7 @@
-//! Writes developed pictures as JPEG, PNG or TIFF, always in sRGB with a color profile.
+//! Writes developed pictures as JPEG, PNG or TIFF, with a color profile.
 
 mod align;
+mod color;
 mod exif;
 pub mod focus;
 pub mod hdr;
@@ -14,13 +15,15 @@ use image::{ExtendedColorType, ImageEncoder};
 use rd_core::{EditState, Mask, Motif, Shape, SourceImage};
 use rd_pipeline::{Engine, PipelineError};
 
+pub use color::{Color, OwnProfile};
+
 const SOFTWARE: &str = rd_core::APP_NAME;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
     /// Quality 1 to 100.
     Jpeg { quality: u8 },
-    /// 8 bits per channel without loss. `cut_out` leaves only what the mask of the subject shows, the
+    /// 8 bits per channel without loss, 16 for ProPhoto RGB. `cut_out` leaves only what the mask of the subject shows, the
     /// rest is transparent.
     Png { cut_out: bool },
     /// 16 bits per channel, uncompressed.
@@ -40,9 +43,11 @@ impl Format {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Options {
     pub format: Format,
+    /// Has no effect on DNG.
+    pub color: Color,
     /// Longest edge in pixels, `None` for full size.
     pub max_edge: Option<u32>,
 }
@@ -57,6 +62,8 @@ pub enum ExportError {
     NoSubject,
     #[error("{0}")]
     Merge(String),
+    #[error("{0}")]
+    Color(String),
     #[error(transparent)]
     Load(#[from] rd_raw::LoadError),
     #[error(transparent)]
@@ -126,21 +133,21 @@ fn rgb(rgba: &[u8]) -> Vec<u8> {
 
 /// Soft edges still contain the color of the old background and would shine on a new one. They get
 /// the color of the subject next to them, the more transparent, the more.
-fn clean_edges(rgba: &mut [u8], width: usize) {
-    let pixels = rgba.as_chunks_mut::<4>().0;
+/// Values go from 0 to 255.
+fn clean_edges(pixels: &mut [[f32; 4]], width: usize) {
     let height = pixels.len() / width.max(1);
     let cell = (width.max(height) / 350).max(2);
     let (columns, rows) = (width.div_ceil(cell), height.div_ceil(cell));
     // Sum of the colors that certainly belong to the subject, and how many there are.
     let mut cells = vec![[0.0f32; 4]; columns * rows];
-    for (i, p) in pixels.iter().enumerate().filter(|(_, p)| p[3] >= 250) {
+    for (i, p) in pixels.iter().enumerate().filter(|(_, p)| p[3] >= 250.0) {
         let sum = &mut cells[i / width / cell * columns + i % width / cell];
         for c in 0..3 {
-            sum[c] += f32::from(p[c]);
+            sum[c] += p[c];
         }
         sum[3] += 1.0;
     }
-    for (i, p) in pixels.iter_mut().enumerate().filter(|(_, p)| (1..250).contains(&p[3])) {
+    for (i, p) in pixels.iter_mut().enumerate().filter(|(_, p)| (1.0..250.0).contains(&p[3])) {
         // Neighboring cells by distance, so that no steps appear.
         let at = [i % width, i / width].map(|v| (v as f32 + 0.5) / cell as f32 - 0.5);
         let mut sum = [0.0f32; 4];
@@ -155,9 +162,9 @@ fn clean_edges(rgba: &mut [u8], width: usize) {
         if sum[3] > 0.0 {
             // Fades out where the subject is almost out of reach.
             let reach = (sum[3] / (cell * cell) as f32 * 4.0).min(1.0);
-            let own = 1.0 - (1.0 - f32::from(p[3]) / 255.0) * reach;
+            let own = 1.0 - (1.0 - p[3] / 255.0) * reach;
             for c in 0..3 {
-                p[c] = (f32::from(p[c]) * own + sum[c] / sum[3] * (1.0 - own) + 0.5) as u8;
+                p[c] = p[c] * own + sum[c] / sum[3] * (1.0 - own);
             }
         }
     }
@@ -191,53 +198,92 @@ pub fn export(
         _ => None,
     };
     let geometry = rd_lens::geometry(image, edit);
-    // The CPU computes 16 bits, the GPU only delivers 8. Transparency is only available there too.
+    // The CPU computes 16 bits and colors outside of sRGB, the GPU only delivers 8 bits. Transparency
+    // is only available there too.
     let cpu = Engine::cpu();
-    let engine = if options.format == Format::Tiff || subject.is_some() { &cpu } else { engine };
+    let wide = options.color != Color::Srgb;
+    let engine = if options.format == Format::Tiff || subject.is_some() || wide { &cpu } else { engine };
     let prepared = engine.prepare(image, &geometry, &edit.spots, options.max_edge)?;
     let size @ [width, height] = prepared.size();
-    let profile = moxcms::ColorProfile::new_srgb().encode().ok();
+    let profile = options.color.icc();
+    let exif = exif::build(&image.info, SOFTWARE, !wide);
+    let wide = options.color.render(&prepared, edit)?;
+    // Three channels with 8 bits.
+    let small = |wide: Option<Vec<[u16; 3]>>| -> Result<Vec<u8>, ExportError> {
+        Ok(match wide {
+            Some(pixels) => {
+                pixels.as_flattened().iter().map(|v| ((u32::from(*v) + 128) / 257) as u8).collect()
+            }
+            None => rgb(&prepared.render(edit)?.data),
+        })
+    };
+    let bytes = |pixels: &[u16]| pixels.iter().flat_map(|v| v.to_ne_bytes()).collect::<Vec<u8>>();
 
     let folder = target.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let mut file = temporary(folder)?;
     {
         let mut writer = BufWriter::new(file.as_file_mut());
-        match (options.format, prepared.render_rgb16(edit)) {
-            (Format::Tiff, Some(pixels)) => {
+        match options.format {
+            Format::Tiff => {
                 let mut encoder = TiffEncoder::new(&mut writer);
                 if let Some(profile) = profile {
                     let _ = encoder.set_icc_profile(profile);
                 }
-                let bytes: Vec<u8> = pixels.as_flattened().iter().flat_map(|v| v.to_ne_bytes()).collect();
-                encoder.write_image(&bytes, width, height, ExtendedColorType::Rgb16)?;
+                let pixels = wide.or_else(|| prepared.render_rgb16(edit)).unwrap_or_default();
+                encoder.write_image(
+                    &bytes(pixels.as_flattened()),
+                    width,
+                    height,
+                    ExtendedColorType::Rgb16,
+                )?;
             }
-            (Format::Png { .. }, _) => {
-                let mut pixels = prepared.render(edit)?;
+            Format::Png { .. } => {
                 let mut encoder = PngEncoder::new(&mut writer);
                 if let Some(profile) = profile {
                     let _ = encoder.set_icc_profile(profile);
                 }
-                let _ = encoder.set_exif_metadata(exif::build(&image.info, SOFTWARE));
+                let _ = encoder.set_exif_metadata(exif);
+                let deep = options.color.needs_16_bits();
                 if let Some(opacity) = subject.and_then(|mask| prepared.opacity(&mask)) {
-                    let alphas = pixels.data.as_chunks_mut::<4>().0.iter_mut().zip(opacity);
-                    alphas.for_each(|(p, alpha)| p[3] = alpha);
-                    clean_edges(&mut pixels.data, width as usize);
-                    encoder.write_image(&pixels.data, width, height, ExtendedColorType::Rgba8)?;
+                    let pixels = match wide {
+                        Some(pixels) => pixels,
+                        None => prepared.render_rgb16(edit).unwrap_or_default(),
+                    };
+                    let all = pixels.iter().zip(opacity);
+                    let mut pixels: Vec<[f32; 4]> = all
+                        .map(|(p, a)| {
+                            let [r, g, b] = p.map(|v| f32::from(v) / 257.0);
+                            [r, g, b, f32::from(a)]
+                        })
+                        .collect();
+                    clean_edges(&mut pixels, width as usize);
+                    let values = pixels.as_flattened().iter();
+                    if deep {
+                        let values: Vec<u16> = values.map(|v| (v * 257.0 + 0.5) as u16).collect();
+                        encoder.write_image(&bytes(&values), width, height, ExtendedColorType::Rgba16)?;
+                    } else {
+                        let values: Vec<u8> = values.map(|v| (v + 0.5) as u8).collect();
+                        encoder.write_image(&values, width, height, ExtendedColorType::Rgba8)?;
+                    }
+                } else if let Some(pixels) = wide.as_ref().filter(|_| deep) {
+                    encoder.write_image(
+                        &bytes(pixels.as_flattened()),
+                        width,
+                        height,
+                        ExtendedColorType::Rgb16,
+                    )?;
                 } else {
-                    let rgb = rgb(&pixels.data);
-                    encoder.write_image(&rgb, width, height, ExtendedColorType::Rgb8)?;
+                    encoder.write_image(&small(wide)?, width, height, ExtendedColorType::Rgb8)?;
                 }
             }
-            (format, _) => {
+            format => {
                 let quality = if let Format::Jpeg { quality } = format { quality } else { 100 };
-                let pixels = prepared.render(edit)?;
-                let rgb = rgb(&pixels.data);
                 let mut encoder = JpegEncoder::new_with_quality(&mut writer, quality.clamp(1, 100));
                 if let Some(profile) = profile {
                     let _ = encoder.set_icc_profile(profile);
                 }
-                let _ = encoder.set_exif_metadata(exif::build(&image.info, SOFTWARE));
-                encoder.write_image(&rgb, width, height, ExtendedColorType::Rgb8)?;
+                let _ = encoder.set_exif_metadata(exif);
+                encoder.write_image(&small(wide)?, width, height, ExtendedColorType::Rgb8)?;
             }
         }
         writer.flush()?;
@@ -253,6 +299,7 @@ mod support;
 #[cfg(test)]
 mod tests {
     use image::{ImageDecoder, ImageReader};
+    use moxcms::{ColorProfile, Layout};
     use rd_core::{CropEdit, CropRect};
 
     use super::*;
@@ -277,7 +324,7 @@ mod tests {
             [(Format::Jpeg { quality: 90 }, Some(150), [100, 150]), (Format::Tiff, None, [200, 300])]
         {
             let target = free_path(dir.path(), &raw, format);
-            let options = Options { format, max_edge };
+            let options = Options { format, color: Color::Srgb, max_edge };
             let written = export(&engine, &image, &edit, &options, &target, false).unwrap();
             assert_eq!(written.size, size);
             assert!(matches!(
@@ -318,7 +365,7 @@ mod tests {
         half.write_to(&mut file, image::ImageFormat::Png).unwrap();
         let text = base64::engine::general_purpose::STANDARD.encode(file.into_inner());
         let shape = Shape::Picture { of: Motif::Subject, mask: MaskPicture(text.into()) };
-        let options = Options { format: Format::Png { cut_out: true }, max_edge: None };
+        let options = Options { format: Format::Png { cut_out: true }, color: Color::Srgb, max_edge: None };
         let write = |edit: &EditState, name: &str| {
             export(&Engine::cpu(), &source, edit, &options, &dir.path().join(name), false)
         };
@@ -332,7 +379,8 @@ mod tests {
             assert_eq!((found.get_pixel(10, 30)[3], found.get_pixel(70, 30)[3]), (255, 0), "{name}");
             assert!(found.get_pixel(10, 30)[0] > 180);
         }
-        let plain = Options { format: Format::Png { cut_out: false }, max_edge: Some(40) };
+        let plain =
+            Options { format: Format::Png { cut_out: false }, color: Color::Srgb, max_edge: Some(40) };
         export(&Engine::cpu(), &source, &EditState::default(), &plain, &dir.path().join("d.png"), false)
             .unwrap();
         assert_eq!(image::open(dir.path().join("d.png")).unwrap().color(), image::ColorType::Rgb8);
@@ -344,17 +392,108 @@ mod tests {
         let mut data = Vec::new();
         for _ in 0..20 {
             for x in 0..30 {
-                data.extend(match x {
-                    0..15 => [200, 0, 0, 255],
-                    15 => [100, 0, 100, 128],
-                    _ => [0, 0, 200, 0],
+                data.push(match x {
+                    0..15 => [200.0, 0.0, 0.0, 255.0],
+                    15 => [100.0, 0.0, 100.0, 128.0],
+                    _ => [0.0, 0.0, 200.0, 0.0],
                 });
             }
         }
         clean_edges(&mut data, 30);
-        let pixel = |x: usize| <[u8; 4]>::try_from(&data[(10 * 30 + x) * 4..][..4]).unwrap();
+        let pixel = |x: usize| data[10 * 30 + x].map(|v: f32| (v + 0.5) as u8);
         assert_eq!(pixel(5), [200, 0, 0, 255]);
         assert!(pixel(15)[0] > 140 && pixel(15)[2] < 60 && pixel(15)[3] == 128, "{:?}", pixel(15));
         assert_eq!(pixel(25), [0, 0, 200, 0]);
+    }
+
+    fn pixels(path: &Path) -> (ColorProfile, Vec<[u16; 3]>) {
+        let mut decoder = ImageReader::open(path).unwrap().into_decoder().unwrap();
+        let profile = ColorProfile::new_from_slice(&decoder.icc_profile().unwrap().unwrap()).unwrap();
+        let image = image::DynamicImage::from_decoder(decoder).unwrap().into_rgb16();
+        (profile, image.pixels().map(|p| p.0).collect())
+    }
+
+    /// The same colors in every color space, except for those sRGB does not have.
+    #[test]
+    fn color_spaces_keep_the_colors() {
+        let dir = tempfile::tempdir().unwrap();
+        let raw = dir.path().join("a.dng");
+        // Pale on the left, strong on the right.
+        let scene = |x: u32, y: u32| {
+            let hue = y as f32 / 120.0 * std::f32::consts::TAU;
+            let strength = x as f32 / 160.0 * 0.28;
+            [0.0, 2.1, 4.2].map(|shift| 0.3 + strength * (hue + shift).cos())
+        };
+        std::fs::write(&raw, support::dng(160, 120, 1, scene)).unwrap();
+        let image = rd_raw::load(&raw).unwrap();
+        let own = dir.path().join("Own paper.icc");
+        std::fs::write(&own, ColorProfile::new_bt2020().encode().unwrap()).unwrap();
+        let own = OwnProfile::load(&own).unwrap();
+        assert_eq!(own.name, "Own paper");
+        let edit = EditState { saturation: 60.0, ..Default::default() };
+        let write = |color: Color, format: Format, name: &str| {
+            let target = dir.path().join(name);
+            let options = Options { format, color, max_edge: None };
+            export(&Engine::cpu(), &image, &edit, &options, &target, true).unwrap();
+            target
+        };
+        let (_, srgb) = pixels(&write(Color::Srgb, Format::Tiff, "srgb.tif"));
+        for (i, color) in [Color::DisplayP3, Color::AdobeRgb, Color::ProPhoto, Color::Own(own.into())]
+            .into_iter()
+            .enumerate()
+        {
+            let (profile, wide) = pixels(&write(color.clone(), Format::Tiff, &format!("{i}.tif")));
+            // Back to sRGB with the library, which knows nothing of the computation here.
+            let back = profile
+                .create_transform_16bit(
+                    Layout::Rgb,
+                    &ColorProfile::new_srgb(),
+                    Layout::Rgb,
+                    Default::default(),
+                )
+                .unwrap();
+            let mut seen = vec![0u16; wide.len() * 3];
+            back.transform(wide.as_flattened(), &mut seen).unwrap();
+            let (mut inside, mut outside) = (0, 0);
+            for (want, seen) in srgb.iter().zip(seen.as_chunks::<3>().0) {
+                if want.iter().all(|v| (2000..63000).contains(v)) {
+                    inside += 1;
+                    let worst = (0..3).map(|c| want[c].abs_diff(seen[c])).max().unwrap();
+                    assert!(worst < 300, "{color:?}: {seen:?} instead of {want:?}");
+                } else {
+                    outside += 1;
+                }
+            }
+            assert!(inside > 4000 && outside > 1000, "{inside} {outside}");
+            // What sRGB cuts off is still different here.
+            let cut = |p: &&([u16; 3], [u16; 3])| p.0.contains(&0);
+            let pairs: Vec<([u16; 3], [u16; 3])> = srgb.iter().copied().zip(wide.iter().copied()).collect();
+            let left = pairs.iter().filter(cut).filter(|p| !p.1.contains(&0)).count();
+            let all = pairs.iter().filter(cut).count();
+            assert!(left > 1000, "{color:?}: {left} of {all}");
+        }
+
+        // White and gray stay neutral, and the file says that it is not sRGB.
+        let jpeg = write(Color::AdobeRgb, Format::Jpeg { quality: 95 }, "a.jpg");
+        let bytes = std::fs::read(&jpeg).unwrap();
+        let has = |text: &[u8]| bytes.windows(text.len()).any(|w| w == text);
+        assert!(has(&[0x01, 0xA0, 3, 0, 1, 0, 0, 0, 0xFF, 0xFF]));
+        let (profile, _) = pixels(&jpeg);
+        assert!(format!("{:?}", profile.description).contains("Compatible with Adobe RGB (1998)"));
+        let png = write(Color::ProPhoto, Format::Png { cut_out: false }, "a.png");
+        assert_eq!(image::open(&png).unwrap().color(), image::ColorType::Rgb16);
+        let png = write(Color::DisplayP3, Format::Png { cut_out: false }, "a.png");
+        assert_eq!(image::open(&png).unwrap().color(), image::ColorType::Rgb8);
+    }
+
+    #[test]
+    fn unsuitable_profiles_are_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.icc");
+        std::fs::write(&file, ColorProfile::new_gray_with_gamma(2.2).encode().unwrap()).unwrap();
+        assert!(OwnProfile::load(&file).unwrap_err().contains("RGB"));
+        std::fs::write(&file, b"not a profile").unwrap();
+        assert!(OwnProfile::load(&file).is_err());
+        assert!(OwnProfile::load(&dir.path().join("missing.icc")).is_err());
     }
 }

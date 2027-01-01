@@ -116,7 +116,19 @@ Mit Strg + Umschalt + C kopierst du Einstellungen, mit Strg + Umschalt + V fügs
 
 ## Export (Strg + E)
 
-Du exportierst als JPEG, PNG oder TIFF mit 16 Bit, in voller Größe oder mit begrenzter langer Kante. Alle drei Formate werden in sRGB gespeichert. Vorhandene Dateien werden nie überschrieben.
+Du exportierst als JPEG, PNG oder TIFF mit 16 Bit, in voller Größe oder mit begrenzter langer Kante. Vorhandene Dateien werden nie überschrieben.
+
+Den **Farbraum** wählst du darunter, das passende Farbprofil steckt immer in der Datei:
+
+| Farbraum | Wofür |
+|---|---|
+| sRGB | Internet, Handys und die meisten Fotolabore. Im Zweifel immer richtig. |
+| Display P3 | Kräftigere Farben auf neueren Handys, Apple-Geräten und guten Monitoren |
+| Kompatibel zu Adobe RGB (1998) | Druck, wenn das Labor oder Programm danach fragt |
+| ProPhoto RGB | Weiterbearbeiten in anderen Programmen, nur als TIFF oder PNG, mit 16 Bit |
+| Eigenes Profil … | ICC-Profil aus einer Datei, zum Beispiel vom Labor. Möglich sind Profile für RGB, nicht für CMYK. |
+
+Größer ist nicht automatisch besser: Programme und Labore, die das Profil nicht beachten, zeigen ein Foto in einem großen Farbraum zu blass. Auf deinem Monitor siehst du beim Entwickeln nur Farben innerhalb von sRGB, besonders kräftige können in der Datei also etwas kräftiger sein.
 
 Bei PNG kannst du das *Motiv freistellen*. Dafür brauchst du eine Maske mit einem Motiv oder Objekt, bei mehreren zählt die erste. Alles außerhalb der Maske wird transparent. Deine Korrekturen an der Maske werden übernommen, ihre Regler musst du nicht verändern.
 
