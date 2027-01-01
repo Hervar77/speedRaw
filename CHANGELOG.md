@@ -2,9 +2,7 @@
 
 What is new for the people who use speedRaw. Every entry counts one for the last part of the version number, see [docs/RELEASING.md](docs/RELEASING.md). Work on the website, the packaging scripts or the code itself is not listed.
 
-## Not released yet
-
-Since 0.2.31: 5 fixes, which makes 0.3.36 so far.
+## 0.3.36 (2027-01-01)
 
 ### Fixed
 

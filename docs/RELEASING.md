@@ -1,6 +1,6 @@
 # Releasing
 
-Pushing a tag such as `v0.2.31` builds all installers on GitHub (`.github/workflows/release.yml`) and puts them into a draft of the release, together with `packaging/release-notes.md` and the latest section of the changelog. Check the draft on GitHub, then publish it there: from that moment the website offers these files. Their names never contain the version, because the links on the website rely on that. The installers can also be built by hand:
+Pushing a tag such as `v0.2.31` builds all installers on GitHub (`.github/workflows/release.yml`) and puts them into a draft of the release, together with `packaging/release-notes.md` and the latest section of the changelog. As long as files are missing, its title says so. Check the draft on GitHub, then publish it there: from that moment the website offers these files. Their names never contain the version, because the links on the website rely on that. The installers can also be built by hand:
 
 | System | Command | Result in `dist/` |
 |---|---|---|

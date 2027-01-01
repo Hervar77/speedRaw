@@ -33,7 +33,7 @@ jobs:
           grep -q "^version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml || { echo "Cargo.toml has another version"; exit 1; }
           { cat packaging/release-notes.md; printf '\n## Changes\n'; awk '/^## /{n++; next} n==1' CHANGELOG.md; } > notes.md
           gh release view "$GITHUB_REF_NAME" ||
-            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "speedRaw ${GITHUB_REF_NAME#v}" --notes-file notes.md
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "speedRaw ${GITHUB_REF_NAME#v} (still building, do not publish yet)" --notes-file notes.md
 
   build:
     needs: draft
@@ -102,3 +102,18 @@ jobs:
           name: installer-${{ runner.os }}
           path: dist/*
           if-no-files-found: error
+
+  complete:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: All files are there, the draft can be published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets | length')" -eq 8
+          gh release edit "$GITHUB_REF_NAME" --title "speedRaw ${GITHUB_REF_NAME#v}"
