@@ -764,10 +764,18 @@
     "Nothing found": "Nichts gefunden",
     "User manual": "Handbuch",
     "Take over Adobe settings": "Adobe-Einstellungen übernehmen",
-    "Looking for Adobe settings …": "Adobe-Einstellungen werden gesucht …",
     "Adobe settings": "Adobe-Einstellungen",
     "No Adobe settings found": "Keine Adobe-Einstellungen gefunden",
-    "Adobe settings taken over, the result is only similar": "Adobe-Einstellungen übernommen, das Ergebnis ist nur ähnlich",
-    "Adobe settings taken over for {count} of {asked} photos": "Adobe-Einstellungen für {count} von {asked} Fotos übernommen"
+    "Adobe settings taken over for {count} of {asked} photos": "Adobe-Einstellungen für {count} von {asked} Fotos übernommen",
+    "Taking over Adobe settings …": "Adobe-Einstellungen werden übernommen …",
+    "Adobe settings taken over, Ctrl + Z undoes it": "Adobe-Einstellungen übernommen, Strg + Z macht es rückgängig",
+    "1 photo has develop settings from an Adobe program.": "Zu 1 Foto gibt es Entwicklungseinstellungen aus einem Adobe-Programm.",
+    "{n} photos have develop settings from an Adobe program.": "Zu {n} Fotos gibt es Entwicklungseinstellungen aus einem Adobe-Programm.",
+    "speedRaw already uses stars, flags and keywords of other programs. It computes develop settings differently, so the result is only similar. Ctrl + Z undoes it.": "Sterne, Markierungen und Stichwörter anderer Programme nutzt speedRaw schon. Entwicklungseinstellungen rechnet es anders, das Ergebnis ist deshalb nur ähnlich. Strg + Z macht es rückgängig.",
+    "Later": "Später",
+    "Ask again after the next start": "Beim nächsten Start wieder fragen",
+    "Take over": "Übernehmen",
+    "Other programs": "Andere Programme",
+    "Offer develop settings of Adobe programs": "Entwicklungseinstellungen von Adobe-Programmen anbieten"
   }
 }

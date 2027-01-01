@@ -462,7 +462,10 @@ impl App {
             }
             Action::CopyEdit => self.choose_copy(),
             Action::PasteEdit => self.paste_edit(),
-            Action::TakeOverAdobe => self.take_over_adobe(),
+            Action::TakeOverAdobe => {
+                let targets = self.targets();
+                self.take_over_adobe(&targets);
+            }
             Action::Preset(i) => {
                 let preset = self.looks.all().nth(i).cloned();
                 if let Some(preset) = preset {

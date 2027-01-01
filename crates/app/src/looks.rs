@@ -2,9 +2,6 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc::{Receiver, channel};
-use std::time::Duration;
 
 use eframe::egui::{self, Key, ScrollArea, Ui};
 use rd_core::{EditState, MAX_STRENGTH, Parts};
@@ -37,9 +34,6 @@ struct Applied {
     tried: Vec<(f32, EditState)>,
 }
 
-/// Number of photos that were looked at, and the settings that were found.
-type AdobeFound = (usize, HashMap<PathBuf, EditState>);
-
 pub struct Looks {
     pub collection: Collection,
     own: Vec<Preset>,
@@ -54,7 +48,6 @@ pub struct Looks {
     applied: Option<Applied>,
     /// What the pointer hits during this pass.
     hovered: Option<EditState>,
-    adobe: Option<Receiver<AdobeFound>>,
 }
 
 impl Looks {
@@ -74,7 +67,6 @@ impl Looks {
             preview: None,
             applied: None,
             hovered: None,
-            adobe: None,
         }
     }
 
@@ -146,7 +138,7 @@ impl App {
     }
 
     /// Like [`Self::change_edits`], if the change is not the same for every photo.
-    fn change_each(
+    pub fn change_each(
         &mut self,
         targets: &[usize],
         name: Option<&str>,
@@ -239,64 +231,6 @@ impl App {
         self.notice = None;
         self.change_edits(&targets, Some(tr("Settings pasted")), &|edit| edit.with(&from, parts));
         self.report(tr("Settings"), targets.len());
-    }
-
-    /// Looks for settings of Adobe programs in the background, [`Self::receive_adobe`] applies them.
-    pub fn take_over_adobe(&mut self) {
-        let photos: Vec<PathBuf> = self.targets().iter().map(|i| self.photos()[*i].path.clone()).collect();
-        let (sender, receiver) = channel();
-        let store = self.store.clone();
-        self.looks.adobe = Some(receiver);
-        self.notice = Some((tr("Looking for Adobe settings …").into(), false));
-        std::thread::spawn(move || {
-            let next = AtomicUsize::new(0);
-            let read = || {
-                let mut found = Vec::new();
-                while let Some(photo) = photos.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let Some(adobe) = store.adobe(photo) else { continue };
-                    let details = rd_raw::load_details(photo).unwrap_or_default();
-                    let edit = adobe.edit(details.size, details.orientation);
-                    if edit != EditState::default() {
-                        found.push((photo.clone(), edit));
-                    }
-                }
-                found
-            };
-            let found = std::thread::scope(|scope| {
-                let threads: Vec<_> = (0..4).map(|_| scope.spawn(read)).collect();
-                threads.into_iter().flat_map(|t| t.join().unwrap_or_default()).collect()
-            });
-            let _ = sender.send((photos.len(), found));
-        });
-    }
-
-    /// Once per frame.
-    pub fn receive_adobe(&mut self, ctx: &egui::Context) {
-        let Some(receiver) = &self.looks.adobe else { return };
-        let Ok((asked, found)) = receiver.try_recv() else {
-            ctx.request_repaint_after(Duration::from_millis(100));
-            return;
-        };
-        self.looks.adobe = None;
-        self.notice = None;
-        // Another folder may have been opened in the meantime.
-        let targets: Vec<usize> =
-            (0..self.photos().len()).filter(|i| found.contains_key(&self.photos()[*i].path)).collect();
-        self.change_each(&targets, Some(tr("Adobe settings")), &|path, old| {
-            let Some(new) = found.get(path) else { return old.clone() };
-            // Those have no counterpart over there.
-            EditState { masks: old.masks.clone(), spots: old.spots.clone(), ..new.clone() }
-        });
-        if self.notice.is_none() {
-            let text = match (targets.len(), asked) {
-                (0, _) => tr("No Adobe settings found").to_owned(),
-                (1, 1) => tr("Adobe settings taken over, the result is only similar").to_owned(),
-                (count, asked) => {
-                    tr!("Adobe settings taken over for {count} of {asked} photos", count, asked)
-                }
-            };
-            self.notice = Some((text, false));
-        }
     }
 
     pub fn apply_preset(&mut self, preset: &Preset) {

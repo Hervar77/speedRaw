@@ -6,6 +6,7 @@ use std::path::Path;
 use image::DynamicImage;
 use rawler::RawImage;
 use rawler::decoders::{Decoder, Orientation as RawOrientation, RawDecodeParams, RawMetadata, WellKnownIFD};
+use rawler::formats::tiff::Value;
 use rawler::imgop::xyz::Illuminant;
 use rawler::rawimage::RawPhotometricInterpretation;
 use rawler::rawsource::RawSource;
@@ -16,7 +17,7 @@ use rd_core::{
     mat_inverse, mat_mul,
 };
 
-use crate::{LoadError, metadata};
+use crate::{LoadError, metadata, opcodes};
 
 /// Baseline exposure in stops for cameras whose raw files are darker than their JPEGs. Determined
 /// by comparison with the embedded JPEGs, relative to our base curve.
@@ -34,6 +35,8 @@ struct Decoded {
     metadata: Option<RawMetadata>,
     /// Value from DNG files.
     baseline_exposure: Option<f32>,
+    /// See [`opcodes`], only in DNG files.
+    opcodes: Option<Vec<u8>>,
 }
 
 /// More than any camera delivers, medium format in linear RGB included.
@@ -72,8 +75,17 @@ fn decode(path: &Path) -> rawler::Result<Decoded> {
         .ifd(WellKnownIFD::VirtualDngRootTags)?
         .and_then(|ifd| ifd.get_entry(DngTag::BaselineExposure).map(|e| e.force_f32(0)))
         .filter(|ev| ev.is_finite() && ev.abs() <= 5.0);
+    let opcodes =
+        match decoder.ifd(WellKnownIFD::Raw)?.as_ref().and_then(|i| i.get_entry(DngTag::OpcodeList2)) {
+            Some(entry) => match &entry.value {
+                Value::Undefined(data) | Value::Byte(data) => Some(data.clone()),
+                _ => None,
+            },
+            None => None,
+        };
     // The picture can be developed even without capture data.
-    Ok(Decoded { raw, metadata: decoder.raw_metadata(&source, &params).ok(), baseline_exposure })
+    let metadata = decoder.raw_metadata(&source, &params).ok();
+    Ok(Decoded { raw, metadata, baseline_exposure, opcodes })
 }
 
 fn unsupported<T>(what: &str) -> Result<T, LoadError> {
@@ -81,7 +93,7 @@ fn unsupported<T>(what: &str) -> Result<T, LoadError> {
 }
 
 fn convert(decoded: Decoded) -> Result<SourceImage, LoadError> {
-    let Decoded { raw, metadata, baseline_exposure } = decoded;
+    let Decoded { raw, metadata, baseline_exposure, opcodes } = decoded;
     let metadata = metadata.as_ref();
     if raw.fuji_rotation_width.is_some() {
         return unsupported(tr("rotated Fuji sensors (Super CCD) are not supported yet"));
@@ -99,7 +111,10 @@ fn convert(decoded: Decoded) -> Result<SourceImage, LoadError> {
         return unsupported(tr("active sensor area lies outside the picture"));
     }
 
-    let samples = normalized(&raw, active);
+    let mut samples = normalized(&raw, active);
+    if let Some(list) = opcodes {
+        opcodes::apply(&list, &mut samples, active.width, cpp);
+    }
     let mut color = true;
     let pixels = match (&raw.photometric, cpp) {
         (RawPhotometricInterpretation::Cfa(config), 1) => {
@@ -131,6 +146,8 @@ fn convert(decoded: Decoded) -> Result<SourceImage, LoadError> {
         ([1.0; 3], neutral, XYZ_TO_SRGB)
     };
 
+    // Adobe programs also convert finished pictures to DNG. Those already look as they should.
+    let finished = cpp == 3 && raw.color_matrix.keys().all(|k| *k == Illuminant::Unknown);
     let baseline = baseline_exposure
         .or_else(|| {
             BASELINE_EXPOSURE
@@ -138,7 +155,7 @@ fn convert(decoded: Decoded) -> Result<SourceImage, LoadError> {
                 .find(|(make, model, _)| *make == raw.clean_make && *model == raw.clean_model)
                 .map(|entry| entry.2)
         })
-        .unwrap_or(DEFAULT_BASELINE_EXPOSURE)
+        .unwrap_or(if finished { 0.0 } else { DEFAULT_BASELINE_EXPOSURE })
         .exp2();
     let to_working = to_working.map(|row| row.map(|v| v * baseline));
 
@@ -160,7 +177,7 @@ fn convert(decoded: Decoded) -> Result<SourceImage, LoadError> {
         xyz_to_camera,
         crop,
         orientation: Orientation::from_exif(orientation),
-        needs_base_curve: true,
+        needs_base_curve: !finished,
         info: info(&raw, metadata),
         fringes: Default::default(),
         noise: Default::default(),
@@ -216,6 +233,8 @@ fn color_matrices(raw: &RawImage) -> Option<(Mat3, Mat3)> {
         Illuminant::C,
         Illuminant::B,
         Illuminant::A,
+        // Finished pictures that Adobe programs have converted to DNG.
+        Illuminant::Unknown,
     ])?;
     if m.len() != 9 {
         return None;

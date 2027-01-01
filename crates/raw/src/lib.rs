@@ -5,6 +5,7 @@ mod camera;
 mod decode;
 mod dng;
 mod metadata;
+mod opcodes;
 mod rendered;
 
 use std::path::Path;

@@ -30,6 +30,8 @@ pub struct Settings {
     pub ai: bool,
     /// Find faces and recognize people. Has to be switched on by the user.
     pub people: bool,
+    /// Offer settings other programs have stored with the photos.
+    pub offer_settings: bool,
 }
 
 /// Where the color profile of the monitor comes from.
@@ -52,6 +54,7 @@ impl Default for Settings {
             lens_correction: true,
             ai: true,
             people: false,
+            offer_settings: true,
         }
     }
 }
@@ -158,6 +161,10 @@ impl App {
                         ),
                     );
                 });
+                dialog::group(ui, tr("Other programs"), |ui| {
+                    let text = tr("Offer develop settings of Adobe programs");
+                    ui.checkbox(&mut self.settings.offer_settings, text);
+                });
                 dialog::group(ui, tr("Compute on"), |ui| {
                     ui.add_enabled_ui(self.gpu.is_some(), |ui| {
                         ui.radio_value(&mut use_gpu, true, tr("Graphics card (GPU), much faster"))
@@ -211,6 +218,7 @@ mod tests {
             lens_correction: false,
             ai: false,
             people: true,
+            offer_settings: false,
         };
         settings.save(Some(&folder)).unwrap();
         assert_eq!(Settings::load(Some(&folder)), settings);

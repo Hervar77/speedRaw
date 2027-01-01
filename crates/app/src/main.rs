@@ -23,6 +23,7 @@ mod looks;
 mod manage;
 mod manual;
 mod menu;
+mod offer;
 mod panel;
 mod people;
 mod removing;

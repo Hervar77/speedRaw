@@ -19,3 +19,7 @@ rd-export.workspace = true
 rd-pipeline.workspace = true
 rd-raw.workspace = true
 rd-sidecar.workspace = true
+
+[dev-dependencies]
+image.workspace = true
+rd-lens.workspace = true

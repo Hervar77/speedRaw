@@ -15,10 +15,11 @@ use rd_library::PhotoEntry;
 use rd_sidecar::Flag;
 
 use crate::looks::preset_menu;
+use crate::offer::paint_mark;
 use crate::saver::Merge;
 use crate::theme;
 use crate::thumbs::{Thumb, Thumbs};
-use crate::widgets::{paint_flag, paint_star};
+use crate::widgets::{paint_flag, paint_sliders, paint_star};
 use crate::zoom::unit_uv;
 
 const GAP: f32 = 8.0;
@@ -32,6 +33,8 @@ pub struct Badge {
     pub rating: u8,
     pub flag: Flag,
     pub edited: bool,
+    /// Settings of another program could be taken over.
+    pub waiting: bool,
     /// File not found.
     pub missing: bool,
 }
@@ -78,6 +81,8 @@ pub struct Items<'a> {
     pub photos: &'a [PhotoEntry],
     pub shown: &'a [usize],
     pub badges: &'a dyn Fn(usize) -> Badge,
+    /// Whether another program has stored settings with the photo.
+    pub has_settings: &'a dyn Fn(usize) -> bool,
     pub marked: &'a BTreeSet<usize>,
     /// Index of the selected photo and its position in `shown`.
     pub selected: usize,
@@ -328,7 +333,7 @@ fn commands(ui: &mut Ui, items: &Items, preset: &mut Option<usize>) -> Option<Ac
             *preset = Some(i);
         }
     });
-    if marked().any(|p| p.has_sidecar || rd_sidecar::can_contain_xmp(&p.path)) {
+    if items.marked.iter().any(|i| (items.has_settings)(*i)) {
         entry(ui, tr("Take over Adobe settings"), Action::TakeOverAdobe);
     }
     entry(ui, tr("Reset edits"), Action::ResetEdit);
@@ -441,11 +446,9 @@ fn paint_badge(ui: &Ui, space: Rect, badge: Badge) {
     if badge.edited {
         let back = Rect::from_min_size(space.right_bottom() - vec2(20.0, 18.0), vec2(20.0, 18.0));
         painter.rect_filled(back, 4, shade);
-        for (dy, knob) in [(-3.0, 2.0), (3.0, -2.0)] {
-            let c = back.center() + vec2(0.0, dy);
-            painter.line_segment([c - vec2(6.0, 0.0), c + vec2(6.0, 0.0)], Stroke::new(1.2, theme::TEXT));
-            painter.circle_filled(c + vec2(knob, 0.0), 2.0, theme::TEXT);
-        }
+        paint_sliders(painter, back.center(), theme::TEXT);
+    } else if badge.waiting {
+        paint_mark(ui, Rect::from_min_size(space.right_bottom() - vec2(20.0, 18.0), vec2(20.0, 18.0)));
     }
 }
 

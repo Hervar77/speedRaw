@@ -285,10 +285,11 @@ fn handle(shared: &Shared, ask: Ask) -> rd_catalog::Result<()> {
                 }
             };
             let rows = catalog.photos(scope)?;
-            drop(catalog);
             let (mut folder, records) = Folder::from_catalog(title, Origin::Catalog(scope), rows);
             folder.rule = rule;
             shared.answer(Answer::Loaded { scope, folder: Box::new(folder), records });
+            // Only now, otherwise news from a sync could arrive before this older state and get lost.
+            drop(catalog);
             return Ok(());
         }
         Ask::Saved { photo, record, beside } => {

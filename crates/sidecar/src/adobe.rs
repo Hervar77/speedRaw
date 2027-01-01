@@ -191,6 +191,11 @@ fn difference(from: Orientation, to: Orientation) -> (u8, bool) {
 }
 
 impl Adobe {
+    /// Many photos only contain the defaults.
+    pub fn changes_something(&self) -> bool {
+        self.crop.is_some() || self.edit != EditState::default()
+    }
+
     /// `size` is the one of the photo as the camera wants it to be shown, `camera` its orientation in
     /// the file.
     pub fn edit(&self, size: Option<[u32; 2]>, camera: Option<u16>) -> EditState {

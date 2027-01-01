@@ -403,6 +403,15 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, label: &str, selected: bool) -> Resp
     response.on_hover_text(label)
 }
 
+/// Two small sliders, marks photos with settings.
+pub fn paint_sliders(painter: &egui::Painter, center: Pos2, color: Color32) {
+    for (dy, knob) in [(-3.0, 2.0), (3.0, -2.0)] {
+        let c = center + vec2(0.0, dy);
+        painter.line_segment([c - vec2(6.0, 0.0), c + vec2(6.0, 0.0)], Stroke::new(1.2, color));
+        painter.circle_filled(c + vec2(knob, 0.0), 2.0, color);
+    }
+}
+
 /// Filled star with smooth edges. egui only smooths convex shapes by itself.
 pub fn paint_star(painter: &egui::Painter, center: Pos2, radius: f32, color: Color32) {
     const POINTS: usize = 10;

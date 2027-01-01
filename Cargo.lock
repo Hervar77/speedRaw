@@ -4466,9 +4466,11 @@ version = "0.3.36"
 dependencies = [
  "anyhow",
  "clap",
+ "image",
  "rd-ai",
  "rd-core",
  "rd-export",
+ "rd-lens",
  "rd-pipeline",
  "rd-raw",
  "rd-sidecar",

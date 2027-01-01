@@ -38,6 +38,7 @@ use crate::looks::Looks;
 use crate::manage::{self, Manage, Purpose};
 use crate::manual::Help;
 use crate::menu::{About, menu_id};
+use crate::offer::Offer;
 use crate::panel::section;
 use crate::removing::Removing;
 use crate::saver::{Done, Saver, Task};
@@ -260,6 +261,7 @@ pub struct App {
     pub looks: Looks,
     pub tools: Tools,
     pub ai: Ai,
+    pub offer: Offer,
     pub smart: Smart,
     pub removing: Removing,
     pub settings: Settings,
@@ -397,6 +399,7 @@ impl App {
             tools: Tools::default(),
             // Not on a simulated graphics card either, as in virtual machines.
             ai: Ai::new(&ctx, use_gpu),
+            offer: Offer::default(),
             smart: Smart::default(),
             removing: Removing::default(),
             settings,
@@ -597,6 +600,7 @@ impl App {
                         .map(|(p, r)| Saved::Known(Box::new(self.newest(&p.path, r))))
                         .collect(),
                 };
+                self.offer.look(&self.store, &folder.photos, same);
                 self.folder = Some(folder);
                 self.ai_photos();
                 self.place = None;
@@ -1386,7 +1390,8 @@ impl App {
                 (self.grid.cell * factor).clamp(*browser::CELL_SIZES.start(), *browser::CELL_SIZES.end());
             self.grid.reveal = true;
         }
-        let badges = |i: usize| badge(folder, &self.records, i);
+        let has_settings = |i: usize| self.offer.has(&folder.photos[i]);
+        let badges = |i: usize| Badge { waiting: has_settings(i), ..badge(folder, &self.records, i) };
         let in_catalog = matches!(folder.origin, Origin::Catalog(_));
         let presets = self.looks.names();
         let items = Items {
@@ -1395,6 +1400,7 @@ impl App {
             photos: &folder.photos,
             shown: &self.shown,
             badges: &badges,
+            has_settings: &has_settings,
             marked: &self.marked,
             selected: self.selected,
             place: self.place,
@@ -1435,13 +1441,15 @@ impl App {
     fn filmstrip(&mut self, ui: &mut Ui) {
         let Some(folder) = &self.folder else { return };
         let reveal = std::mem::take(&mut self.reveal_in_filmstrip);
-        let badges = |i: usize| badge(folder, &self.records, i);
+        let has_settings = |i: usize| self.offer.has(&folder.photos[i]);
+        let badges = |i: usize| Badge { waiting: has_settings(i), ..badge(folder, &self.records, i) };
         let items = Items {
             presets: &[],
             can_paste: false,
             photos: &folder.photos,
             shown: &self.shown,
             badges: &badges,
+            has_settings: &has_settings,
             marked: &BTreeSet::new(),
             selected: self.selected,
             place: self.place,
@@ -1640,7 +1648,7 @@ impl eframe::App for App {
         self.receive_saved(&ctx);
         self.receive_library(&ctx);
         self.receive_ai();
-        self.receive_adobe(&ctx);
+        self.receive_offer(&ctx);
         self.receive_denoised();
         let dropped = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_owned()).next());
         if let Some(path) = dropped {
@@ -1720,6 +1728,7 @@ impl eframe::App for App {
         if in_photo {
             Panel::top("edit bar").exact_size(ACTION_ROW).frame(bar(12, 0)).show(ui, |ui| self.edit_bar(ui));
         }
+        self.offer_bar(ui);
         self.update_preview();
         self.update_overlay();
         egui::CentralPanel::default()
@@ -1760,9 +1769,13 @@ impl Drop for App {
 fn badge(folder: &Folder, records: &[Saved], index: usize) -> Badge {
     let missing = folder.missing.get(index).copied().unwrap_or(false);
     match &records[index] {
-        Saved::Known(r) => {
-            Badge { rating: r.rating, flag: r.flag, edited: r.edit != EditState::default(), missing }
-        }
+        Saved::Known(r) => Badge {
+            rating: r.rating,
+            flag: r.flag,
+            edited: r.edit != EditState::default(),
+            missing,
+            waiting: false,
+        },
         _ => Badge { missing, ..Default::default() },
     }
 }
@@ -2795,6 +2808,8 @@ mod tests {
     /// Rating and keywords count at once, the settings only on demand and for all selected photos.
     #[test]
     fn adobe_settings_are_taken_over() {
+        use egui_kittest::kittest::Queryable;
+
         let dir = tempfile::tempdir().unwrap();
         for name in ["a.jpg", "b.jpg", "c.jpg"] {
             image::RgbImage::from_pixel(60, 40, image::Rgb([120, 90, 60]))
@@ -2814,6 +2829,24 @@ mod tests {
         };
         wait(&mut harness, "rating", |a| record(a, 0).rating == 4);
         assert_eq!(record(harness.state(), 0).edit, EditState::default());
+
+        // The bar offers them, in both views, and is gone afterwards.
+        let offer = "1 photo has develop settings from an Adobe program.";
+        wait(&mut harness, "offer", |a| a.offer.has(&a.photos()[0]));
+        assert!(!harness.state().offer.has(&harness.state().photos()[1]));
+        steps(&mut harness, 2);
+        assert!(harness.query_by_label(offer).is_some());
+        harness.get_by_label("Take over").click();
+        wait(&mut harness, "taken over", |a| record(a, 0).edit.exposure == 1.25);
+        steps(&mut harness, 2);
+        assert!(harness.query_by_label(offer).is_none());
+        command(&mut harness, Modifiers::COMMAND, Key::Z);
+        steps(&mut harness, 2);
+        assert_eq!(record(harness.state(), 0).edit, EditState::default());
+        assert!(harness.query_by_label(offer).is_some());
+        harness.get_by_label("Later").click();
+        steps(&mut harness, 2);
+        assert!(harness.query_by_label(offer).is_none());
 
         harness.state_mut().mark(0, Pick::Single);
         harness.state_mut().mark(1, Pick::Toggle);

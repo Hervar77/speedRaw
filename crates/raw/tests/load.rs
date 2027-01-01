@@ -38,6 +38,91 @@ fn dng_is_normalized() {
     }
 }
 
+/// As Adobe programs write it: finished colors of 8 bit, stored with a curve that the file describes.
+fn linear_dng(illuminant: u16) -> Vec<u8> {
+    let shorts = |v: &[u16]| (3u16, v.len(), v.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>());
+    let long = |v: u32| (4u16, 1, v.to_le_bytes().to_vec());
+    let ratios = |v: &[i32]| {
+        let data = v.iter().flat_map(|v| [v.to_le_bytes(), 1000i32.to_le_bytes()].concat()).collect();
+        (10u16, v.len(), data)
+    };
+    // The square of each value.
+    let area: Vec<u8> = [0u32, 0, 32, 32, 0, 3, 1, 1, 2].iter().flat_map(|v| v.to_be_bytes()).collect();
+    let factors: Vec<u8> = [0.0f64, 0.0, 1.0].iter().flat_map(|v| v.to_be_bytes()).collect();
+    let steps: Vec<u8> = [1u32, 8, 0x0103_0000, 0, (area.len() + factors.len()) as u32]
+        .iter()
+        .flat_map(|v| v.to_be_bytes())
+        .chain(area)
+        .chain(factors)
+        .collect();
+    let text = |t: &str| (2u16, t.len() + 1, [t.as_bytes(), b"\0"].concat());
+    let entries = [
+        (254u16, long(0)),
+        (256, long(32)),
+        (257, long(32)),
+        (258, shorts(&[8, 8, 8])),
+        (259, shorts(&[1])),
+        (262, shorts(&[34892])),
+        (271, text("Test")),
+        (272, text("Linear")),
+        (273, long(0)),
+        (277, shorts(&[3])),
+        (278, long(32)),
+        (279, long(32 * 32 * 3)),
+        (50706, (1, 4, vec![1, 4, 0, 0])),
+        (50708, text("JPEG")),
+        (50717, shorts(&[255, 255, 255])),
+        (50721, ratios(&[3134, -1617, -491, -979, 1916, 34, 72, -229, 1405])),
+        (50728, ratios(&[1000, 1000, 1000])),
+        (50778, shorts(&[illuminant])),
+        (51009, (7, steps.len(), steps)),
+    ];
+    let mut head = [&b"II*\0"[..], &8u32.to_le_bytes(), &(entries.len() as u16).to_le_bytes()].concat();
+    let start = head.len() + entries.len() * 12 + 4;
+    let picture = (start + entries.iter().map(|e| e.1.2.len().next_multiple_of(4)).sum::<usize>()) as u32;
+    let mut rest = Vec::new();
+    for (tag, (kind, count, mut data)) in entries {
+        if tag == 273 {
+            data = picture.to_le_bytes().to_vec();
+        }
+        head.extend([tag.to_le_bytes(), kind.to_le_bytes()].concat());
+        head.extend((count as u32).to_le_bytes());
+        let inside = data.len() <= 4;
+        data.resize(data.len().next_multiple_of(4), 0);
+        if inside {
+            head.extend(&data);
+            rest.extend([0; 4]);
+        } else {
+            head.extend(((start + rest.len()) as u32).to_le_bytes());
+            rest.extend(&data);
+        }
+    }
+    head.extend([0; 4]);
+    head.extend(rest);
+    head.resize(picture as usize, 0);
+    head.extend([128; 32 * 32 * 3]);
+    head
+}
+
+#[test]
+fn finished_pictures_in_dng_stay_as_they_are() {
+    let path = temp("linear.dng");
+    let load = |illuminant| {
+        std::fs::write(&path, linear_dng(illuminant)).unwrap();
+        let image = load(&path);
+        std::fs::remove_file(&path).unwrap();
+        image.unwrap()
+    };
+    let (finished, raw) = (load(0), load(21));
+    assert!(!finished.needs_base_curve && raw.needs_base_curve);
+    let Pixels::Rgb(pixels) = &finished.pixels else { panic!("colors expected") };
+    let want = (128.0f32 / 255.0).powi(2);
+    assert!(pixels.iter().flatten().all(|v| (v - want).abs() < 1e-3), "{:?} {want}", pixels[0]);
+    for v in mat_vec(&finished.to_working, [0.5; 3]) {
+        assert!((v - 0.5).abs() < 1e-3, "{v}");
+    }
+}
+
 #[test]
 fn broken_files_are_errors() {
     assert!(matches!(load(&temp("missing.dng")), Err(LoadError::Io(_))));
