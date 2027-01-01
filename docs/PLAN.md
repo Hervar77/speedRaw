@@ -314,6 +314,16 @@ Eine Reihe mit verschobenem Fokus wird zu einem durchgehend scharfen Foto, als D
 
 **Zurückgestellt: Pixel-Shift.** Jeder Hersteller speichert die Aufnahmen anders, und nur wenige Kameras liefern sie einzeln. Lohnt sich erst, wenn jemand Testreihen hat.
 
+### Etappe 9: Farbprofile für Export und Druck (geplant)
+1. **Export mit Farbprofil:** außer sRGB auch Adobe RGB, Display P3 und eigene ICC-Profile, das Profil wird eingebettet. Bei großen Farbräumen möglichst 16 Bit.
+2. **Softproof beim Entwickeln:** Profil von Drucker und Papier wählen, Art der Umrechnung (wahrnehmungsorientiert oder relativ farbmetrisch, Tiefenkompensation), Papierweiß zeigen, nicht druckbare Farben markieren. Vergleich mit und ohne Softproof nebeneinander. Der Export bietet dasselbe Profil an.
+
+- **Vorhanden:** Arbeitsfarbraum Rec.2020 linear, Monitorprofile (`display/`), ICC lesen und umrechnen mit `moxcms`.
+- **Zuerst klären:** ob `moxcms` CMYK- und Druckprofile mit Tabellen in beide Richtungen zuverlässig umrechnet; Abgleich mit LittleCMS. Bisher liefert die GPU-Pipeline 8 Bit sRGB, die Umrechnung muss davor ansetzen, sonst fehlen die Farben außerhalb von sRGB.
+- **Zum Testen nötig:** echte Profile von einem Labor oder Papierhersteller.
+
+**Zurückgestellt: Drucken aus dem Programm.** Auf jedem System anders, und der Treiber darf nicht ein zweites Mal umrechnen. Nur mit echten Druckern zum Testen sinnvoll.
+
 ## 9. Tests
 
 - **Pipeline:** Referenzbilder mit Farbabstand (ΔE) statt Bytevergleich, da GPUs leicht abweichen. GPU und CPU müssen innerhalb enger Toleranz übereinstimmen. In CI läuft das GPU-Backend auf einem Software-Adapter.
