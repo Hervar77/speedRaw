@@ -49,8 +49,72 @@
   "remove_text": "Eine Stromleitung, ein Schild, ein kahler Baumstamm: Übermale, was stört, und speedRaw ergänzt den Hintergrund. Die feinen Details stammen aus demselben Foto.",
   "remove_alt": "Ein Wald vorher und nachher: Der helle Baumstamm in der Mitte ist verschwunden",
   "library_title": "Fotos finden statt suchen",
-  "library_text": "Sterne, Farben, Stichwörter und Alben, die sich selbst füllen. Bis zu acht ähnliche Fotos vergleichst du nebeneinander. Du arbeitest direkt in deinen Ordnern oder mit einem Katalog. Und wenn du ein bestimmtes Foto suchst, beschreibst du einfach, was darauf zu sehen ist.",
+  "library_text": "Sterne, Farben, Stichwörter und Alben, die sich selbst füllen. Du arbeitest direkt in deinen Ordnern oder mit einem Katalog. Und wenn du ein bestimmtes Foto suchst, beschreibst du einfach, was darauf zu sehen ist.",
   "library_alt": "Die Bibliothek von speedRaw mit bewerteten Fotos, links die Filter, rechts Stichwortvorschläge",
+  "survey_title": "Welches ist das beste?",
+  "survey_text": "Stell zwei bis acht Fotos nebeneinander, zum Beispiel aus einer Serie. Du zoomst und verschiebst alle gemeinsam und siehst sofort, welches am schärfsten ist. Oder du vergleichst wie hier: dasselbe Tal, einmal um 1920 und einmal 2021.",
+  "survey_alt": "Zwei Fotos des Grinnell-Gletschers nebeneinander in speedRaw: links schwarzweiß um 1920, rechts in Farbe von 2021",
+  "merge_title": "Mehrere Aufnahmen, ein Foto",
+  "merge_text": "Manche Motive passen nicht in ein einziges Foto. Wähle die Aufnahmen aus und klicke einmal: Es entsteht ein neues RAW-Foto im DNG-Format, das du wie jedes andere entwickelst.",
+  "merge": [
+    [
+      "Fokus-Stacking",
+      "Von vorn bis hinten scharf: für Makros, Produkte und Landschaften, aus bis zu 100 Aufnahmen."
+    ],
+    [
+      "HDR",
+      "Zeichnung im hellen Himmel und in den Schatten, aus bis zu 9 Belichtungen. Auch aus der Hand."
+    ],
+    [
+      "Panorama",
+      "Der ganze Ausblick aus bis zu 30 Fotos, auf Wunsch in mehreren Reihen."
+    ]
+  ],
+  "switch_title": "Umsteigen, ohne von vorn anzufangen",
+  "switch_text": "Jahre an Bewertungen und Stichwörtern gibt niemand gern auf. speedRaw liest, was andere Programme gespeichert haben, und lässt deren Dateien dabei unverändert.",
+  "switch_head": [
+    "Programm",
+    "Ordnung",
+    "Entwicklung"
+  ],
+  "switch_rows": [
+    [
+      "Lightroom Classic",
+      "Ganzer Katalog: Sterne, Markierungen, Farben, Stichwörter und Sammlungen",
+      "Licht, Farben, Kurven, Details, Zuschnitt"
+    ],
+    [
+      "Camera Raw, Bridge",
+      "Sterne, Farben, Stichwörter",
+      "Licht, Farben, Kurven, Details, Zuschnitt"
+    ],
+    [
+      "Capture One",
+      "Sterne und Stichwörter aus Sessions",
+      "Licht, Farben, Kurven, Drehung, Zuschnitt"
+    ],
+    [
+      "DxO PhotoLab",
+      "Sterne, Stichwörter",
+      "Licht, Farben, Kurven, Horizont, Zuschnitt"
+    ],
+    [
+      "RawTherapee, ART",
+      "Sterne",
+      "Licht, Farben, Drehung, Zuschnitt"
+    ],
+    [
+      "darktable, Ansel",
+      "Sterne, Stichwörter",
+      "Belichtung, Drehung, Zuschnitt"
+    ],
+    [
+      "digiKam, Photo Mechanic",
+      "Sterne, Stichwörter",
+      "–"
+    ]
+  ],
+  "switch_note": "Jedes Programm rechnet anders, deshalb sieht die Entwicklung danach ähnlich aus, aber nicht gleich. Masken und Retusche bleiben außen vor.",
   "more_title": "Was sonst noch drinsteckt",
   "more": [
     [
@@ -60,18 +124,6 @@
     [
       "Weniger Rauschen",
       "Zwei optionale KI-Modelle für Aufnahmen bei wenig Licht"
-    ],
-    [
-      "HDR",
-      "Fügt Belichtungsreihen zusammen, auch aus der Hand fotografierte"
-    ],
-    [
-      "Panorama",
-      "Verbindet bis zu 30 RAW-Fotos, auf Wunsch in mehreren Reihen"
-    ],
-    [
-      "Fokus-Stacking",
-      "Macht aus bis zu 100 RAW-Fotos eines, das von vorn bis hinten scharf ist"
     ],
     [
       "Objektivkorrektur",
@@ -88,10 +140,6 @@
     [
       "KI-Assistenten",
       "Claude und andere Assistenten können deine Fotos über MCP entwickeln, wenn du es erlaubst"
-    ],
-    [
-      "Leicht umsteigen",
-      "Übernimmt ganze Lightroom-Kataloge und liest Sterne und viele Einstellungen aus Capture One, DxO PhotoLab, darktable und RawTherapee"
     ]
   ],
   "promise_title": "Deine Fotos bleiben bei dir.",

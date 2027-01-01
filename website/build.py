@@ -208,6 +208,14 @@ def build(publish):
             "fact_items": "\n  ".join(f"<p><strong>{esc(a)}</strong>{esc(b)}</p>" for a, b in texts["fact_list"]),
             "look_buttons": looks,
             "more_items": "\n    ".join(f"<div><dt>{esc(a)}</dt><dd>{esc(b)}</dd></div>" for a, b in texts["more"]),
+            "merge_items": "\n    ".join(
+                f'<div><img src="/assets/{icon}.svg" width="240" height="120" alt=""><h3>{esc(a)}</h3><p>{esc(b)}</p></div>'
+                for icon, (a, b) in zip(("focus", "hdr", "panorama"), texts["merge"], strict=True)
+            ),
+            "switch_head": "".join(f'<th scope="col">{esc(name)}</th>' for name in texts["switch_head"]),
+            "switch_rows": "\n      ".join(
+                f'<tr><th scope="row">{esc(a)}</th><td>{esc(b)}</td><td>{esc(c)}</td></tr>' for a, b, c in texts["switch_rows"]
+            ),
             "download_rows": "\n      ".join(rows),
             "remove_height": "1117",
         })

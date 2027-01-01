@@ -24,6 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PHOTOS = ROOT / "target" / "website-photos"
 WORK = ROOT / "target" / "website-work"
 FOLDER = WORK / "Photos" / "National Parks"
+# The same valley about a hundred years apart, for comparing photos side by side.
+PAIR = WORK / "Photos" / "Grinnell Glacier"
 BIN = ROOT / "target" / "release"
 AGENT = {"User-Agent": "photo-editor-docs/1.0 (documentation screenshots)"}
 # Higher does not fit on a screen with 1600 lines.
@@ -142,15 +144,20 @@ def prepare(lang):
         sidecar = Path(f"{photo}.xmp")
         # The state before the assistant would be listed as a snapshot.
         sidecar.write_text(re.sub(r'\n\s*lrc:Snapshots="[^"]*"', "", sidecar.read_text()))
+    shutil.rmtree(PAIR, ignore_errors=True)
+    PAIR.mkdir()
+    for name in ("oldgrinnell", "grinnell"):
+        for ending in (".jpg", ".jpg.xmp"):
+            shutil.copy(FOLDER / f"{name}{ending}", PAIR)
     editor.process.stdin.close()
     editor.process.wait(20)
 
 
-def screenshot(lang, view, photo, height):
+def screenshot(lang, view, photo, height, folder=FOLDER):
     target = WORK / "window.png"
     target.unlink(missing_ok=True)
     (WORK / lang / "data" / "speedraw" / "crashes" / "running").unlink(missing_ok=True)
-    command = [BIN / "speedraw", FOLDER / photo, "--view", view, "--window", str(height), "--screenshot", target]
+    command = [BIN / "speedraw", folder / photo, "--view", view, "--window", str(height), "--screenshot", target]
     subprocess.run(command, env=environment(lang), check=True, timeout=60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     image = Image.open(target).convert("RGB")
     red, green, _ = image.getpixel((image.width // 2, image.height // 2))
@@ -173,6 +180,7 @@ def main():
         if lang == "en":
             pictures["hero"] = screenshot(lang, "edit", "lake.jpg", 860)
         pictures["masks"] = screenshot(lang, "subject", "fox.jpg", 860)
+        pictures["compare"] = screenshot(lang, "survey", "", 560, PAIR)
         for name, image in pictures.items():
             if name != "hero":
                 image.save(assets / f"{name}-{lang}.webp", quality=86, method=6)

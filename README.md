@@ -31,8 +31,10 @@
   <a href="#film-looks">Film looks</a> ·
   <a href="#masks">Masks</a> ·
   <a href="#remove-things">Remove things</a> ·
-  <a href="#hdr-panoramas-and-focus-stacking">HDR, panoramas and focus stacking</a> ·
+  <a href="#focus-stacking-hdr-and-panoramas">Focus stacking, HDR, panoramas</a> ·
   <a href="#library">Library</a> ·
+  <a href="#compare-photos">Compare</a> ·
+  <a href="#switching-from-other-programs">Switching</a> ·
   <a href="#ai-assistants-mcp">AI assistants</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#download">Download</a> ·
@@ -78,13 +80,15 @@ Paint over wires, signs or passers-by, and an optional model fills in the backgr
   <img src="docs/images/remove.webp" alt="Before and after: a dead tree trunk in front of a forest has disappeared" width="100%">
 </p>
 
-## HDR, panoramas and focus stacking
+## Focus stacking, HDR and panoramas
 
-- **HDR:** merges 2 to 9 raw photos with different exposures. Handheld series are aligned, and moving things appear only once.
-- **Panorama:** joins 2 to 30 overlapping raw photos, also in several rows. Seams run around moving things, and different brightness is evened out.
-- **Focus stacking:** joins 2 to 100 raw photos with the focus at different distances into one that is sharp from front to back.
+Select the shots, click once, and get a new DNG file that you develop like any other raw photo.
 
-All of them create a new DNG file that you develop like any other raw photo.
+| | Joins | Good to know |
+|---|---|---|
+| **Focus stacking** | 2 to 100 raw photos with the focus at different distances | Sharp from front to back, for macro, products and landscapes. The change in size while focusing is evened out, and broken sensor pixels are removed. |
+| **HDR** | 2 to 9 raw photos with different exposures | Handheld series are aligned, and moving things appear only once. |
+| **Panorama** | 2 to 30 overlapping raw photos, also in several rows | Seams run around moving things, and different brightness is evened out. |
 
 ## Library
 
@@ -95,10 +99,34 @@ Work directly in your folders without importing anything, or use the catalog to 
 </p>
 
 - **Sort out quickly** with stars, flags, color labels and keywords, all from the keyboard.
-- **Find the best shot:** compare 2 to 8 photos side by side, zoomed and moved together.
-- **Coming from another program:** a whole catalog of Lightroom Classic can be taken over, collections included. Stars, flags and keywords from Lightroom Classic, Bridge, darktable, digiKam and Photo Mechanic are read from their XMP. Develop settings of Adobe programs, DxO PhotoLab, Capture One, RawTherapee, ART, darktable and Ansel can be taken over approximately.
 - **Albums that fill themselves:** save a filter as an album, and it always contains every photo that fits.
 - **Search in your own words, if you want:** a model on your computer finds photos of “a rider in a red jacket” and suggests keywords. It can also recognize people you have named.
+
+## Compare photos
+
+Put 2 to 8 photos next to each other to find the best one of a series. They zoom and move together, and if the subject has moved between the shots, you can shift a single photo. Stars and flags are for the one you clicked.
+
+<p align="center">
+  <img src="docs/images/compare.webp" alt="Two photos of the same valley side by side: on the left in black and white around 1920, on the right in color in 2021" width="100%">
+  <br>
+  <sub>The valley of Grinnell Glacier around 1920 and in 2021.</sub>
+</p>
+
+## Switching from other programs
+
+speedRaw reads what other programs have stored with your photos and leaves their files as they are.
+
+| Program | Organizing | Developing |
+|---|---|---|
+| Lightroom Classic | The whole catalog: stars, flags, colors, keywords and collections | Light, colors, curves, details, crop |
+| Camera Raw, Bridge | Stars, colors, keywords | Light, colors, curves, details, crop |
+| Capture One | Stars and keywords of sessions | Light, colors, curves, rotation, crop |
+| DxO PhotoLab | Stars, keywords | Light, colors, curves, horizon, crop |
+| RawTherapee, ART | Stars | Light, colors, rotation, crop |
+| darktable, Ansel | Stars, keywords | Exposure, rotation, crop |
+| digiKam, Photo Mechanic | Stars, keywords | – |
+
+Every program computes differently, so the result looks similar, but not the same. Masks and retouching are left out. More in the [manual](docs/MANUAL.md#coming-from-another-program).
 
 ## AI assistants (MCP)
 

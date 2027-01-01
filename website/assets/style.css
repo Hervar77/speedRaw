@@ -92,6 +92,11 @@ figcaption { padding: 14px var(--side) 0; color: var(--dim); font-size: 0.9375re
 .remove .text { order: 2; }
 .remove img { border-radius: 0; }
 
+.ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(28px, 4vw, 56px); margin-top: 36px; }
+.ways img { width: 100%; border-radius: 12px; background: var(--panel); }
+.ways p { margin: 0; color: var(--dim); }
+h3 { margin: 18px 0 6px; color: #fff; font-size: 1.25rem; font-weight: 620; line-height: 1.25; }
+
 .more dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 clamp(32px, 6vw, 96px); margin: 32px 0 0; }
 .more div { padding: 20px 0; border-top: 1px solid var(--line); }
 dt { color: #fff; font-weight: 620; }
@@ -131,7 +136,7 @@ footer a { color: var(--text); }
 
 @media (max-width: 860px) {
   .facts { grid-template-columns: repeat(2, 1fr); }
-  .hero, .looks, .remove, .manual, .more dl { grid-template-columns: minmax(0, 1fr); }
+  .hero, .looks, .remove, .manual, .ways, .more dl { grid-template-columns: minmax(0, 1fr); }
   .remove .text { order: 0; }
   .contents { position: static; max-height: none; columns: 2; }
   .choices { flex-flow: row wrap; gap: 8px; border: 0; }
@@ -146,7 +151,7 @@ footer a { color: var(--text); }
   .handle::after { width: 44px; height: 44px; margin: -22px; }
   .histogram { bottom: 14px; }
   thead { position: absolute; left: -999px; }
-  .download tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  .download td, .download tbody th { display: block; padding: 2px 0; border: 0; }
+  .download tr, .switch tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .download td, .download tbody th, .switch td, .switch tbody th { display: block; padding: 2px 0; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
