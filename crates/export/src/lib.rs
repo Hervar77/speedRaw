@@ -2,22 +2,36 @@
 
 mod align;
 mod color;
+mod credits;
 mod exif;
 pub mod focus;
 pub mod hdr;
 pub mod panorama;
+mod stamp;
 
-use std::io::{self, BufWriter, Write};
+use std::borrow::Cow;
+use std::io::{self, BufWriter, Seek, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-use image::codecs::{jpeg::JpegEncoder, png::PngEncoder, tiff::TiffEncoder};
+use image::codecs::{jpeg::JpegEncoder, png::PngEncoder};
 use image::{ExtendedColorType, ImageEncoder};
 use rd_core::{EditState, Mask, Motif, Shape, SourceImage};
 use rd_pipeline::{Engine, PipelineError};
+use tiff::TiffError;
+use tiff::encoder::colortype::RGB16;
+use tiff::encoder::{DirectoryEncoder, Rational, TiffEncoder, TiffKind, TiffValue};
+use tiff::tags::{Tag, Type};
+
+pub use credits::Credits;
+pub use stamp::Stamp;
 
 pub use color::{Color, Intent, OwnProfile, installed_print_profiles};
 
-const SOFTWARE: &str = rd_core::APP_NAME;
+/// Noted in every file.
+fn software() -> String {
+    format!("{} {}", rd_core::APP_NAME, env!("CARGO_PKG_VERSION"))
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -50,6 +64,18 @@ pub struct Options {
     pub color: Color,
     /// Longest edge in pixels, `None` for full size.
     pub max_edge: Option<u32>,
+    /// Written into the file. Has no effect on DNG.
+    pub credits: Credits,
+    /// Visible watermark. Has no effect on DNG.
+    pub stamp: Option<Arc<Stamp>>,
+}
+
+impl Options {
+    /// In sRGB and full size, without anything else.
+    pub fn new(format: Format) -> Self {
+        let (color, credits) = (Color::Srgb, Credits::default());
+        Self { format, color, max_edge: None, credits, stamp: None }
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -70,6 +96,8 @@ pub enum ExportError {
     Pipeline(#[from] PipelineError),
     #[error("{}", rd_i18n::tr!("Picture cannot be encoded: {0}", .0))]
     Encode(#[from] image::ImageError),
+    #[error("{}", rd_i18n::tr!("Picture cannot be encoded: {0}", .0))]
+    Tiff(#[from] tiff::TiffError),
 }
 
 /// Size of the written picture and whether the GPU computed it.
@@ -181,6 +209,70 @@ pub fn subject(edit: &EditState) -> Option<Mask> {
     Some(mask)
 }
 
+/// A value as it lies in the file. The library itself only takes plain English letters.
+struct Raw<'a>(&'a exif::Value);
+
+struct Text<'a>(&'a str);
+
+impl TiffValue for Text<'_> {
+    const BYTE_LEN: u8 = 1;
+    const FIELD_TYPE: Type = Type::ASCII;
+
+    fn count(&self) -> usize {
+        self.0.len() + 1
+    }
+
+    fn data(&self) -> Cow<'_, [u8]> {
+        [self.0.as_bytes(), &[0]].concat().into()
+    }
+}
+
+impl Raw<'_> {
+    fn write<W: Write + Seek, K: TiffKind>(
+        &self,
+        tag: u16,
+        directory: &mut DirectoryEncoder<'_, W, K>,
+    ) -> Result<(), TiffError> {
+        let tag = Tag::from_u16_exhaustive(tag);
+        match self.0 {
+            exif::Value::Ascii(text) => directory.write_tag(tag, Text(text)),
+            exif::Value::Short(v) => directory.write_tag(tag, *v),
+            exif::Value::Long(v) => directory.write_tag(tag, *v),
+            exif::Value::Rational(n, d) => directory.write_tag(tag, Rational { n: *n, d: *d }),
+        }
+    }
+}
+
+/// 16 bits per channel, with profile, capture data and XMP.
+fn write_tiff(
+    writer: impl Write + Seek,
+    [width, height]: [u32; 2],
+    pixels: &[u16],
+    profile: Option<Vec<u8>>,
+    xmp: &[u8],
+    entries: &exif::Entries,
+) -> Result<(), ExportError> {
+    let mut encoder = TiffEncoder::new(writer)?;
+    let mut details = encoder.extra_directory()?;
+    for (tag, value) in &entries.details {
+        Raw(value).write(*tag, &mut details)?;
+    }
+    let details = details.finish_with_offsets()?;
+    let mut image = encoder.new_image::<RGB16>(width, height)?;
+    let directory = image.encoder();
+    // The picture is already upright, which is what a missing orientation means, too.
+    for (tag, value) in &entries.main {
+        Raw(value).write(*tag, directory)?;
+    }
+    directory.write_tag(Tag::ExifDirectory, details.offset)?;
+    directory.write_tag(Tag::Unknown(700), xmp)?;
+    if let Some(profile) = profile {
+        directory.write_tag(Tag::IccProfile, profile.as_slice())?;
+    }
+    image.write_data(pixels)?;
+    Ok(())
+}
+
 /// Develops at full quality. The target file only appears once it is complete.
 pub fn export(
     engine: &Engine,
@@ -206,16 +298,37 @@ pub fn export(
     let prepared = engine.prepare(image, &geometry, &edit.spots, options.max_edge)?;
     let size @ [width, height] = prepared.size();
     let profile = options.color.icc();
-    let exif = exif::build(&image.info, SOFTWARE, !wide);
-    let wide = options.color.render(&prepared, edit)?;
+    let software = software();
+    let entries = exif::entries(&image.info, &options.credits, &software, !wide);
+    let xmp = options.credits.xmp(&software);
+    let mut wide = options.color.render(&prepared, edit)?;
+    if wide.is_none() && (options.format == Format::Tiff || subject.is_some()) {
+        wide = prepared.render_rgb16(edit);
+    }
+    let stamp = options.stamp.as_ref().and_then(|s| s.place([width, height].map(|v| v as usize)));
+    let stamp = stamp.map(|placed| {
+        let colors: Vec<[f32; 3]> = placed.pixels.iter().map(|p| [p[0], p[1], p[2]]).collect();
+        let colors = options.color.convert(&colors)?;
+        Ok::<_, ExportError>((placed, colors.iter().map(|p| p.map(f32::from)).collect::<Vec<[f32; 3]>>()))
+    });
+    let stamp = stamp.transpose()?;
+    let wide_width = width as usize;
+    // A photo that is cut out gets it at the end, because the transparency is missing until then.
+    if let (Some((placed, colors)), Some(pixels), None) = (&stamp, &mut wide, &subject) {
+        placed.blend(colors, pixels, wide_width, f32::from, |v| (v + 0.5) as u16);
+    }
     // Three channels with 8 bits.
     let small = |wide: Option<Vec<[u16; 3]>>| -> Result<Vec<u8>, ExportError> {
-        Ok(match wide {
-            Some(pixels) => {
-                pixels.as_flattened().iter().map(|v| ((u32::from(*v) + 128) / 257) as u8).collect()
+        let Some(pixels) = wide else {
+            let mut pixels = rgb(&prepared.render(edit)?.data);
+            if let Some((placed, colors)) = &stamp {
+                let colors: Vec<[f32; 3]> = colors.iter().map(|p| p.map(|v| v / 257.0)).collect();
+                let pixels = pixels.as_chunks_mut::<3>().0;
+                placed.blend(&colors, pixels, wide_width, f32::from, |v| (v + 0.5) as u8);
             }
-            None => rgb(&prepared.render(edit)?.data),
-        })
+            return Ok(pixels);
+        };
+        Ok(pixels.as_flattened().iter().map(|v| ((u32::from(*v) + 128) / 257) as u8).collect())
     };
     let bytes = |pixels: &[u16]| pixels.iter().flat_map(|v| v.to_ne_bytes()).collect::<Vec<u8>>();
 
@@ -225,30 +338,19 @@ pub fn export(
         let mut writer = BufWriter::new(file.as_file_mut());
         match options.format {
             Format::Tiff => {
-                let mut encoder = TiffEncoder::new(&mut writer);
-                if let Some(profile) = profile {
-                    let _ = encoder.set_icc_profile(profile);
-                }
-                let pixels = wide.or_else(|| prepared.render_rgb16(edit)).unwrap_or_default();
-                encoder.write_image(
-                    &bytes(pixels.as_flattened()),
-                    width,
-                    height,
-                    ExtendedColorType::Rgb16,
-                )?;
+                let pixels = wide.unwrap_or_default();
+                write_tiff(&mut writer, size, pixels.as_flattened(), profile, &xmp, &entries)?;
             }
             Format::Png { .. } => {
-                let mut encoder = PngEncoder::new(&mut writer);
+                let mut file = Vec::new();
+                let mut encoder = PngEncoder::new(&mut file);
                 if let Some(profile) = profile {
                     let _ = encoder.set_icc_profile(profile);
                 }
-                let _ = encoder.set_exif_metadata(exif);
+                let _ = encoder.set_exif_metadata(exif::build(entries));
                 let deep = options.color.needs_16_bits();
                 if let Some(opacity) = subject.and_then(|mask| prepared.opacity(&mask)) {
-                    let pixels = match wide {
-                        Some(pixels) => pixels,
-                        None => prepared.render_rgb16(edit).unwrap_or_default(),
-                    };
+                    let pixels = wide.unwrap_or_default();
                     let all = pixels.iter().zip(opacity);
                     let mut pixels: Vec<[f32; 4]> = all
                         .map(|(p, a)| {
@@ -256,7 +358,11 @@ pub fn export(
                             [r, g, b, f32::from(a)]
                         })
                         .collect();
-                    clean_edges(&mut pixels, width as usize);
+                    clean_edges(&mut pixels, wide_width);
+                    if let Some((placed, colors)) = &stamp {
+                        let colors: Vec<[f32; 3]> = colors.iter().map(|p| p.map(|v| v / 257.0)).collect();
+                        placed.blend_over(&colors, &mut pixels, wide_width);
+                    }
                     let values = pixels.as_flattened().iter();
                     if deep {
                         let values: Vec<u16> = values.map(|v| (v * 257.0 + 0.5) as u16).collect();
@@ -275,15 +381,18 @@ pub fn export(
                 } else {
                     encoder.write_image(&small(wide)?, width, height, ExtendedColorType::Rgb8)?;
                 }
+                writer.write_all(&credits::add_to_png(&file, &xmp))?;
             }
             format => {
                 let quality = if let Format::Jpeg { quality } = format { quality } else { 100 };
-                let mut encoder = JpegEncoder::new_with_quality(&mut writer, quality.clamp(1, 100));
+                let mut file = Vec::new();
+                let mut encoder = JpegEncoder::new_with_quality(&mut file, quality.clamp(1, 100));
                 if let Some(profile) = profile {
                     let _ = encoder.set_icc_profile(profile);
                 }
-                let _ = encoder.set_exif_metadata(exif);
+                let _ = encoder.set_exif_metadata(exif::build(entries));
                 encoder.write_image(&small(wide)?, width, height, ExtendedColorType::Rgb8)?;
+                writer.write_all(&credits::add_to_jpeg(&file, &xmp))?;
             }
         }
         writer.flush()?;
@@ -324,7 +433,7 @@ mod tests {
             [(Format::Jpeg { quality: 90 }, Some(150), [100, 150]), (Format::Tiff, None, [200, 300])]
         {
             let target = free_path(dir.path(), &raw, format);
-            let options = Options { format, color: Color::Srgb, max_edge };
+            let options = Options { max_edge, ..Options::new(format) };
             let written = export(&engine, &image, &edit, &options, &target, false).unwrap();
             assert_eq!(written.size, size);
             assert!(matches!(
@@ -365,7 +474,7 @@ mod tests {
         half.write_to(&mut file, image::ImageFormat::Png).unwrap();
         let text = base64::engine::general_purpose::STANDARD.encode(file.into_inner());
         let shape = Shape::Picture { of: Motif::Subject, mask: MaskPicture(text.into()) };
-        let options = Options { format: Format::Png { cut_out: true }, color: Color::Srgb, max_edge: None };
+        let options = Options::new(Format::Png { cut_out: true });
         let write = |edit: &EditState, name: &str| {
             export(&Engine::cpu(), &source, edit, &options, &dir.path().join(name), false)
         };
@@ -379,8 +488,7 @@ mod tests {
             assert_eq!((found.get_pixel(10, 30)[3], found.get_pixel(70, 30)[3]), (255, 0), "{name}");
             assert!(found.get_pixel(10, 30)[0] > 180);
         }
-        let plain =
-            Options { format: Format::Png { cut_out: false }, color: Color::Srgb, max_edge: Some(40) };
+        let plain = Options { max_edge: Some(40), ..Options::new(Format::Png { cut_out: false }) };
         export(&Engine::cpu(), &source, &EditState::default(), &plain, &dir.path().join("d.png"), false)
             .unwrap();
         assert_eq!(image::open(dir.path().join("d.png")).unwrap().color(), image::ColorType::Rgb8);
@@ -433,7 +541,7 @@ mod tests {
         let edit = EditState { saturation: 60.0, ..Default::default() };
         let write = |color: Color, format: Format, name: &str| {
             let target = dir.path().join(name);
-            let options = Options { format, color, max_edge: None };
+            let options = Options { color, ..Options::new(format) };
             export(&Engine::cpu(), &image, &edit, &options, &target, true).unwrap();
             target
         };
@@ -496,5 +604,53 @@ mod tests {
         std::fs::write(&file, b"not a profile").unwrap();
         assert!(OwnProfile::load(&file).is_err());
         assert!(OwnProfile::load(&dir.path().join("missing.icc")).is_err());
+    }
+
+    /// Author and watermark end up in every kind of file, and other programs can read them.
+    #[test]
+    fn credits_and_watermark_are_written() {
+        let dir = tempfile::tempdir().unwrap();
+        let raw = dir.path().join("a.dng");
+        std::fs::write(&raw, support::dng(300, 200, 1, |_, _| [0.05; 3])).unwrap();
+        let mut image = rd_raw::load(&raw).unwrap();
+        image.info.taken = Some("2019:06:23 07:41:00".into());
+        let credits = Credits {
+            author: "Jörg Müller".into(),
+            copyright: "© {year} Jörg Müller".into(),
+            email: "post@example.com".into(),
+            website: "https://example.com".into(),
+            terms: "All rights reserved".into(),
+        };
+        let credits = credits.for_photo(&raw, image.info.taken.as_deref());
+        let white = vec![[255, 255, 255, 255]; 40 * 20];
+        let stamp = Stamp { size: [40, 20], pixels: white, place: [2, 2], width: 0.25, opacity: 1.0 };
+        for (format, color) in [
+            (Format::Jpeg { quality: 95 }, Color::Srgb),
+            (Format::Jpeg { quality: 95 }, Color::AdobeRgb),
+            (Format::Png { cut_out: false }, Color::Srgb),
+            (Format::Png { cut_out: false }, Color::ProPhoto),
+            (Format::Tiff, Color::Srgb),
+            (Format::Tiff, Color::DisplayP3),
+        ] {
+            let target = free_path(dir.path(), &raw, format);
+            let stamp = Some(Arc::new(stamp.clone()));
+            let options = Options { credits: credits.clone(), stamp, color, ..Options::new(format) };
+            export(&Engine::cpu(), &image, &EditState::default(), &options, &target, false).unwrap();
+            let details = rd_raw::load_details(&target).unwrap();
+            assert_eq!(details.artist.as_deref(), Some("Jörg Müller"), "{}", target.display());
+            assert_eq!(details.copyright.as_deref(), Some("© 2019 Jörg Müller"));
+            assert!(details.software.unwrap().starts_with("speedRaw "));
+            let taken = rd_raw::load_info(&target).unwrap().taken;
+            assert_eq!(taken.as_deref(), Some("2019:06:23 07:41:00"), "{}", target.display());
+            let bytes = std::fs::read(&target).unwrap();
+            for text in ["post@example.com", "All rights reserved", "<xmpRights:Marked>True"] {
+                assert!(bytes.windows(text.len()).any(|w| w == text.as_bytes()), "{text}");
+            }
+            // White at the lower right, dark everywhere else.
+            let (profile, seen) = pixels(&target);
+            assert!(profile.description.is_some());
+            let at = |x: usize, y: usize| seen[y * 300 + x][1];
+            assert!(at(260, 180) > 64000 && at(20, 20) < 32000, "{} {}", at(260, 180), at(20, 20));
+        }
     }
 }

@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::app::App;
 use crate::develop::name_list;
 use crate::dialog;
+use crate::imprint::{Author, Watermark};
 use crate::manage::Purpose;
 use crate::proof::ProofSettings;
 
@@ -34,6 +35,9 @@ pub struct Settings {
     /// Offer settings other programs have stored with the photos.
     pub offer_settings: bool,
     pub proof: ProofSettings,
+    /// Written into exported photos.
+    pub author: Author,
+    pub watermark: Watermark,
 }
 
 /// Where the color profile of the monitor comes from.
@@ -58,6 +62,8 @@ impl Default for Settings {
             people: false,
             offer_settings: true,
             proof: ProofSettings::default(),
+            author: Author::default(),
+            watermark: Watermark::default(),
         }
     }
 }
@@ -103,6 +109,7 @@ impl Settings {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
     General,
+    Export,
     Ai,
 }
 
@@ -121,12 +128,15 @@ impl App {
         dialog::show(ctx, tr("Settings"), &mut open, 480.0, |ui| {
             ui.horizontal(|ui| {
                 ui.selectable_value(&mut self.settings_page, Page::General, tr("General"));
+                ui.selectable_value(&mut self.settings_page, Page::Export, tr("Author and watermark"));
                 ui.selectable_value(&mut self.settings_page, Page::Ai, tr("Artificial intelligence"));
             });
             ui.add_space(8.0);
             dialog::page(ui, PAGE_HEIGHT, |ui| {
-                if self.settings_page == Page::Ai {
-                    return self.ai_settings(ui);
+                match self.settings_page {
+                    Page::General => {}
+                    Page::Export => return self.imprint_settings(ui),
+                    Page::Ai => return self.ai_settings(ui),
                 }
                 dialog::group(ui, tr("Language"), |ui| {
                     let languages = rd_i18n::languages();
@@ -223,6 +233,8 @@ mod tests {
             people: true,
             offer_settings: false,
             proof: ProofSettings { profile: Some("/p.icc".into()), paper: true, ..Default::default() },
+            author: Author { name: "A".into(), ..Default::default() },
+            watermark: Watermark { text: "B".into(), size: 30.0, ..Default::default() },
         };
         settings.save(Some(&folder)).unwrap();
         assert_eq!(Settings::load(Some(&folder)), settings);

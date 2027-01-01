@@ -134,6 +134,12 @@ PNG can *cut out the subject*: only what the first mask with a subject or object
 
 DNG keeps the original raw data without loss, so it is only available for raw photos. Your edits do not change the picture data. They are stored next to it as an `.xmp` file, which only this program understands.
 
+**Author and rights:** in the settings under *Author and watermark*, enter your name, copyright, email, website and terms of use. All of it is optional. It is part of every exported JPEG, PNG and TIFF from then on, and other programs can read it. `{year}` becomes the year in which the photo was taken. If you leave author or copyright empty, what your camera has noted there is kept. Every file also says that it was edited with speedRaw. The place where the photo was taken is not passed on.
+
+**Watermark:** on the same page, set up a line of text or your own picture, best a PNG with a transparent background. Choose the place with a click into the preview, which also shows size and opacity right away. The size depends on the photo, so the watermark looks the same at every export size. Turn it on with *Add watermark* when exporting. Your original is not touched.
+
+DNG files get neither, they only contain the unchanged raw data.
+
 ## Soft proof: seeing the print in advance
 
 Paper shows fewer colors than a monitor, and black looks weaker on it. Press **S** or click *Soft proof* above the photo to see while developing how the photo will look in print.

@@ -114,9 +114,10 @@ impl App {
         let targets = self.targets();
         if let Some(first) = targets.first().map(|i| self.photos()[*i].path.clone()) {
             section(ui, tr("Export"), |ui| {
-                if let Some((options, folder)) = self.export.panel(ui, &first, targets.len()) {
-                    self.start_export(&targets, options, folder);
-                }
+                let watermark = &self.settings.watermark;
+                self.export.watermark = watermark.is_ready().then_some(watermark.on);
+                let job = self.export.panel(ui, &first, targets.len());
+                self.exported(&targets, job);
             });
         }
         ui.add_space(16.0);

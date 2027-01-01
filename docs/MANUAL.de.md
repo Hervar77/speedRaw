@@ -134,6 +134,12 @@ Bei PNG kannst du das *Motiv freistellen*. Dafür brauchst du eine Maske mit ein
 
 DNG speichert die RAW-Daten verlustfrei und steht deshalb nur für RAW-Fotos zur Verfügung. Deine Bearbeitung wird nicht in die Bilddaten eingerechnet, sondern liegt als `.xmp`-Datei daneben. Andere Programme können diese Bearbeitung nicht lesen.
 
+**Autor und Rechte:** In den Einstellungen unter *Autor und Wasserzeichen* trägst du Name, Copyright, E-Mail, Website und Nutzungsbedingungen ein. Alles ist freiwillig. Die Angaben stehen danach in jedem exportierten JPEG, PNG und TIFF und sind in anderen Programmen lesbar. Aus `{year}` wird das Jahr der Aufnahme. Lässt du Autor oder Copyright leer, bleibt erhalten, was deine Kamera dort eingetragen hat. Außerdem steht in jeder Datei, dass sie mit speedRaw bearbeitet wurde. Der Aufnahmeort wird nicht mitgegeben.
+
+**Wasserzeichen:** Auf derselben Seite richtest du einen Schriftzug oder ein eigenes Bild ein, am besten ein PNG mit durchsichtigem Hintergrund. Die Position wählst du mit einem Klick in die Vorschau, auch Größe und Deckkraft siehst du dort sofort. Die Größe richtet sich nach dem Foto, das Wasserzeichen wirkt also bei jeder Exportgröße gleich. Beim Exportieren schaltest du es mit *Wasserzeichen hinzufügen* ein. Dein Original bleibt davon unberührt.
+
+DNG-Dateien bekommen beides nicht, sie enthalten nur die unveränderten RAW-Daten.
+
 ## Softproof: den Druck vorher ansehen
 
 Papier zeigt weniger Farben als ein Monitor, und Schwarz wirkt darauf schwächer. Mit **S** oder *Softproof* über dem Foto siehst du beim Entwickeln, wie das Foto gedruckt aussieht.

@@ -677,6 +677,8 @@ fn export_one(library: &Library, photo: &Path, folder: &Path, options: &Options)
     } else {
         let source = library.source(photo)?;
         let edit = library.resolve(record.edit);
+        let credits = options.credits.for_photo(photo, source.info.taken.as_deref());
+        let options = &Options { credits, ..options.clone() };
         export(library.engine(), &source, &edit, options, &target, false).map_err(text)?;
     }
     Ok(Some(json!(target)))
@@ -1002,8 +1004,7 @@ impl Server {
                 Kind::Tiff => Format::Tiff,
                 Kind::Dng => Format::Dng,
             };
-            let options =
-                Options { format, color: Default::default(), max_edge: p.max_edge.map(|e| e.max(16)) };
+            let options = Options { max_edge: p.max_edge.map(|e| e.max(16)), ..Options::new(format) };
             each(library, &p.photos, MAX_EXPORTS, |photo| export_one(library, photo, folder, &options))
         })
         .await

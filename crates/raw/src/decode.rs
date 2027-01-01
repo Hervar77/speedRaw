@@ -7,7 +7,7 @@ use image::{DynamicImage, ImageDecoder, ImageReader};
 use rd_core::Orientation;
 use re_rav1d::dav1d::{self, PixelLayout, PlanarImageComponent};
 
-use crate::{LoadError, bmff, extension};
+use crate::{LoadError, bmff, extension, tiff_exif};
 
 /// Larger pictures are more likely an attack than a photo.
 const MAX_PIXELS: usize = 400_000_000;
@@ -61,7 +61,8 @@ pub fn metadata(path: &Path) -> Result<(Block, Block), LoadError> {
         "avif" | "jxl" => (exif(path)?, None),
         _ => {
             let mut decoder = ImageReader::open(path)?.with_guessed_format()?.into_decoder()?;
-            (decoder.exif_metadata()?, decoder.xmp_metadata()?)
+            let exif = decoder.exif_metadata()?.or_else(|| tiff_exif::read(path));
+            (exif, decoder.xmp_metadata()?)
         }
     })
 }
@@ -73,6 +74,8 @@ pub fn exif(path: &Path) -> Result<Option<Vec<u8>>, LoadError> {
         }
         "avif" => bmff::read(&std::fs::read(path)?).exif,
         "jxl" => jxl_exif(&jxl_oxide::JxlImage::builder().open(path).map_err(format_error)?),
+        // The library does not find it in TIFF files.
+        "tif" | "tiff" => tiff_exif::read(path),
         _ => ImageReader::open(path)?.with_guessed_format()?.into_decoder()?.exif_metadata()?,
     })
 }
@@ -101,7 +104,7 @@ pub fn size(path: &Path) -> Result<[u32; 2], LoadError> {
 fn common(path: &Path) -> Result<Decoded, LoadError> {
     let mut decoder = ImageReader::open(path)?.with_guessed_format()?.into_decoder()?;
     let orientation = Orientation::from_exif(decoder.orientation()?.to_exif().into());
-    let exif = decoder.exif_metadata()?;
+    let exif = decoder.exif_metadata()?.or_else(|| tiff_exif::read(path));
     let icc = decoder.icc_profile()?;
     let rgb = DynamicImage::from_decoder(decoder)?.into_rgb16();
     Ok(Decoded {

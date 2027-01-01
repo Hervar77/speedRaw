@@ -2,15 +2,23 @@
 
 use rd_core::PhotoInfo;
 
-enum Value {
+use crate::credits::Credits;
+
+pub enum Value {
     Ascii(String),
     Short(u16),
     Long(u32),
     Rational(u32, u32),
 }
 
+/// Entries of the main directory, and of the one with the capture data. Sorted, as TIFF demands.
+pub struct Entries {
+    pub main: Vec<(u16, Value)>,
+    pub details: Vec<(u16, Value)>,
+}
+
 /// `srgb`: the picture is in this color space, otherwise only its profile tells.
-pub fn build(info: &PhotoInfo, software: &str, srgb: bool) -> Vec<u8> {
+pub fn entries(info: &PhotoInfo, credits: &Credits, software: &str, srgb: bool) -> Entries {
     let text = |tag: u16, value: &str| (!value.is_empty()).then(|| (tag, Value::Ascii(value.to_owned())));
     let thousandths = |v: f32| Value::Rational((v * 1000.0).round() as u32, 1000);
     let shutter = info
@@ -30,16 +38,24 @@ pub fn build(info: &PhotoInfo, software: &str, srgb: bool) -> Vec<u8> {
     .flatten()
     .collect();
 
-    let mut main: Vec<(u16, Value)> = [
+    let main: Vec<(u16, Value)> = [
         text(0x010F, &info.make),
         text(0x0110, &info.model),
         // The pixels are already rotated.
         Some((0x0112, Value::Short(1))),
         text(0x0131, software),
+        text(0x013B, &credits.author),
+        text(0x8298, &credits.copyright),
     ]
     .into_iter()
     .flatten()
     .collect();
+    Entries { main, details }
+}
+
+/// The block for JPEG and PNG.
+pub fn build(entries: Entries) -> Vec<u8> {
+    let Entries { mut main, details } = entries;
     main.push((0x8769, Value::Long(0)));
 
     let mut out = b"II*\0\x08\0\0\0".to_vec();

@@ -32,6 +32,7 @@ use crate::export_dialog::ExportDialog;
 use crate::filter::{Counts, Filter};
 use crate::folder::{Folder, FolderLoader, Message, Origin, RecordResult, read_record};
 use crate::history::History;
+use crate::imprint;
 use crate::info::Details;
 use crate::library::{Ask, Library};
 use crate::looks::Looks;
@@ -314,6 +315,7 @@ pub struct App {
     pub about: About,
     pub export: ExportDialog,
     pub proofing: Proofing,
+    pub watermark_preview: imprint::Preview,
 
     start_view: Option<StartView>,
     screenshot: Option<Screenshot>,
@@ -444,6 +446,7 @@ impl App {
             about: About::default(),
             export: ExportDialog::default(),
             proofing: Proofing::default(),
+            watermark_preview: Default::default(),
             start_view: args.view,
             screenshot: args.screenshot.map(Screenshot::new),
             scroll_test: args.scroll_test.then(ScrollTest::default),
@@ -520,6 +523,7 @@ impl App {
             (Purpose::Open, true) => tr("Open folder"),
             (Purpose::Open, false) => tr("Open photo"),
             (Purpose::MonitorProfile | Purpose::ProofProfile, _) => tr("Choose color profile (.icc or .icm)"),
+            (Purpose::Watermark, _) => tr("Choose picture for the watermark"),
             (Purpose::ImportSource, _) => tr("Import photos from"),
             (Purpose::ImportTarget, _) => tr("Copy photos to"),
             (Purpose::Relocate(_), _) => tr("New location of the folder"),
@@ -527,6 +531,10 @@ impl App {
             (Purpose::LightroomFolder(_), _) => tr("Folder with the photos"),
         };
         dialog = dialog.set_title(title);
+        if purpose == Purpose::Watermark {
+            dialog = dialog
+                .add_filter("PNG, JPEG, TIFF", &["png", "jpg", "jpeg", "tif", "tiff", "PNG", "JPG", "JPEG"]);
+        }
         if purpose == Purpose::ProofProfile {
             dialog = dialog.add_filter("ICC", &["icc", "icm", "ICC", "ICM"]);
         }
@@ -700,6 +708,9 @@ impl App {
                         self.start_survey();
                     }
                     Some(StartView::Settings) => self.settings_open = true,
+                    Some(StartView::SettingsExport) => {
+                        (self.settings_open, self.settings_page) = (true, Page::Export);
+                    }
                     Some(StartView::SettingsAi) => {
                         (self.settings_open, self.settings_page) = (true, Page::Ai);
                     }
@@ -1637,8 +1648,25 @@ impl App {
             self.export.open = false;
             return;
         };
-        if let Some((options, folder)) = self.export.show(ctx, &first, targets.len()) {
-            self.start_export(&targets, options, folder);
+        self.export.watermark = self.settings.watermark.is_ready().then_some(self.settings.watermark.on);
+        let job = self.export.show(ctx, &first, targets.len());
+        self.exported(&targets, job);
+    }
+
+    /// After the choices for exporting have been shown.
+    pub fn exported(&mut self, targets: &[usize], job: Option<(rd_export::Options, PathBuf)>) {
+        if let Some(on) = self.export.watermark.filter(|on| *on != self.settings.watermark.on) {
+            self.settings.watermark.on = on;
+            self.save_settings();
+        }
+        if std::mem::take(&mut self.export.set_up) {
+            (self.settings_open, self.settings_page) = (true, Page::Export);
+        }
+        let Some((mut options, folder)) = job else { return };
+        match self.imprint(&mut options) {
+            Ok(()) => self.start_export(targets, options, folder),
+            // Nothing is exported without the watermark the user wanted.
+            Err(e) => self.notice = Some((tr!("Watermark not usable: {e}", e), true)),
         }
     }
 
@@ -1664,7 +1692,7 @@ impl App {
                 record.edit = self.settings.resolve(record.edit);
             }
             let photo = self.photos()[index].path.clone();
-            let (options, folder, engine) = (options.clone(), folder.clone(), engine.clone());
+            let (options, folder, engine) = (Box::new(options.clone()), folder.clone(), engine.clone());
             self.saver.send(Task::Export { photo, record, options, folder, engine, cancel: cancel.clone() });
         }
     }
@@ -2047,7 +2075,7 @@ mod tests {
         app.saver.send(Task::Export {
             photo: dir.join("a.jpg"),
             record: Box::new(Record { edit, ..Default::default() }),
-            options: rd_export::Options { format, color: Default::default(), max_edge: Some(200) },
+            options: rd_export::Options { max_edge: Some(200), ..rd_export::Options::new(format) }.into(),
             folder: dir.join("Export"),
             engine: Engine::cpu(),
             cancel,
@@ -2391,6 +2419,57 @@ mod tests {
         harness.get_all_by_label("Remove from the comparison").next().unwrap().click();
         steps(&mut harness, 3);
         assert!(!harness.state().in_survey());
+    }
+
+    /// Author and watermark are set up once and then added to every export.
+    #[test]
+    fn author_and_watermark_are_exported() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::from_pixel(600, 400, image::Rgb([40, 50, 60]))
+            .save(dir.path().join("a.png"))
+            .unwrap();
+        let mut harness = start(dir.path());
+        harness.state_mut().export.open = true;
+        steps(&mut harness, 5);
+        // Without a watermark, the window leads to the settings.
+        harness.get_by_label("Set up …").click();
+        steps(&mut harness, 5);
+        assert!(harness.state().settings_open && harness.query_by_label("Author and rights").is_some());
+        let settings = &mut harness.state_mut().settings;
+        settings.author.name = "Jörg Müller".into();
+        settings.author.copyright = "© {year} Jörg Müller".into();
+        settings.watermark.text = "© Jörg".into();
+        settings.watermark.opacity = 100.0;
+        steps(&mut harness, 5);
+        harness.state_mut().settings_open = false;
+        steps(&mut harness, 5);
+        harness.get_by_label("PNG").click();
+        steps(&mut harness, 5);
+        harness.get_by_label("Add watermark").click();
+        steps(&mut harness, 5);
+        assert!(harness.state().settings.watermark.on);
+        harness.get_by_role_and_label(egui::accesskit::Role::Button, "Export").click();
+        steps(&mut harness, 2);
+        wait(&mut harness, "export", |a| a.export.progress().is_none());
+        let target = dir.path().join("Export/a.png");
+        let details = rd_raw::load_details(&target).unwrap();
+        assert_eq!(details.artist.as_deref(), Some("Jörg Müller"));
+        assert!(!details.copyright.unwrap().contains('{'));
+        let photo = image::open(&target).unwrap().into_rgb8();
+        let bright = |x: std::ops::Range<u32>, y: std::ops::Range<u32>| {
+            x.flat_map(|x| y.clone().map(move |y| (x, y)))
+                .filter(|(x, y)| photo.get_pixel(*x, *y)[0] > 200)
+                .count()
+        };
+        assert!(bright(300..600, 200..400) > 50 && bright(0..300, 0..200) == 0);
+
+        // A missing picture stops the export instead of leaving out the watermark.
+        let watermark = &mut harness.state_mut().settings.watermark;
+        (watermark.picture, watermark.file) = (true, Some(dir.path().join("missing.png")));
+        let options = rd_export::Options::new(rd_export::Format::Tiff);
+        harness.state_mut().exported(&[0], Some((options, dir.path().join("Export"))));
+        assert!(harness.state().notice.as_ref().unwrap().1 && harness.state().export.progress().is_none());
     }
 
     /// The photo as a print, compared with the same one without it.
@@ -3515,11 +3594,7 @@ mod tests {
             app.saver.send(Task::Export {
                 photo: app.photos()[index].path.clone(),
                 record: Box::default(),
-                options: rd_export::Options {
-                    format: rd_export::Format::Jpeg { quality: 80 },
-                    color: Default::default(),
-                    max_edge: None,
-                },
+                options: rd_export::Options::new(rd_export::Format::Jpeg { quality: 80 }).into(),
                 folder: target.clone(),
                 engine: Engine::cpu(),
                 cancel: cancel.clone(),

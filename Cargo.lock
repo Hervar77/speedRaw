@@ -4517,6 +4517,7 @@ dependencies = [
  "rd-raw",
  "tempfile",
  "thiserror 2.0.27",
+ "tiff",
 ]
 
 [[package]]

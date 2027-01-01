@@ -35,6 +35,8 @@ pub enum Purpose {
     MonitorProfile,
     /// Profile of a printer, for the soft proof.
     ProofProfile,
+    /// Picture that is laid on exported photos.
+    Watermark,
     Open,
     ImportSource,
     ImportTarget,
@@ -910,6 +912,10 @@ impl App {
                 self.apply_settings();
             }
             Purpose::ProofProfile => self.proof_with(path),
+            Purpose::Watermark => {
+                self.settings.watermark.file = Some(path);
+                self.save_settings();
+            }
             Purpose::ImportSource => self.manage.import.source = Some(path),
             Purpose::ImportTarget => self.manage.import.target = Some(path),
             Purpose::LightroomCatalog => self.manage.lightroom.open(path),

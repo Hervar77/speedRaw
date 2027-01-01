@@ -53,7 +53,7 @@ speedRaw never writes to your originals. Edits go into a small XMP file next to 
 - **See the print in advance:** the soft proof shows a photo with the profile of your lab or paper, including its tone, and marks colors that cannot be printed.
 - **Change your mind:** compare before and after with a slider, jump to any step in the history, keep versions of a photo as snapshots, and copy settings to a whole series.
 
-**Formats:** raw files of all common cameras, JPEG, PNG, TIFF, HEIC, AVIF and JPEG XL. Export as JPEG, PNG or 16-bit TIFF in sRGB, Display P3, Adobe RGB, ProPhoto RGB or with your own ICC profile, or as DNG, which keeps the raw data without loss.
+**Formats:** raw files of all common cameras, JPEG, PNG, TIFF, HEIC, AVIF and JPEG XL. Export as JPEG, PNG or 16-bit TIFF in sRGB, Display P3, Adobe RGB, ProPhoto RGB or with your own ICC profile, or as DNG, which keeps the raw data without loss. Your name, copyright and a watermark can be added on the way.
 
 ## Film looks
 

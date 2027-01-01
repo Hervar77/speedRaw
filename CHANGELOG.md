@@ -4,12 +4,19 @@ What is new for the people who use speedRaw. Every entry counts one for the last
 
 ## Not released yet
 
-Since 0.5.50: 2 new features, which makes 0.6.52 so far.
+Since 0.5.50: 4 new features and 2 fixes, which makes 0.6.56 so far.
 
 ### New
 
 - **Color spaces for export:** besides sRGB also Display P3, Adobe RGB, ProPhoto RGB with 16 bits, and your own ICC profiles.
 - **Soft proof:** shows while developing how the photo will look on a certain paper, and marks colors that cannot be printed.
+- **Author and copyright:** enter your details once, and they become part of every exported JPEG, PNG and TIFF.
+- **Watermark:** adds a line of text or your own picture to exported photos.
+
+### Fixed
+
+- Exported TIFF files did not contain any capture data, such as date, camera and aperture.
+- Date, camera and exposure of TIFF photos were not shown.
 
 ## 0.5.50 (2027-01-01)
 

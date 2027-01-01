@@ -4,12 +4,19 @@ Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide hab
 
 ## In Arbeit
 
-Seit 0.5.50: 2 neue Funktionen, das ergibt bisher 0.6.52.
+Seit 0.5.50: 4 neue Funktionen und 2 Korrekturen, das ergibt bisher 0.6.56.
 
 ### Neu
 
 - **Farbräume beim Export:** Außer sRGB auch Display P3, Adobe RGB, ProPhoto RGB mit 16 Bit und eigene ICC-Profile.
 - **Softproof:** Zeigt beim Entwickeln, wie das Foto auf einem bestimmten Papier aussieht, und markiert Farben, die sich nicht drucken lassen.
+- **Autor und Copyright:** Einmal eingetragen, stehen deine Angaben in jedem exportierten JPEG, PNG und TIFF.
+- **Wasserzeichen:** Setzt einen Schriftzug oder ein eigenes Bild auf exportierte Fotos.
+
+### Behoben
+
+- Exportierte TIFF-Dateien enthielten keine Aufnahmedaten wie Datum, Kamera und Blende.
+- Bei TIFF-Fotos wurden Datum, Kamera und Belichtung nicht angezeigt.
 
 ## 0.5.50 (01.01.2027)
 

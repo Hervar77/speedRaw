@@ -17,6 +17,7 @@ mod export_dialog;
 mod filter;
 mod folder;
 mod history;
+mod imprint;
 mod info;
 mod library;
 mod lightroom;
@@ -96,6 +97,7 @@ enum StartView {
     Import,
     Settings,
     SettingsAi,
+    SettingsExport,
     Menu,
     About,
     Help,

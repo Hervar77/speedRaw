@@ -32,7 +32,7 @@ pub enum Task {
     Export {
         photo: PathBuf,
         record: Box<Record>,
-        options: Options,
+        options: Box<Options>,
         folder: PathBuf,
         engine: Engine,
         /// Exports that have not started are dropped once this is set.
@@ -182,6 +182,8 @@ fn run(store: &Store, denoiser: &Denoiser, task: Task, progress: Steps) -> Optio
                 }
                 let mut image = rd_raw::load(&photo).map_err(|e| e.to_string())?;
                 denoiser.apply(&mut image, &photo, record.edit.noise.ai)?;
+                let credits = options.credits.for_photo(&photo, image.info.taken.as_deref());
+                let options = Options { credits, ..*options };
                 export(&engine, &image, &record.edit, &options, &target, false).map_err(|e| e.to_string())?;
                 Ok(Some(target))
             };
@@ -210,7 +212,7 @@ mod tests {
             let task = Task::Export {
                 photo: photo.clone(),
                 record: Box::new(record.clone()),
-                options: Options { format: Format::Dng, color: Default::default(), max_edge: None },
+                options: Options::new(Format::Dng).into(),
                 folder: dir.path().join("out"),
                 engine: Engine::cpu(),
                 cancel: Arc::default(),

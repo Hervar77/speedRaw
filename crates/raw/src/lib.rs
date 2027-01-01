@@ -7,6 +7,7 @@ mod dng;
 mod metadata;
 mod opcodes;
 mod rendered;
+mod tiff_exif;
 
 use std::path::Path;
 

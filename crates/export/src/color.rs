@@ -252,6 +252,38 @@ fn srgb_curve(v: f32) -> f32 {
     if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }
 }
 
+fn unusable() -> ExportError {
+    ExportError::Color(tr("This is not a usable color profile").into())
+}
+
+/// Converts linear sRGB, for own profiles in two steps.
+struct Writer {
+    wide: Color,
+    matrix: Mat3,
+    black: f32,
+    last: Option<Transform<u16>>,
+}
+
+impl Writer {
+    fn first(&self, color: Rgb) -> [u16; 3] {
+        let curve = |v: f32| match self.wide {
+            Color::AdobeRgb => v.powf(1.0 / ADOBE_GAMMA),
+            Color::ProPhoto => v.powf(1.0 / PROPHOTO_GAMMA),
+            _ => srgb_curve(v),
+        };
+        let lift = |v: f32| v.clamp(0.0, 1.0) * (1.0 - self.black) + self.black;
+        mat_vec(&self.matrix, color).map(|v| stored(curve(lift(v))))
+    }
+
+    fn second(&self, pixels: &mut [[u16; 3]]) -> Result<(), ExportError> {
+        let Some(transform) = &self.last else { return Ok(()) };
+        pixels.par_chunks_mut(1 << 14).try_for_each(|part| {
+            let from = part.as_flattened().to_vec();
+            transform.transform(&from, part.as_flattened_mut()).map_err(|_| unusable())
+        })
+    }
+}
+
 fn stored(v: f32) -> u16 {
     (v * 65535.0 + 0.5) as u16
 }
@@ -302,37 +334,40 @@ impl Color {
         if *self == Self::Srgb {
             return Ok(None);
         }
-        let failed = || ExportError::Color(tr("This is not a usable color profile").into());
+        let writer = self.writer()?;
+        let mut pixels = prepared.render_wide(edit, |p| writer.first(p)).ok_or_else(unusable)?;
+        writer.second(&mut pixels)?;
+        Ok(Some(pixels))
+    }
+
+    /// Converts single colors of sRGB, 0 to 1.
+    pub(crate) fn convert(&self, colors: &[Rgb]) -> Result<Vec<[u16; 3]>, ExportError> {
+        if *self == Self::Srgb {
+            return Ok(colors.iter().map(|p| p.map(|v| stored(v.clamp(0.0, 1.0)))).collect());
+        }
+        let writer = self.writer()?;
+        let linear = |v: f32| if v <= 0.040_45 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) };
+        let mut pixels: Vec<[u16; 3]> = colors.iter().map(|p| writer.first(p.map(linear))).collect();
+        writer.second(&mut pixels)?;
+        Ok(pixels)
+    }
+
+    fn writer(&self) -> Result<Writer, ExportError> {
         let wide = match self {
-            Self::Own(..) => &Self::ProPhoto,
-            other => other,
+            Self::Own(..) => Self::ProPhoto,
+            other => other.clone(),
         };
-        let matrix = matrix(&wide.profile()?).ok_or_else(failed)?;
-        let curve = |v: f32| match wide {
-            Self::AdobeRgb => v.powf(1.0 / ADOBE_GAMMA),
-            Self::ProPhoto => v.powf(1.0 / PROPHOTO_GAMMA),
-            _ => srgb_curve(v),
-        };
+        let matrix = matrix(&wide.profile()?).ok_or_else(unusable)?;
+        let mut writer = Writer { wide, matrix, black: 0.0, last: None };
         // Own profiles get the same as on the screen in the proof.
-        let target = match self {
-            Self::Own(_, intent) => Some(Target::new(&self.profile()?, *intent).ok_or_else(failed)?),
-            _ => None,
-        };
-        let black = target.as_ref().map_or(0.0, |t| t.black);
-        let lift = |v: f32| v.clamp(0.0, 1.0) * (1.0 - black) + black;
-        let write = |p| mat_vec(&matrix, p).map(|v| stored(curve(lift(v))));
-        let mut pixels = prepared.render_wide(edit, write).ok_or_else(failed)?;
         if let Self::Own(_, intent) = self {
             let (from, to) = (ColorProfile::new_pro_photo_rgb(), self.profile()?);
-            let transform: Transform<u16> = from
-                .create_transform_16bit(Layout::Rgb, &to, Layout::Rgb, options(intent.of_profile()))
-                .map_err(|_| failed())?;
-            pixels.par_chunks_mut(1 << 14).try_for_each(|part| {
-                let from = part.as_flattened().to_vec();
-                transform.transform(&from, part.as_flattened_mut()).map_err(|_| failed())
-            })?;
+            writer.black = Target::new(&to, *intent).ok_or_else(unusable)?.black;
+            let options = options(intent.of_profile());
+            let last = from.create_transform_16bit(Layout::Rgb, &to, Layout::Rgb, options);
+            writer.last = Some(last.map_err(|_| unusable())?);
         }
-        Ok(Some(pixels))
+        Ok(writer)
     }
 
     /// Whether it describes a printer with its paper.

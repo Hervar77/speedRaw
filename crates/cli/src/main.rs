@@ -6,7 +6,7 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use clap::{Parser, ValueEnum};
 use rd_core::{AiNoise, DenoiseModel, ToneMap};
-use rd_export::{Color, Format, Options, OwnProfile, export, focus, hdr, panorama};
+use rd_export::{Color, Credits, Format, Options, OwnProfile, export, focus, hdr, panorama};
 use rd_pipeline::{BackendChoice, Engine};
 use rd_sidecar::{Record, Store};
 
@@ -200,7 +200,8 @@ fn main() -> Result<()> {
     if color.needs_16_bits() && matches!(format, Format::Jpeg { .. }) {
         bail!("ProPhoto RGB needs 16 bits, choose .tif or .png");
     }
-    let options = Options { format, color, max_edge: args.max_edge };
+    let credits = Credits::default().for_photo(&args.input, source.info.taken.as_deref());
+    let options = Options { color, credits, max_edge: args.max_edge, ..Options::new(format) };
     let written = export(&engine, &source, &edit, &options, &args.output, args.overwrite)?;
     let for_cpu =
         options.color != Color::Srgb || matches!(format, Format::Tiff | Format::Png { cut_out: true });

@@ -17,6 +17,7 @@ rd-raw.workspace = true
 moxcms.workspace = true
 rayon.workspace = true
 tempfile.workspace = true
+tiff.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

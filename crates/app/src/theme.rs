@@ -21,14 +21,18 @@ pub const TITLE_SIZE: f32 = 13.5;
 /// Left and right of the content in the side panels.
 pub const SIDE_MARGIN: f32 = 14.0;
 
-pub fn apply(ctx: &egui::Context) {
-    // Part of the program, so that it looks the same on every system. The default fonts stay for
-    // characters it does not have.
+/// Part of the program, so that it looks the same on every system. The default fonts stay for
+/// characters it does not have.
+pub fn fonts() -> egui::FontDefinitions {
     let mut fonts = egui::FontDefinitions::default();
     let data = egui::FontData::from_static(include_bytes!("../fonts/AdwaitaSans-Regular.ttf"));
     fonts.font_data.insert("Adwaita Sans".to_owned(), data.into());
     fonts.families.entry(egui::FontFamily::Proportional).or_default().insert(0, "Adwaita Sans".to_owned());
-    ctx.set_fonts(fonts);
+    fonts
+}
+
+pub fn apply(ctx: &egui::Context) {
+    ctx.set_fonts(fonts());
     ctx.set_theme(egui::Theme::Dark);
     ctx.all_styles_mut(|style| {
         style.text_styles = [

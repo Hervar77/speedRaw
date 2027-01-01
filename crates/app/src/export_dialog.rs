@@ -41,6 +41,10 @@ pub struct ExportDialog {
     color: Color,
     /// Why the chosen profile cannot be used.
     color_error: Option<String>,
+    /// Whether to add the watermark, `None` if there is none yet.
+    pub watermark: Option<bool>,
+    /// The settings for it were asked for.
+    pub set_up: bool,
     limit: bool,
     max_edge: u32,
     /// `None`: subfolder "Export" next to the photo.
@@ -64,6 +68,8 @@ impl Default for ExportDialog {
             cut_out: false,
             color: Color::Srgb,
             color_error: None,
+            watermark: None,
+            set_up: false,
             limit: false,
             max_edge: 2048,
             folder: None,
@@ -173,7 +179,7 @@ impl ExportDialog {
             Kind::Dng => Format::Dng,
         };
         let max_edge = self.limit.then_some(self.max_edge);
-        (Options { format, color: self.color.clone(), max_edge }, self.target(photo))
+        (Options { color: self.color.clone(), max_edge, ..Options::new(format) }, self.target(photo))
     }
 
     fn options(&mut self, ui: &mut Ui, photo: &Path) {
@@ -240,6 +246,20 @@ impl ExportDialog {
                     ui.selectable_value(&mut self.limit, true, tr("Long edge"));
                     let edge = egui::DragValue::new(&mut self.max_edge).range(100..=20000).suffix(" px");
                     ui.add_enabled(self.limit, edge);
+                });
+            });
+        }
+        if self.kind != Kind::Dng {
+            dialog::group(ui, tr("Watermark"), |ui| {
+                ui.horizontal(|ui| {
+                    let mut on = self.watermark.unwrap_or(false);
+                    ui.add_enabled(
+                        self.watermark.is_some(),
+                        egui::Checkbox::new(&mut on, tr("Add watermark")),
+                    )
+                    .on_disabled_hover_text(tr("Set it up first"));
+                    self.watermark = self.watermark.map(|_| on);
+                    self.set_up = ui.button(tr("Set up …")).clicked();
                 });
             });
         }
