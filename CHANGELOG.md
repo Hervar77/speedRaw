@@ -4,7 +4,7 @@ What is new for the people who use speedRaw. Every entry counts one for the last
 
 ## Not released yet
 
-Since 0.3.36: 6 new features and 5 fixes, which makes 0.4.47 so far.
+Since 0.3.36: 7 new features and 5 fixes, which makes 0.4.48 so far.
 
 ### New
 
@@ -13,6 +13,7 @@ Since 0.3.36: 6 new features and 5 fixes, which makes 0.4.47 so far.
 - **DxO PhotoLab:** reads stars and keywords from `.dop` files and takes over crop, horizon, light, colors and curves.
 - **RawTherapee, ART, darktable and Ansel:** takes over exposure, rotation and crop, from RawTherapee and ART also light and colors.
 - **Capture One:** reads stars and keywords of sessions and takes over light, colors, curves, rotation and crop.
+- **Lightroom catalogs:** takes over stars, flags, colors, keywords, collections and develop settings of a whole catalog, even if the photos have moved.
 - **Color labels:** mark photos in five colors, filter by them and use them for albums. They are also read from other programs.
 
 ### Fixed

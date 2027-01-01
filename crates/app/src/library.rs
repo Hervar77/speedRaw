@@ -10,6 +10,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use rd_catalog::import::{self, Job, Progress};
+use rd_catalog::lightroom::{self, Plan};
 use rd_catalog::sync::{self, Change};
 use rd_catalog::{Album, Catalog, FolderInfo, Rule, Scope, Version};
 use rd_library::folder_name;
@@ -62,6 +63,7 @@ pub enum Ask {
     },
     Versions(i64),
     Import(Job),
+    ImportLightroom(Plan),
     /// A photo the program has created.
     Add(PathBuf),
     /// Reconcile with the files on disk.
@@ -232,7 +234,11 @@ fn run(shared: &Arc<Shared>, asks: &Receiver<Ask>) {
         match ask {
             Ask::Import(job) => {
                 shared.imports.fetch_add(1, Ordering::AcqRel);
-                let _ = long.send(Some(job));
+                let _ = long.send(Some(Long::Photos(job)));
+            }
+            Ask::ImportLightroom(plan) => {
+                shared.imports.fetch_add(1, Ordering::AcqRel);
+                let _ = long.send(Some(Long::Lightroom(plan)));
             }
             Ask::Sync => {
                 if !shared.sync_queued.swap(true, Ordering::AcqRel) {
@@ -330,15 +336,43 @@ fn handle(shared: &Shared, ask: Ask) -> rd_catalog::Result<()> {
         Ask::Relocate { from, to } => {
             catalog.relocate(&from, &to)?;
         }
-        Ask::Import(_) | Ask::Sync => {}
+        Ask::Import(_) | Ask::ImportLightroom(_) | Ask::Sync => {}
     }
     shared.answer(Answer::Changed);
     Ok(())
 }
 
-fn import(shared: &Shared, job: &Job) {
+/// Imports run one after another.
+enum Long {
+    Photos(Job),
+    Lightroom(Plan),
+}
+
+fn import(shared: &Shared, job: &Long) {
     shared.cancel.store(shared.stop.load(Ordering::Relaxed), Ordering::Relaxed);
-    let result = (|| {
+    let result = match job {
+        Long::Photos(job) => import_photos(shared, job),
+        Long::Lightroom(plan) => import_lightroom(shared, plan),
+    };
+    shared.answer(Answer::Imported(result));
+    shared.answer(Answer::Changed);
+}
+
+fn import_lightroom(shared: &Shared, plan: &Plan) -> Result<Progress, String> {
+    let last = Mutex::new(Instant::now());
+    let emit = |progress: &Progress| {
+        let mut last = last.lock().unwrap_or_else(PoisonError::into_inner);
+        if progress.done == 0 || last.elapsed() > Duration::from_millis(100) {
+            *last = Instant::now();
+            shared.answer(Answer::Importing(progress.clone()));
+        }
+    };
+    let access = |work: &mut dyn FnMut(&mut Catalog) -> rd_catalog::Result<()>| work(&mut shared.catalog());
+    lightroom::run(plan, &shared.store, &shared.cancel, &access, &emit).map_err(|e| e.to_string())
+}
+
+fn import_photos(shared: &Shared, job: &Job) -> Result<Progress, String> {
+    {
         let known = shared.catalog().known().map_err(|e| e.to_string())?;
         let failure = Mutex::new(None);
         let last = Mutex::new(Instant::now());
@@ -361,9 +395,7 @@ fn import(shared: &Shared, job: &Job) {
             Some(error) => Err(error),
             None => Ok(progress),
         }
-    })();
-    shared.answer(Answer::Imported(result));
-    shared.answer(Answer::Changed);
+    }
 }
 
 /// `false` if an import came in between and the rest is still missing.

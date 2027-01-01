@@ -485,6 +485,9 @@ impl App {
 
     /// Folder or photo.
     pub fn open_path(&mut self, ctx: &egui::Context, path: PathBuf) {
+        if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("lrcat")) {
+            return self.manage.lightroom.open(path);
+        }
         self.finish_editing();
         self.loading = true;
         self.wanted_scope = None;
@@ -509,8 +512,13 @@ impl App {
             (Purpose::ImportSource, _) => tr("Import photos from"),
             (Purpose::ImportTarget, _) => tr("Copy photos to"),
             (Purpose::Relocate(_), _) => tr("New location of the folder"),
+            (Purpose::LightroomCatalog, _) => tr("Open Lightroom catalog"),
+            (Purpose::LightroomFolder(_), _) => tr("Folder with the photos"),
         };
         dialog = dialog.set_title(title);
+        if purpose == Purpose::LightroomCatalog {
+            dialog = dialog.add_filter("Lightroom Classic", &["lrcat"]);
+        }
         let (sender, ctx) = (self.picked.0.clone(), ctx.clone());
         let deliver = move |file: Option<rfd::FileHandle>| {
             if let Some(file) = file {
@@ -1622,6 +1630,9 @@ impl App {
 
     /// Whether everything visible has been loaded.
     fn settled(&mut self) -> bool {
+        if let Some(settled) = self.manage.lightroom.settled() {
+            return settled;
+        }
         if self.is_denoising() {
             return false;
         }

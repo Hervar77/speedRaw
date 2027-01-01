@@ -10,6 +10,7 @@ mod dxo;
 mod embedded;
 mod frame;
 mod label;
+mod lua;
 mod rawtherapee;
 mod xmp;
 
@@ -227,6 +228,34 @@ impl Store {
             let mut texts = files.chain(next_to(photo)).chain(embedded::read(photo));
             texts.find_map(|text| adobe::read(&text)).map(Foreign::Adobe).filter(Foreign::changes_something)
         })
+    }
+
+    /// Writes settings from the catalog of Lightroom next to the photo, where [`Self::foreign_settings`]
+    /// finds them. `false` if the photo has settings of another program already. `orientation` is the
+    /// EXIF number.
+    pub fn add_lightroom(
+        &self,
+        photo: &Path,
+        settings: &str,
+        orientation: Option<u16>,
+    ) -> Result<bool, Error> {
+        if self.foreign_settings(photo).is_some() {
+            return Ok(false);
+        }
+        let path = beside(photo);
+        let old = match read(&path) {
+            Ok(text) => text,
+            Err(Error::Io { error, .. }) if error.kind() == io::ErrorKind::NotFound => xmp::EMPTY.to_owned(),
+            Err(e) => return Err(e),
+        };
+        let invalid = || Error::Invalid(path.clone());
+        let new = adobe::add_from_catalog(&old, settings, orientation).ok_or_else(invalid)?;
+        // Many photos only contain the defaults.
+        if !adobe::read(&new).is_some_and(|a| a.changes_something()) {
+            return Ok(false);
+        }
+        store(&path, new.as_bytes()).map_err(|error| Error::Io { path: path.clone(), error })?;
+        Ok(true)
     }
 
     /// Only the file next to the photo.

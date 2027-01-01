@@ -19,6 +19,7 @@ mod folder;
 mod history;
 mod info;
 mod library;
+mod lightroom;
 mod looks;
 mod manage;
 mod manual;

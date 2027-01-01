@@ -21,6 +21,7 @@ use crate::filter::Counts;
 use crate::folder::Origin;
 use crate::history::History;
 use crate::library::{Answer, Ask, Overview};
+use crate::lightroom::Takeover;
 use crate::panel::{section, section_as};
 use crate::saver::Task;
 use crate::settings::MonitorProfile;
@@ -37,6 +38,9 @@ pub enum Purpose {
     ImportTarget,
     /// New location of a catalog folder.
     Relocate(PathBuf),
+    LightroomCatalog,
+    /// Where the photos of a root in that catalog are now.
+    LightroomFolder(i64),
 }
 
 /// Window with a name field.
@@ -89,6 +93,7 @@ impl ImportDialog {
 pub struct Manage {
     pub overview: Overview,
     pub import: ImportDialog,
+    pub lightroom: Takeover,
     pub naming: Option<(Naming, String)>,
     /// Album whose conditions are being changed with the filter.
     pub adjusting: Option<(i64, String)>,
@@ -303,6 +308,8 @@ impl App {
                                 self.manage.import.open = true;
                             }
                             let error = !p.failed.is_empty();
+                            // Settings may lie next to photos now that had none before.
+                            self.offer.forget();
                             self.manage.import.failed = p.failed;
                             if self.folder.is_none() || self.manage.import_shows_catalog {
                                 self.manage.import_shows_catalog = false;
@@ -625,6 +632,7 @@ impl App {
 
     pub fn dialogs(&mut self, ctx: &egui::Context) {
         self.import_dialog(ctx);
+        self.lightroom_dialog(ctx);
         self.naming_dialog(ctx);
         self.removing_dialog(ctx);
         self.dropping_dialog(ctx);
@@ -900,6 +908,8 @@ impl App {
             }
             Purpose::ImportSource => self.manage.import.source = Some(path),
             Purpose::ImportTarget => self.manage.import.target = Some(path),
+            Purpose::LightroomCatalog => self.manage.lightroom.open(path),
+            Purpose::LightroomFolder(root) => self.manage.lightroom.set_folder(root, path),
             Purpose::Relocate(from) => {
                 self.finish_editing();
                 self.ask(Ask::Relocate { from, to: path });

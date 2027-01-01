@@ -414,6 +414,10 @@ impl Catalog {
         Ok(self.db.prepare_cached(sql)?.query_row(params![folder, name], |r| r.get(0)).optional()?)
     }
 
+    pub fn record_of(&self, photo: &Path) -> Result<Option<Record>> {
+        self.find(photo)?.map_or(Ok(None), |id| self.record(id))
+    }
+
     // --- Import
 
     /// What already exists, so that the import adds nothing twice.
@@ -663,6 +667,22 @@ impl Catalog {
     pub fn create_album(&mut self, name: &str) -> Result<i64> {
         self.db.execute("INSERT INTO albums (name) VALUES (?1)", [name.trim()])?;
         Ok(self.db.last_insert_rowid())
+    }
+
+    /// Adds photos to the album with this name, which is created if there is none. Photos that are not
+    /// in the catalog are left out.
+    pub fn fill_album(&mut self, name: &str, photos: &[&Path]) -> Result<()> {
+        let found: Vec<Option<i64>> = photos.iter().map(|p| self.find(p)).collect::<Result<_>>()?;
+        let photos: Vec<i64> = found.into_iter().flatten().collect();
+        if photos.is_empty() {
+            return Ok(());
+        }
+        let same = |a: &Album| a.rule.is_none() && a.name.eq_ignore_ascii_case(name.trim());
+        let album = match self.albums()?.iter().find(|a| same(a)) {
+            Some(album) => album.id,
+            None => self.create_album(name)?,
+        };
+        self.add_to_album(album, &photos)
     }
 
     /// The album fills itself with the photos that fit the conditions.

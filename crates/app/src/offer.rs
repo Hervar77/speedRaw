@@ -83,6 +83,11 @@ impl Offer {
         }
     }
 
+    /// Looks at all photos again the next time.
+    pub fn forget(&mut self) {
+        self.looked.clear();
+    }
+
     pub fn has(&self, photo: &PhotoEntry) -> bool {
         self.available.contains_key(&photo.path)
     }

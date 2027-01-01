@@ -239,6 +239,59 @@ pub fn update(text: &str, content: &Content) -> Option<String> {
     Document::parse(&out).is_ok().then_some(out)
 }
 
+/// Namespace, usual prefix, name and value.
+pub type Entry<T> = (&'static str, &'static str, String, T);
+
+/// Adds entries the text does not have yet. `None` if it is not XMP.
+pub fn insert(text: &str, values: &[Entry<String>], lists: &[Entry<Vec<String>>]) -> Option<String> {
+    let document = Document::parse(text).ok()?;
+    let target = descriptions(&document).next()?;
+    let mut declared: Vec<(&str, String)> = Vec::new();
+    let mut added = String::new();
+    let mut name_of = |namespace: &'static str, wish: &str, added: &mut String| {
+        if let Some((_, name)) = declared.iter().find(|(n, _)| *n == namespace) {
+            return name.clone();
+        }
+        let name = prefix(target, namespace, wish, added);
+        declared.push((namespace, name.clone()));
+        name
+    };
+    for (namespace, wish, name, text) in values {
+        if value(&document, namespace, name).is_none() {
+            let prefix = name_of(namespace, wish, &mut added);
+            added.push_str(&format!("\n    {prefix}:{name}=\"{}\"", escape(text)));
+        }
+    }
+    let rdf = target.lookup_prefix(RDF).filter(|p| !p.is_empty())?.to_owned();
+    let mut inside = String::new();
+    for (namespace, wish, name, texts) in lists {
+        if !texts.is_empty() && entries(&document, namespace, name).next().is_none() {
+            let prefix = name_of(namespace, wish, &mut added);
+            let texts: String = texts.iter().map(|t| format!("<{rdf}:li>{}</{rdf}:li>", escape(t))).collect();
+            inside
+                .push_str(&format!("\n   <{prefix}:{name}><{rdf}:Seq>{texts}</{rdf}:Seq></{prefix}:{name}>"));
+        }
+    }
+    let range = target.range();
+    let name = text[range.start..].find(|c: char| c.is_whitespace() || c == '>' || c == '/')?;
+    let insert = range.start + name;
+    let element = &text[range.start + 1..insert];
+    let (body, rest) = if text[..range.end].ends_with("/>") {
+        let body = &text[insert..range.end - 2];
+        if inside.is_empty() {
+            (format!("{body}/>"), &text[range.end..])
+        } else {
+            (format!("{body}>{inside}\n  </{element}>"), &text[range.end..])
+        }
+    } else {
+        let close = range.start + text[range.clone()].rfind("</")?;
+        let at = text[..close].trim_end().len();
+        (format!("{}{inside}", &text[insert..at]), &text[at..])
+    };
+    let out = format!("{}{added}{body}{rest}", &text[..insert]);
+    Document::parse(&out).is_ok().then_some(out)
+}
+
 /// Existing prefix of a namespace, otherwise one is declared.
 fn prefix(node: Node, namespace: &str, wish: &str, added: &mut String) -> String {
     if let Some(existing) = node.lookup_prefix(namespace).filter(|p| !p.is_empty()) {

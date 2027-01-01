@@ -5,6 +5,7 @@ use rd_core::{CropRect, EditState, KELVIN_RANGE, Orientation, TINT_RANGE, WhiteB
 use roxmltree::Document;
 
 use crate::frame::{difference, shown};
+use crate::lua::Value;
 use crate::xmp::{items, value};
 
 const CRS: &str = "http://ns.adobe.com/camera-raw-settings/1.0/";
@@ -204,6 +205,103 @@ impl Adobe {
         edit.crop.rect = Some(CropRect { cx, cy, width: w.min(1.0), height: h.min(1.0) });
         edit
     }
+}
+
+/// Scalar settings [`read`] uses, except for those of single colors.
+const NAMES: [&str; 54] = [
+    "Version",
+    "ProcessVersion",
+    "AlreadyApplied",
+    "WhiteBalance",
+    "Temperature",
+    "Tint",
+    "Exposure2012",
+    "Exposure",
+    "Contrast2012",
+    "Highlights2012",
+    "Shadows2012",
+    "Whites2012",
+    "Blacks2012",
+    "Texture",
+    "Clarity2012",
+    "Dehaze",
+    "Vibrance",
+    "Saturation",
+    "ConvertToGrayscale",
+    "SplitToningShadowHue",
+    "SplitToningShadowSaturation",
+    "SplitToningHighlightHue",
+    "SplitToningHighlightSaturation",
+    "SplitToningBalance",
+    "ColorGradeShadowLum",
+    "ColorGradeHighlightLum",
+    "ColorGradeMidtoneHue",
+    "ColorGradeMidtoneSat",
+    "ColorGradeMidtoneLum",
+    "ColorGradeGlobalHue",
+    "ColorGradeGlobalSat",
+    "ColorGradeGlobalLum",
+    "ColorGradeBlending",
+    "Sharpness",
+    "SharpenRadius",
+    "SharpenEdgeMasking",
+    "ColorNoiseReduction",
+    "LuminanceSmoothing",
+    "LuminanceNoiseReductionDetail",
+    "PostCropVignetteAmount",
+    "PostCropVignetteMidpoint",
+    "PostCropVignetteFeather",
+    "GrainAmount",
+    "GrainSize",
+    "LensProfileEnable",
+    "AutoLateralCA",
+    "DefringePurpleAmount",
+    "CropLeft",
+    "CropTop",
+    "CropRight",
+    "CropBottom",
+    "CropAngle",
+    "HasCrop",
+    "CameraProfile",
+];
+const COLOR_NAMES: [&str; 4] = ["HueAdjustment", "SaturationAdjustment", "LuminanceAdjustment", "GrayMixer"];
+const CURVES: [&str; 4] =
+    ["ToneCurvePV2012", "ToneCurvePV2012Red", "ToneCurvePV2012Green", "ToneCurvePV2012Blue"];
+
+/// Settings as they are in the catalog of Lightroom become part of an XMP text, as if the user had let
+/// Lightroom save them there. `None` if one of both is something else.
+pub fn add_from_catalog(xmp: &str, settings: &str, orientation: Option<u16>) -> Option<String> {
+    let table = crate::lua::assigned(settings, "s")?;
+    let colors = COLOR_NAMES.iter().flat_map(|name| COLORS.iter().map(move |color| format!("{name}{color}")));
+    let mut values = Vec::new();
+    for name in NAMES.iter().map(|n| n.to_string()).chain(colors) {
+        let text = match table.get(&name) {
+            Some(Value::Text(text)) => text.clone(),
+            Some(Value::Number(number)) => number.to_string(),
+            Some(Value::Switch(on)) => if *on { "True" } else { "False" }.to_owned(),
+            _ => continue,
+        };
+        values.push((CRS, "crs", name, text));
+    }
+    // A crop is there if any of these is, the catalog leaves out edges that were not moved.
+    let crop =
+        [("CropLeft", "0"), ("CropTop", "0"), ("CropRight", "1"), ("CropBottom", "1"), ("CropAngle", "0")];
+    if crop.iter().any(|(name, _)| table.get(name).is_some()) {
+        for (name, usual) in crop.into_iter().chain([("HasCrop", "True")]) {
+            if table.get(name).is_none() {
+                values.push((CRS, "crs", name.to_owned(), usual.to_owned()));
+            }
+        }
+    }
+    if let Some(orientation) = orientation {
+        values.push((TIFF, "tiff", "Orientation".to_owned(), orientation.to_string()));
+    }
+    let lists = CURVES.iter().filter_map(|name| {
+        let numbers: Vec<f32> = table.get(name)?.entries().filter_map(Value::number).collect();
+        let points = numbers.as_chunks::<2>().0.iter().map(|[x, y]| format!("{x}, {y}")).collect();
+        Some((CRS, "crs", name.to_string(), points))
+    });
+    crate::xmp::insert(xmp, &values, &lists.collect::<Vec<_>>())
 }
 
 #[cfg(test)]

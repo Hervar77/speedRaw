@@ -5,6 +5,7 @@
 
 mod db;
 pub mod import;
+pub mod lightroom;
 mod rule;
 pub mod sync;
 

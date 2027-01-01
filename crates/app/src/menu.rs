@@ -50,6 +50,9 @@ impl App {
             if entry(ui, tr("Import photos …"), "") {
                 self.manage.import.start(None);
             }
+            if entry(ui, tr("Take over Lightroom catalog …"), "") {
+                self.pick(ui.ctx(), Purpose::LightroomCatalog, false);
+            }
             ui.separator();
             if entry(ui, tr("Settings"), tr("Ctrl + ,")) {
                 self.settings_open = true;

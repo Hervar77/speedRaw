@@ -780,6 +780,25 @@
     "Offer develop settings of other programs": "Entwicklungseinstellungen anderer Programme anbieten",
     "No color": "Keine Farbe",
     "6 to 9": "6 bis 9",
-    "Red, yellow, green or blue label, once more removes it": "Rot, Gelb, Grün oder Blau markieren, noch einmal entfernt die Farbe"
+    "Red, yellow, green or blue label, once more removes it": "Rot, Gelb, Grün oder Blau markieren, noch einmal entfernt die Farbe",
+    "Take over Lightroom catalog …": "Lightroom-Katalog übernehmen …",
+    "Take over Lightroom catalog": "Lightroom-Katalog übernehmen",
+    "Open Lightroom catalog": "Lightroom-Katalog öffnen",
+    "Folder with the photos": "Ordner mit den Fotos",
+    "Photos": "Fotos",
+    "With stars": "Mit Sternen",
+    "With flag or color": "Mit Markierung oder Farbe",
+    "Developed": "Entwickelt",
+    "Collections": "Sammlungen",
+    "Reading the catalog …": "Katalog wird gelesen …",
+    "Where are the photos now?": "Wo liegen die Fotos jetzt?",
+    "Choose": "Auswählen",
+    "Without a folder, these photos are left out.": "Ohne Ordner bleiben diese Fotos außen vor.",
+    "Looking for the photos …": "Fotos werden gesucht …",
+    "None of the photos are there.": "Dort liegt keines dieser Fotos.",
+    "{n} of {} photos found": "{n} von {} Fotos gefunden",
+    "The catalog of Lightroom and your photos stay unchanged. Stars, flags, colors and keywords are only filled in where you have not set any here. Collections become albums. Develop settings are offered afterwards.": "Der Lightroom-Katalog und deine Fotos bleiben unverändert. Sterne, Markierungen, Farben und Stichwörter kommen nur dort hinzu, wo du hier noch nichts vergeben hast. Sammlungen werden zu Alben. Entwicklungseinstellungen werden dir danach angeboten.",
+    "The catalog is in use. Please quit Lightroom first.": "Der Katalog wird gerade benutzt. Bitte beende zuerst Lightroom.",
+    "This is not a catalog of Lightroom Classic": "Das ist kein Katalog von Lightroom Classic"
   }
 }

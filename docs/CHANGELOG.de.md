@@ -4,7 +4,7 @@ Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide hab
 
 ## In Arbeit
 
-Seit 0.3.36: 6 neue Funktionen und 5 Korrekturen, das ergibt bisher 0.4.47.
+Seit 0.3.36: 7 neue Funktionen und 5 Korrekturen, das ergibt bisher 0.4.48.
 
 ### Neu
 
@@ -13,6 +13,7 @@ Seit 0.3.36: 6 neue Funktionen und 5 Korrekturen, das ergibt bisher 0.4.47.
 - **DxO PhotoLab:** Sterne und Stichwörter aus `.dop`-Dateien lesen und Zuschnitt, Horizont, Licht, Farben und Kurven übernehmen.
 - **RawTherapee, ART, darktable und Ansel:** Belichtung, Drehung und Zuschnitt übernehmen, aus RawTherapee und ART auch Licht und Farben.
 - **Capture One:** Sterne und Stichwörter aus Sessions lesen und Licht, Farben, Kurven, Drehung und Zuschnitt übernehmen.
+- **Lightroom-Kataloge:** Sterne, Markierungen, Farben, Stichwörter, Sammlungen und Entwicklungseinstellungen eines ganzen Katalogs übernehmen, auch wenn die Fotos umgezogen sind.
 - **Farbmarkierungen:** Fotos mit fünf Farben markieren, danach filtern und für Alben nutzen. Auch Farben aus anderen Programmen werden gelesen.
 
 ### Behoben

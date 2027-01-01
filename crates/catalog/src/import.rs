@@ -113,7 +113,12 @@ pub fn single(path: &Path, store: &Store) -> Result<NewPhoto, String> {
     let folder = path.parent().unwrap_or(Path::new("."));
     let photos = FolderSource::new(folder).photos().map_err(|e| e.to_string())?;
     let photo = photos.iter().find(|p| p.path == path).ok_or_else(|| tr("File missing").to_owned())?;
-    let job = Job { source: folder.to_owned(), recursive: false, copy: None };
+    known_photo(photo, store)
+}
+
+/// A photo that stays where it is and was already found.
+pub(crate) fn known_photo(photo: &PhotoEntry, store: &Store) -> Result<NewPhoto, String> {
+    let job = Job { source: PathBuf::new(), recursive: false, copy: None };
     import(photo, &job, store, &Mutex::default())?.ok_or_else(|| tr("File missing").to_owned())
 }
 
