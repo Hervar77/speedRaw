@@ -4,11 +4,12 @@ What is new for the people who use speedRaw. Every entry counts one for the last
 
 ## Not released yet
 
-Since 0.4.48: 1 new feature, which makes 0.5.49 so far.
+Since 0.4.48: 2 new features, which makes 0.5.50 so far.
 
 ### New
 
 - **Focus stacking:** joins up to 100 raw photos with the focus at different distances into one that is sharp all over, as a DNG.
+- **Comparing photos:** shows 2 to 8 selected photos side by side. Zooming and moving works on all of them at once.
 
 ## 0.4.48 (2027-01-01)
 

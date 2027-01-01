@@ -35,6 +35,7 @@ mod session;
 mod settings;
 mod sidebar;
 mod smart;
+mod survey;
 mod theme;
 mod thumbs;
 mod tools;
@@ -86,6 +87,8 @@ enum StartView {
     CropGrid,
     /// Grid with multiple selection and information
     Info,
+    /// Four photos next to each other
+    Survey,
     /// Import window
     Import,
     Settings,

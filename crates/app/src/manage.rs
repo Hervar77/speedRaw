@@ -463,6 +463,7 @@ impl App {
     pub fn act(&mut self, action: Action) {
         match action {
             Action::Export => self.export.open = true,
+            Action::Survey => self.start_survey(),
             Action::Merge(kind) => {
                 self.save();
                 // In the order in which they are shown.

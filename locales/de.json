@@ -802,6 +802,16 @@
     "This is not a catalog of Lightroom Classic": "Das ist kein Katalog von Lightroom Classic",
     "Focus stacking": "Fokus-Stacking",
     "Join focus series": "Fokusreihe zusammenfügen",
-    "Joins 2 to {n} raw photos with the focus at different distances into one that is sharp all over": "Fügt 2 bis {n} RAW-Fotos mit unterschiedlichem Fokus zu einem durchgehend scharfen Foto zusammen"
+    "Joins 2 to {n} raw photos with the focus at different distances into one that is sharp all over": "Fügt 2 bis {n} RAW-Fotos mit unterschiedlichem Fokus zu einem durchgehend scharfen Foto zusammen",
+    "Select 2 to {n} photos to compare them": "Wähle 2 bis {n} Fotos aus, um sie zu vergleichen",
+    "Compare side by side": "Nebeneinander vergleichen",
+    "Compare": "Vergleichen",
+    "Shows 2 to {n} selected photos side by side (N)": "Zeigt 2 bis {n} ausgewählte Fotos nebeneinander (N)",
+    "Merge": "Zusammenfügen",
+    "Back to the grid": "Zurück zum Raster",
+    "N, G or Esc": "N, G oder Esc",
+    "Click selects, double click shows 100 %, Enter develops": "Klick wählt aus, Doppelklick zeigt 100 %, Eingabe entwickelt",
+    "Remove from the comparison": "Aus dem Vergleich entfernen",
+    "Compare 2 to 8 selected photos side by side": "2 bis 8 ausgewählte Fotos nebeneinander vergleichen"
   }
 }

@@ -1,6 +1,6 @@
 //! Math for zooming and panning. `scale` is screen points per picture pixel.
 
-use eframe::egui::{Pos2, Rect, Vec2, pos2, vec2};
+use eframe::egui::{self, Key, Pos2, Rect, Ui, Vec2, pos2, vec2};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Zoom {
@@ -58,6 +58,35 @@ impl Zoom {
         let size = image * scale;
         self.scale = Some(scale);
         self.center = clamp_center(point - (anchor - area.center()) / size, area.size(), size);
+    }
+
+    /// How much the mouse wheel, gestures and keys want to zoom and move the picture. Without `over`
+    /// the mouse is somewhere else.
+    pub fn wheel_input(&mut self, ui: &Ui, over: bool) -> (f32, Vec2) {
+        ui.input(|i| {
+            for event in &i.events {
+                if let egui::Event::MouseWheel { unit, source, .. } = event {
+                    self.wheel = match source {
+                        egui::MouseWheelSource::Wheel => true,
+                        // Most systems do not say, but a wheel turns by whole lines there.
+                        egui::MouseWheelSource::Unknown => *unit != egui::MouseWheelUnit::Point,
+                        _ => false,
+                    };
+                }
+            }
+            let keys = i.num_presses(Key::Plus) as i32 + i.num_presses(Key::Equals) as i32
+                - i.num_presses(Key::Minus) as i32;
+            let mut factor = 1.25f32.powi(keys);
+            if !over {
+                return (factor, Vec2::ZERO);
+            }
+            factor *= i.zoom_delta();
+            let scroll = i.smooth_scroll_delta();
+            if self.wheel {
+                return (factor * (scroll.y / 200.0).exp(), Vec2::ZERO);
+            }
+            (factor, scroll)
+        })
     }
 
     pub fn pan(&mut self, area: Rect, image: Vec2, delta: Vec2) {

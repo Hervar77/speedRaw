@@ -17,6 +17,7 @@ use rd_sidecar::{Flag, Label};
 use crate::looks::preset_menu;
 use crate::offer::paint_mark;
 use crate::saver::Merge;
+use crate::survey;
 use crate::theme;
 use crate::thumbs::{Thumb, Thumbs};
 use crate::widgets::{label_color, paint_flag, paint_sliders, paint_star};
@@ -64,6 +65,8 @@ pub enum Action {
     /// A quarter turn, `true` for clockwise.
     Rotate(bool),
     Export,
+    /// Shows the photos next to each other.
+    Survey,
     /// Several photos become one.
     Merge(Merge),
     AddToCatalog,
@@ -246,7 +249,7 @@ pub fn navigate_filmstrip(ui: &Ui, selected: usize, count: usize) -> Option<usiz
     navigate(ui, &steps, selected, count)
 }
 
-fn navigate(ui: &Ui, steps: &[(Key, isize)], selected: usize, count: usize) -> Option<usize> {
+pub fn navigate(ui: &Ui, steps: &[(Key, isize)], selected: usize, count: usize) -> Option<usize> {
     let mut target = selected;
     let mut pressed = false;
     ui.input_mut(|input| {
@@ -313,6 +316,9 @@ fn commands(ui: &mut Ui, items: &Items, preset: &mut Option<usize>) -> Option<Ac
     let count = items.marked.len().max(1);
     ui.weak(if count == 1 { tr("1 photo").to_owned() } else { tr!("{count} photos", count) });
     entry(ui, tr("Export …"), Action::Export);
+    if (2..=survey::MAX_PHOTOS).contains(&items.marked.len()) {
+        entry(ui, tr("Compare side by side"), Action::Survey);
+    }
     let marked = || items.marked.iter().map(|i| &items.photos[*i]);
     if can_merge(marked(), panorama::MAX_PHOTOS) {
         ui.menu_button(tr("Join to panorama"), |ui| {

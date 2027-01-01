@@ -47,6 +47,7 @@ use crate::selftest::{self, Screenshot, ScrollTest};
 use crate::session;
 use crate::settings::{self, Page, Settings};
 use crate::smart::Smart;
+use crate::survey::Survey;
 use crate::theme;
 use crate::thumbs::Thumbs;
 use crate::tools::{Kind, Placing, Tools};
@@ -83,6 +84,7 @@ pub const SHORTCUTS: &[(&str, &str)] = &[
     ("J", mark("Mark areas without detail on/off")),
     (mark("0 to 5"), mark("Rate all selected photos")),
     (mark("Ctrl + click, Shift + click, Ctrl + A"), mark("Select several photos")),
+    ("N", mark("Compare 2 to 8 selected photos side by side")),
     (mark("Ctrl + F"), mark("Search")),
     (mark("R, Shift + R"), mark("Rotate selected photos right, left")),
     (mark("Right click on a photo"), mark("Albums, export, presets, transfer settings")),
@@ -224,6 +226,8 @@ pub struct App {
     pub filter_changed: bool,
     pub thumbs: Thumbs,
     pub grid: Grid,
+    /// Photos next to each other, instead of the grid.
+    pub survey: Survey,
     reveal_in_filmstrip: bool,
 
     /// One entry per photo of the folder.
@@ -338,6 +342,8 @@ impl App {
         let store = if cfg!(test) { Store::new(None) } else { Store::for_user() };
         let saver_wake = ctx.clone();
         let library_wake = ctx.clone();
+        let survey_wake = ctx.clone();
+        let survey = Survey::start(denoiser.clone(), move || survey_wake.request_repaint());
         let own = || dirs::data_dir().map(|d| d.join(settings::FOLDER).join("catalog.sqlite"));
         let catalog = args.catalog.clone().or_else(|| if cfg!(test) { None } else { own() });
         let library =
@@ -371,6 +377,7 @@ impl App {
             filter_changed: false,
             thumbs,
             grid: Grid::default(),
+            survey,
             reveal_in_filmstrip: true,
             view: View::Grid,
             photo: None,
@@ -676,6 +683,10 @@ impl App {
                     Some(StartView::Info) => {
                         self.marked = self.shown.iter().copied().skip(3).take(3).collect();
                         self.set_selected(self.shown[3.min(self.shown.len() - 1)]);
+                    }
+                    Some(StartView::Survey) => {
+                        self.marked = self.shown.iter().copied().take(4).collect();
+                        self.start_survey();
                     }
                     Some(StartView::Settings) => self.settings_open = true,
                     Some(StartView::SettingsAi) => {
@@ -1101,6 +1112,9 @@ impl App {
             }
         }
         if pressed(Modifiers::COMMAND, Key::F) && self.folder.is_some() {
+            if self.survey.is_open() {
+                self.end_survey();
+            }
             self.show_grid();
             self.manage.focus_search = true;
         }
@@ -1121,7 +1135,7 @@ impl App {
             self.export.open = true;
         }
         // The export window has number fields.
-        if pressed(Modifiers::COMMAND, Key::A) && self.view == View::Grid {
+        if pressed(Modifiers::COMMAND, Key::A) && self.view == View::Grid && !self.survey.is_open() {
             self.marked = self.shown.iter().copied().collect();
         }
         if self.shown.is_empty() || self.export.open {
@@ -1196,7 +1210,14 @@ impl App {
             self.toggle_compare();
         }
 
+        if pressed(Modifiers::NONE, Key::N) {
+            self.show_grid();
+            if self.survey.is_open() { self.end_survey() } else { self.start_survey() }
+        }
         if pressed(Modifiers::NONE, Key::G) {
+            if self.in_survey() {
+                self.end_survey();
+            }
             self.show_grid();
         }
         if pressed(Modifiers::NONE, Key::D) {
@@ -1236,6 +1257,12 @@ impl App {
                 if pressed(Modifiers::NONE, Key::Enter) {
                     self.show_photo();
                 }
+                if self.survey.is_open() {
+                    if pressed(Modifiers::NONE, Key::Escape) {
+                        self.end_survey();
+                    }
+                    return self.step_survey(ui);
+                }
                 if pressed(Modifiers::NONE, Key::Escape) {
                     self.marked = BTreeSet::from([self.selected]);
                 }
@@ -1272,6 +1299,9 @@ impl App {
             let module = |text: &str| RichText::new(text).size(theme::TITLE_SIZE);
             let library = self.view == View::Grid;
             if ui.selectable_label(library, module(tr("Library"))).on_hover_text("G").clicked() {
+                if self.in_survey() {
+                    self.end_survey();
+                }
                 self.show_grid();
             }
             ui.add_enabled_ui(has_photos, |ui| {
@@ -1556,7 +1586,7 @@ impl App {
                             decimal(format!("{:.1}", took.as_secs_f64() * 1e3))
                         ));
                     }
-                    (View::Grid, _) if count > 0 => {
+                    (View::Grid, _) if count > 0 && !self.survey.is_open() => {
                         let size = Slider {
                             range: browser::CELL_SIZES,
                             default: 220.0,
@@ -1646,6 +1676,9 @@ impl App {
         if self.loading {
             return false;
         }
+        if self.in_survey() {
+            return self.survey.settled();
+        }
         match (self.view, &self.photo) {
             (View::Photo, Some(photo)) => {
                 photo.error.is_some()
@@ -1727,7 +1760,9 @@ impl eframe::App for App {
             .show(ui, |ui| self.status_bar(ui));
 
         let in_photo = self.view == View::Photo;
-        let mut left = if in_photo { self.presets_open } else { self.folders_open };
+        // Comparing needs the room.
+        let survey = self.in_survey();
+        let mut left = if in_photo { self.presets_open } else { self.folders_open && !survey };
         Panel::left("folders")
             .default_size(self.side_width)
             .size_range(150.0..=420.0)
@@ -1760,7 +1795,10 @@ impl eframe::App for App {
                 });
             });
         if !in_photo {
-            Panel::top("actions").exact_size(ACTION_ROW).frame(bar(12, 0)).show(ui, |ui| self.action_bar(ui));
+            Panel::top("actions")
+                .exact_size(ACTION_ROW)
+                .frame(bar(12, 0))
+                .show(ui, |ui| if survey { self.survey_bar(ui) } else { self.action_bar(ui) });
         }
         if in_photo {
             Panel::top("edit bar").exact_size(ACTION_ROW).frame(bar(12, 0)).show(ui, |ui| self.edit_bar(ui));
@@ -1770,7 +1808,11 @@ impl eframe::App for App {
         self.update_overlay();
         egui::CentralPanel::default()
             .frame(Frame::new().fill(theme::CANVAS).corner_radius(CornerRadius::ZERO))
-            .show(ui, |ui| if in_photo { self.photo_view(ui) } else { self.grid_view(ui) });
+            .show(ui, |ui| match (in_photo, self.survey.is_open()) {
+                (true, _) => self.photo_view(ui),
+                (_, true) => self.survey_view(ui),
+                _ => self.grid_view(ui),
+            });
         self.help_window(&ctx);
         self.dialogs(&ctx);
         self.export_window(&ctx);
@@ -1818,7 +1860,7 @@ fn badge(folder: &Folder, records: &[Saved], index: usize) -> Badge {
     }
 }
 
-fn saved_edit(saved: &Saved) -> EditState {
+pub fn saved_edit(saved: &Saved) -> EditState {
     match saved {
         Saved::Known(r) => r.edit.clone(),
         _ => EditState::default(),
@@ -2249,6 +2291,64 @@ mod tests {
         wait(&mut harness, "chosen folder", |a| opened(a).as_ref() == Some(&first));
     }
 
+    /// Selected photos next to each other. Ratings are only for the one that was clicked.
+    #[test]
+    fn photos_are_compared_side_by_side() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["a.jpg", "b.jpg", "c.jpg", "d.jpg"] {
+            image::RgbImage::from_pixel(900, 600, image::Rgb([90, 120, 60]))
+                .save(dir.path().join(name))
+                .unwrap();
+        }
+        let mut harness = start(dir.path());
+        press(&mut harness, Key::G);
+        steps(&mut harness, 20);
+        // One photo is not enough.
+        press(&mut harness, Key::N);
+        assert!(!harness.state().in_survey() && harness.state().notice.is_some());
+        harness.state_mut().marked = [0, 1, 2].into();
+        press(&mut harness, Key::N);
+        assert!(harness.state().in_survey());
+        wait(&mut harness, "developed photos", |a| a.survey.settled());
+        steps(&mut harness, 3);
+
+        harness.get_by_role_and_label(egui::accesskit::Role::Button, "b.jpg").click();
+        steps(&mut harness, 3);
+        press(&mut harness, Key::Num4);
+        press(&mut harness, Key::ArrowRight);
+        press(&mut harness, Key::X);
+        steps(&mut harness, 3);
+        let known = |app: &App, i: usize| match &app.records[i] {
+            Saved::Known(r) => (r.rating, r.flag),
+            _ => (0, Flag::None),
+        };
+        let app = harness.state();
+        assert_eq!(
+            [0, 1, 2, 3].map(|i| known(app, i)),
+            [(0, Flag::None), (4, Flag::None), (0, Flag::Reject), (0, Flag::None)]
+        );
+
+        // Space shows all of them at 100 %, and back in the grid the remaining ones are selected.
+        press(&mut harness, Key::Space);
+        steps(&mut harness, 3);
+        assert!(harness.state().survey.settled());
+        harness.get_all_by_label("Remove from the comparison").next().unwrap().click();
+        steps(&mut harness, 3);
+        assert!(harness.state().in_survey());
+        press(&mut harness, Key::Escape);
+        assert!(!harness.state().in_survey());
+        assert_eq!(harness.state().marked, [1, 2].into());
+        assert_eq!(harness.state().selected, 2);
+
+        // With too few left, the grid comes back by itself.
+        press(&mut harness, Key::N);
+        steps(&mut harness, 3);
+        harness.get_all_by_label("Remove from the comparison").next().unwrap().click();
+        steps(&mut harness, 3);
+        assert!(!harness.state().in_survey());
+    }
+
     /// Two exposures become a third photo in the open folder.
     #[test]
     fn exposures_are_merged() {
@@ -2264,6 +2364,8 @@ mod tests {
         }
         image::RgbImage::new(60, 40).save(dir.path().join("c.jpg")).unwrap();
         let mut harness = start(dir.path());
+        // Wide enough for all buttons of the bar.
+        harness.set_size(vec2(1700.0, 800.0));
         press(&mut harness, Key::G);
         steps(&mut harness, 20);
         // Only raw photos can be merged.
@@ -2709,7 +2811,7 @@ mod tests {
         let choose = Modifiers::COMMAND | Modifiers::SHIFT;
         let mut harness = start(dir.path());
         // Otherwise the less common commands are in a menu.
-        harness.set_size(vec2(1500.0, 800.0));
+        harness.set_size(vec2(1700.0, 800.0));
         let collection = Collection::new(Some(dir.path().join("presets")));
         harness.state_mut().looks = Looks::new(collection.clone());
 

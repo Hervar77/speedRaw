@@ -4,11 +4,12 @@ Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide hab
 
 ## In Arbeit
 
-Seit 0.4.48: 1 neue Funktion, das ergibt bisher 0.5.49.
+Seit 0.4.48: 2 neue Funktionen, das ergibt bisher 0.5.50.
 
 ### Neu
 
 - **Fokus-Stacking:** Bis zu 100 RAW-Fotos mit unterschiedlichem Fokus zu einem durchgehend scharfen Foto zusammenfügen, gespeichert als DNG.
+- **Fotos vergleichen:** Zeigt 2 bis 8 ausgewählte Fotos nebeneinander. Zoomen und Verschieben wirkt auf alle zugleich.
 
 ## 0.4.48 (01.01.2027)
 

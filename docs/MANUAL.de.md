@@ -141,6 +141,17 @@ Wähle in der Bibliothek 2 bis 30 überlappende RAW-Fotos aus und klicke in der 
 - Objektivfehler sind im Panorama bereits korrigiert, deshalb ist die *Objektivkorrektur* dafür ausgeschaltet. Sehr große Panoramen werden auf 90 Megapixel verkleinert.
 - Für ein HDR-Panorama führst du zuerst jede Belichtungsreihe zu einem HDR-Foto zusammen und setzt anschließend diese Fotos zum Panorama zusammen.
 
+## Fotos nebeneinander vergleichen
+
+Von einer Serie soll nur das beste Foto bleiben? Wähle in der Bibliothek 2 bis 8 Fotos aus und drücke **N** oder klicke in der Leiste auf *Vergleichen*. Die Fotos stehen dann groß nebeneinander, so wie du sie bearbeitet hast.
+
+- **Zoomen und verschieben** wirkt auf alle Fotos zugleich. So siehst du sofort, welches am schärfsten ist. Ein Doppelklick oder die Leertaste wechselt zwischen ganzem Foto und 100 %.
+- **Bewerten:** Sterne, Fähnchen und Farben gelten nur für das orange umrandete Foto. Ein anderes wählst du mit einem Klick oder den Pfeiltasten. Abgelehnte Fotos werden dunkler.
+- **Aussortieren:** Das Kreuz oben rechts im Foto nimmt es aus dem Vergleich, die Datei bleibt erhalten.
+- **Zurück** kommst du mit *Zurück zum Raster*, N, G oder Esc. Die übrigen Fotos sind dann noch ausgewählt. Die Eingabetaste öffnet das umrandete Foto zum Entwickeln, mit G kommst du wieder zum Vergleich.
+
+Bei vielen Fotos mit hoher Auflösung braucht der Vergleich viel Arbeitsspeicher, bei acht Fotos mit 45 Megapixeln rund 1,5 GB.
+
 ## Fokus-Stacking
 
 Bei Makros, Produktfotos oder Landschaften mit nahem Vordergrund reicht die Schärfe oft nicht von vorn bis hinten. Nimm dann mehrere RAW-Fotos auf, bei denen der Fokus schrittweise weiterwandert. Viele Kameras machen das mit dem *Fokus-Bracketing* selbst. Wähle die Fotos in der Bibliothek aus und klicke in der Leiste darüber auf *Fokus-Stacking*, oder per Rechtsklick auf *Fokusreihe zusammenfügen*.
