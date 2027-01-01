@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use eframe::egui::epaint::text::{Fonts, TextOptions};
 use eframe::egui::{
-    self, Color32, FontId, Key, Sense, StrokeKind, TextEdit, TextureHandle, TextureOptions, Ui, vec2,
+    self, Align, Color32, FontId, Key, Layout, Sense, StrokeKind, TextEdit, TextureHandle, TextureOptions,
+    Ui, vec2,
 };
 use rd_export::{Credits, Stamp};
 use rd_i18n::tr;
@@ -23,6 +24,8 @@ const MOST: u32 = 3000;
 const PREVIEW: [usize; 2] = [720, 480];
 /// Width on the screen.
 const PREVIEW_WIDTH: f32 = 228.0;
+/// Becomes the year of the photo.
+const YEAR: &str = "{year}";
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -252,11 +255,64 @@ fn places(ui: &mut Ui, area: egui::Rect, place: &mut [u8; 2]) {
     }
 }
 
+/// Nobody finds the sign on a keyboard.
+fn with_sign(text: &str) -> String {
+    text.replace("(c)", "©").replace("(C)", "©")
+}
+
+/// Puts the sign in front. An empty field becomes a complete line with the name of the author.
+fn add_sign(text: &mut String, name: &str, year: bool) {
+    let rest = match text.trim() {
+        "" if year => format!("{{year}} {}", name.trim()),
+        "" => name.trim().to_owned(),
+        text => text.to_owned(),
+    };
+    *text = format!("© {rest}").trim_end().to_owned();
+}
+
+/// Button for it, next to the field.
+fn sign_button(ui: &mut Ui, label: &str, text: &mut String, name: &str, year: bool) {
+    let button = ui.add_enabled(!text.contains('©'), egui::Button::new("©").min_size(vec2(30.0, 0.0)));
+    let hint = tr("Inserts the copyright sign. Typing (c) works, too.");
+    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("© {label}")));
+    if button.on_hover_text(hint).on_disabled_hover_text(hint).clicked() {
+        add_sign(text, name, year);
+    }
+}
+
+/// Puts the placeholder for the year behind the sign, or in front of everything else.
+fn add_year(text: &mut String) {
+    let rest = text.trim();
+    let new = match rest.strip_prefix('©') {
+        Some(rest) => format!("© {YEAR} {}", rest.trim_start()),
+        None => format!("{YEAR} {rest}"),
+    };
+    *text = new.trim_end().to_owned();
+}
+
+fn year_button(ui: &mut Ui, text: &mut String) {
+    let button = ui.add_enabled(!text.contains(YEAR), egui::Button::new(tr("Year")));
+    let hint = tr(
+        "Inserts {year}. For every photo, it becomes the year in which it was taken, so you never have to change it.",
+    );
+    if button.on_hover_text(hint).on_disabled_hover_text(hint).clicked() {
+        add_year(text);
+    }
+}
+
+/// A field with buttons at its right end, which come first.
+fn with_buttons(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
+    let size = vec2(ui.available_width(), 28.0);
+    ui.allocate_ui_with_layout(size, Layout::right_to_left(Align::Center), |ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        content(ui);
+    });
+}
+
 impl App {
     pub fn imprint_settings(&mut self, ui: &mut Ui) {
         let mut typing = false;
         let mut field = |ui: &mut Ui, label: &str, hint: &str, value: &mut String| {
-            ui.label(label);
             let field = TextEdit::singleline(value).hint_text(hint).desired_width(f32::INFINITY);
             let response = ui.add(field.margin(vec2(10.0, 6.0)));
             response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, label));
@@ -270,16 +326,27 @@ impl App {
             dialog::hint(ui, tr("Written into exported JPEG, PNG and TIFF files. All of it is optional."));
             ui.add_space(4.0);
             egui::Grid::new("author").num_columns(2).spacing(vec2(12.0, 8.0)).show(ui, |ui| {
+                ui.label(tr("Author"));
                 field(ui, tr("Author"), tr("Your name"), &mut author.name);
                 ui.end_row();
-                field(ui, tr("Copyright"), tr("© {year} Your name"), &mut author.copyright);
+                ui.label(tr("Copyright"));
+                with_buttons(ui, |ui| {
+                    let label = tr("Copyright");
+                    author.copyright = with_sign(&author.copyright);
+                    year_button(ui, &mut author.copyright);
+                    sign_button(ui, label, &mut author.copyright, &author.name, true);
+                    field(ui, label, tr("© {year} Your name"), &mut author.copyright);
+                });
                 ui.end_row();
-                field(ui, tr("Email"), "", &mut author.email);
-                ui.end_row();
-                field(ui, tr("Website"), "https://", &mut author.website);
-                ui.end_row();
-                field(ui, tr("Terms of use"), tr("All rights reserved"), &mut author.terms);
-                ui.end_row();
+                for (label, hint, value) in [
+                    (tr("Email"), "", &mut author.email),
+                    (tr("Website"), "https://", &mut author.website),
+                    (tr("Terms of use"), tr("All rights reserved"), &mut author.terms),
+                ] {
+                    ui.label(label);
+                    field(ui, label, hint, value);
+                    ui.end_row();
+                }
             });
             dialog::hint(ui, tr("{year} becomes the year in which the photo was taken."));
         });
@@ -300,7 +367,12 @@ impl App {
                 dialog::hint(ui, tr("Best as a PNG with a transparent background."));
             } else {
                 egui::Grid::new("watermark text").num_columns(2).spacing(vec2(12.0, 8.0)).show(ui, |ui| {
-                    field(ui, tr("Text"), tr("© Your name"), &mut watermark.text);
+                    ui.label(tr("Text"));
+                    with_buttons(ui, |ui| {
+                        watermark.text = with_sign(&watermark.text);
+                        sign_button(ui, tr("Text"), &mut watermark.text, &author.name, false);
+                        field(ui, tr("Text"), tr("© Your name"), &mut watermark.text);
+                    });
                     ui.end_row();
                 });
             }
@@ -342,6 +414,28 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_copyright_sign_is_easy_to_enter() {
+        assert_eq!(with_sign("(c) 2027 A, (C) B"), "© 2027 A, © B");
+        for (before, year, after) in
+            [("", true, "© {year} Jörg"), ("", false, "© Jörg"), ("2027 Jörg", true, "© 2027 Jörg")]
+        {
+            let mut text = before.to_owned();
+            add_sign(&mut text, "Jörg ", year);
+            assert_eq!(text, after);
+        }
+        let mut text = String::new();
+        add_sign(&mut text, "", false);
+        assert_eq!(text, "©");
+        for (before, after) in
+            [("© Jörg", "© {year} Jörg"), ("Jörg", "{year} Jörg"), ("", "{year}"), ("©Jörg", "© {year} Jörg")]
+        {
+            let mut text = before.to_owned();
+            add_year(&mut text);
+            assert_eq!(text, after);
+        }
+    }
 
     #[test]
     fn text_is_drawn() {
