@@ -89,6 +89,16 @@ impl Zoom {
         })
     }
 
+    /// The same view with its middle elsewhere, in parts of the picture.
+    pub fn moved_by(&self, offset: Vec2) -> Self {
+        Self { center: self.center + offset, ..*self }
+    }
+
+    /// How far its middle is from the one of `other`.
+    pub fn distance(&self, other: &Self) -> Vec2 {
+        self.center - other.center
+    }
+
     pub fn pan(&mut self, area: Rect, image: Vec2, delta: Vec2) {
         if let Some(scale) = self.scale {
             let size = image * scale;

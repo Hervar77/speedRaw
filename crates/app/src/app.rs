@@ -2333,6 +2333,25 @@ mod tests {
         press(&mut harness, Key::Space);
         steps(&mut harness, 3);
         assert!(harness.state().survey.settled());
+
+        // Dragging moves all of them, with Ctrl only the one under the mouse.
+        let places = |h: &Harness<'_, App>| [0, 1, 2].map(|i| h.state().survey.place(i));
+        let middle = harness.get_by_role_and_label(egui::accesskit::Role::Button, "b.jpg").rect().center();
+        let mut drag = |modifiers: Modifiers| {
+            let before = places(&harness);
+            harness.event(egui::Event::ModifiersChanged(modifiers));
+            mouse(&mut harness, middle, Some(true));
+            mouse(&mut harness, middle + vec2(-15.0, 0.0), None);
+            mouse(&mut harness, middle + vec2(-30.0, 0.0), None);
+            mouse(&mut harness, middle + vec2(-30.0, 0.0), Some(false));
+            harness.event(egui::Event::ModifiersChanged(Modifiers::NONE));
+            steps(&mut harness, 2);
+            let after = places(&harness);
+            [0, 1, 2].map(|i| (after[i] - before[i]).x > 0.01)
+        };
+        assert_eq!(drag(Modifiers::NONE), [true; 3]);
+        assert_eq!(drag(Modifiers::COMMAND), [false, true, false]);
+        assert_eq!(drag(Modifiers::NONE), [true; 3]);
         harness.get_all_by_label("Remove from the comparison").next().unwrap().click();
         steps(&mut harness, 3);
         assert!(harness.state().in_survey());

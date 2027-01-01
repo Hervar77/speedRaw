@@ -146,6 +146,7 @@ Select 2 to 30 overlapping raw photos in the library and click *Panorama* in the
 To find the best photo of a series, select 2 to 8 photos in the library and press **N** or click *Compare* in the bar above the photos. They are shown large next to each other, with your edits.
 
 - **Zooming and moving** works on all photos at once, so you see right away which one is the sharpest. A double click or the space bar switches between the whole photo and 100 %.
+- **Moving one photo alone:** if the subject has moved between the shots, zoom in and drag while holding Ctrl (Cmd on a Mac) until the same spot is visible. After that, all of them move together again. Ctrl + double click puts the photo back.
 - **Rating:** stars, flags and colors are only for the photo with the orange frame. Choose another one with a click or the arrow keys. Rejected photos become darker.
 - **Sorting out:** the cross in the upper right corner of a photo takes it out of the comparison, the file stays.
 - **Back** to the library with *Back to the grid*, N, G or Esc. The remaining photos are still selected then. Enter opens the photo with the frame for developing, and G leads back to the comparison.

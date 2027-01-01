@@ -810,7 +810,7 @@
     "Merge": "Zusammenfügen",
     "Back to the grid": "Zurück zum Raster",
     "N, G or Esc": "N, G oder Esc",
-    "Click selects, double click shows 100 %, Enter develops": "Klick wählt aus, Doppelklick zeigt 100 %, Eingabe entwickelt",
+    "Click selects, double click shows 100 %, Ctrl + dragging moves one photo alone": "Klick wählt aus, Doppelklick zeigt 100 %, Strg + Ziehen verschiebt ein Foto allein",
     "Remove from the comparison": "Aus dem Vergleich entfernen",
     "Compare 2 to 8 selected photos side by side": "2 bis 8 ausgewählte Fotos nebeneinander vergleichen"
   }

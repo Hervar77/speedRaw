@@ -146,6 +146,7 @@ Wähle in der Bibliothek 2 bis 30 überlappende RAW-Fotos aus und klicke in der 
 Von einer Serie soll nur das beste Foto bleiben? Wähle in der Bibliothek 2 bis 8 Fotos aus und drücke **N** oder klicke in der Leiste auf *Vergleichen*. Die Fotos stehen dann groß nebeneinander, so wie du sie bearbeitet hast.
 
 - **Zoomen und verschieben** wirkt auf alle Fotos zugleich. So siehst du sofort, welches am schärfsten ist. Ein Doppelklick oder die Leertaste wechselt zwischen ganzem Foto und 100 %.
+- **Ein Foto allein verschieben:** Hat sich das Motiv zwischen den Aufnahmen bewegt, ziehe vergrößert mit gedrückter Strg-Taste (auf dem Mac Cmd), bis dieselbe Stelle zu sehen ist. Danach bewegen sich wieder alle gemeinsam. Strg + Doppelklick setzt das Foto zurück.
 - **Bewerten:** Sterne, Fähnchen und Farben gelten nur für das orange umrandete Foto. Ein anderes wählst du mit einem Klick oder den Pfeiltasten. Abgelehnte Fotos werden dunkler.
 - **Aussortieren:** Das Kreuz oben rechts im Foto nimmt es aus dem Vergleich, die Datei bleibt erhalten.
 - **Zurück** kommst du mit *Zurück zum Raster*, N, G oder Esc. Die übrigen Fotos sind dann noch ausgewählt. Die Eingabetaste öffnet das umrandete Foto zum Entwickeln, mit G kommst du wieder zum Vergleich.

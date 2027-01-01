@@ -109,6 +109,8 @@ struct Pane {
     asked: Option<(EditState, Option<Arc<Lut>>)>,
     levels: Levels,
     error: Option<String>,
+    /// How far this photo was moved on its own, in parts of the picture.
+    offset: Vec2,
     /// What is on the graphics card: level and part of it.
     tile: Option<(usize, rd_core::Rect, TextureHandle)>,
 }
@@ -166,9 +168,20 @@ impl Survey {
         self.epoch.fetch_add(1, Ordering::Relaxed);
     }
 
+    /// Middle of what is seen of a photo.
+    #[cfg(test)]
+    pub fn place(&self, i: usize) -> Vec2 {
+        self.zoom_of(i).distance(&Zoom::default())
+    }
+
     /// Everything is shown as it should be.
     pub fn settled(&self) -> bool {
         self.panes.iter().all(|p| p.error.is_some() || p.tile.is_some())
+    }
+
+    /// What is seen of one of the photos.
+    fn zoom_of(&self, i: usize) -> Zoom {
+        self.zoom.moved_by(self.panes[i].offset)
     }
 
     fn receive(&mut self) {
@@ -261,6 +274,7 @@ impl App {
             asked: None,
             levels: Vec::new(),
             error: None,
+            offset: Vec2::ZERO,
             tile: None,
         };
         self.survey.panes = self.targets().into_iter().map(pane).collect();
@@ -348,7 +362,7 @@ impl App {
                 }
             }
             ui.separator();
-            let text = tr("Click selects, double click shows 100 %, Enter develops");
+            let text = tr("Click selects, double click shows 100 %, Ctrl + dragging moves one photo alone");
             ui.add(egui::Label::new(RichText::new(text).color(theme::TEXT_DIM)).truncate());
         });
     }
@@ -415,7 +429,7 @@ impl App {
                 let stroke = Stroke::new(2.0, theme::ACCENT);
                 ui.painter().rect_stroke(*cell, CornerRadius::same(6), stroke, StrokeKind::Inside);
             }
-            let picture = self.survey.zoom.image_rect(view, sizes[i], pixel).intersect(view);
+            let picture = self.survey.zoom_of(i).image_rect(view, sizes[i], pixel).intersect(view);
             if close_button(ui, picture, index, tr("Remove from the comparison")) {
                 change = Some((index, Change::Remove));
             }
@@ -472,6 +486,8 @@ impl App {
         let mut at = active;
         let mut anchor = None;
         let (mut dragged, mut toggle) = (Vec2::ZERO, false);
+        // With Ctrl, only the photo under the mouse moves.
+        let alone = ui.input(|i| i.modifiers.command);
         for (i, view) in views.iter().enumerate() {
             let response =
                 ui.interact(*view, ui.scope_id().with(("pane", indices[i])), Sense::click_and_drag());
@@ -486,11 +502,21 @@ impl App {
                 }
                 self.mark(indices[i], Pick::Single);
             }
-            toggle |= response.double_clicked();
-            dragged += response.drag_delta();
+            if !alone {
+                toggle |= response.double_clicked();
+                dragged += response.drag_delta();
+            } else if response.double_clicked() {
+                self.survey.panes[i].offset = Vec2::ZERO;
+            } else if response.dragged() {
+                let mut own = self.survey.zoom_of(i);
+                own.pan(*view, sizes[i], response.drag_delta());
+                self.survey.panes[i].offset = own.distance(&self.survey.zoom);
+            }
         }
         let (view, image) = (views[at], sizes[at]);
-        let zoom = &mut self.survey.zoom;
+        // The photo under the mouse decides, the others keep their distance to it.
+        let offset = self.survey.panes[at].offset;
+        let mut zoom = self.survey.zoom_of(at);
         toggle |= std::mem::take(&mut zoom.switch);
         toggle |= ui.memory(|m| m.focused().is_none())
             && ui.input_mut(|i| {
@@ -514,6 +540,7 @@ impl App {
             }
         }
         zoom.pan(view, image, dragged + scroll);
+        self.survey.zoom = zoom.moved_by(-offset);
     }
 
     fn paint_pane(
@@ -525,7 +552,8 @@ impl App {
         thumb: Option<(egui::TextureId, Vec2)>,
         pixel: f32,
     ) {
-        let (pane, zoom) = (&mut self.survey.panes[i], &self.survey.zoom);
+        let zoom = self.survey.zoom_of(i);
+        let pane = &mut self.survey.panes[i];
         let rect = zoom.image_rect(view, image, pixel);
         let painter = ui.painter_at(view);
         if let Some(error) = &pane.error {
