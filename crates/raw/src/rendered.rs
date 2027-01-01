@@ -84,7 +84,8 @@ pub fn details(path: &Path) -> Result<ShotDetails, LoadError> {
     let in_exif = matches!(crate::extension(path).as_str(), "jpg" | "jpeg" | "png" | "tif" | "tiff");
     let turned = in_exif && exif.orientation().is_some_and(|o| Orientation::from_exif(o).transpose);
     let size = decode::size(path).ok().map(|[w, h]| if turned { [h, w] } else { [w, h] });
-    Ok(ShotDetails { size, ..metadata::details(&exif, xmp) })
+    let orientation = exif.orientation().filter(|_| in_exif);
+    Ok(ShotDetails { size, orientation, ..metadata::details(&exif, xmp) })
 }
 
 /// Color space of the linear values.

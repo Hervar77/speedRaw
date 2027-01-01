@@ -762,6 +762,12 @@
     "Search the manual": "Handbuch durchsuchen",
     "Manual and all keys": "Handbuch und alle Tasten",
     "Nothing found": "Nichts gefunden",
-    "User manual": "Handbuch"
+    "User manual": "Handbuch",
+    "Take over Adobe settings": "Adobe-Einstellungen übernehmen",
+    "Looking for Adobe settings …": "Adobe-Einstellungen werden gesucht …",
+    "Adobe settings": "Adobe-Einstellungen",
+    "No Adobe settings found": "Keine Adobe-Einstellungen gefunden",
+    "Adobe settings taken over, the result is only similar": "Adobe-Einstellungen übernommen, das Ergebnis ist nur ähnlich",
+    "Adobe settings taken over for {count} of {asked} photos": "Adobe-Einstellungen für {count} von {asked} Fotos übernommen"
   }
 }

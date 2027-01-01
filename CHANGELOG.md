@@ -2,6 +2,15 @@
 
 What is new for the people who use speedRaw. Every entry counts one for the last part of the version number, see [docs/RELEASING.md](docs/RELEASING.md). Work on the website, the packaging scripts or the code itself is not listed.
 
+## Not released yet
+
+Since 0.3.36: 2 new features, which makes 0.4.38 so far.
+
+### New
+
+- **Coming from another program:** stars, flags and keywords are also read from files of darktable, digiKam and Photo Mechanic, and from inside JPEG, TIFF and DNG photos.
+- **Adobe settings:** takes over exposure, colors, curves, details and crop from Lightroom Classic and Camera Raw, for as many photos as you like. The result is similar, not the same.
+
 ## 0.3.36 (2027-01-01)
 
 ### Fixed

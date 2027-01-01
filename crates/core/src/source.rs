@@ -119,6 +119,8 @@ pub struct PhotoInfo {
 pub struct ShotDetails {
     /// Width and height as displayed.
     pub size: Option<[u32; 2]>,
+    /// How the picture is turned for that, EXIF value 1 to 8.
+    pub orientation: Option<u16>,
     /// Focal length in mm with the same angle of view on a full-frame camera.
     pub full_frame_focal_length: Option<f32>,
     /// Exposure compensation in stops.

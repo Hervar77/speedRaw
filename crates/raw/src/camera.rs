@@ -343,6 +343,7 @@ pub fn load_details(path: &Path) -> Result<ShotDetails, LoadError> {
         // Formats with a container of their own, there rawler knows at least the most important things.
         let text = |t: &Option<String>| t.as_ref().map(|t| t.trim().to_owned()).filter(|t| !t.is_empty());
         let bias = exif.exposure_bias.map(|v| v.n as f32 / v.d as f32).filter(|v| v.is_finite());
+        details.orientation = exif.orientation.or(details.orientation);
         details.bias = details.bias.or(bias);
         details.program = details.program.or(exif.exposure_program);
         details.metering = details.metering.or(exif.metering_mode);

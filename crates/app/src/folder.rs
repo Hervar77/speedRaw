@@ -164,7 +164,8 @@ fn read_records(store: &Store, photos: &[PhotoEntry], emit: &(dyn Fn(Vec<(usize,
 }
 
 pub fn read_record(store: &Store, photo: &PhotoEntry) -> RecordResult {
-    if !photo.has_sidecar && !store.has_fallback(&photo.path) {
+    let possible = photo.has_sidecar || rd_sidecar::can_contain_xmp(&photo.path);
+    if !possible && !store.has_fallback(&photo.path) {
         return Ok(None);
     }
     store.load(&photo.path).map_err(|e| e.to_string())

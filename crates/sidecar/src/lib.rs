@@ -1,9 +1,14 @@
 //! Edits, rating and flag in XMP files next to the photos.
 //!
 //! `IMG_1234.CR3` belongs to `IMG_1234.CR3.xmp`. Files in Adobe style (`IMG_1234.xmp`) are only
-//! read. Foreign entries in our files are preserved when writing.
+//! read, and so is what other programs have written into pictures. Foreign entries in our files are preserved when writing.
 
+mod adobe;
+mod embedded;
 mod xmp;
+
+pub use adobe::Adobe;
+pub use embedded::can_contain as can_contain_xmp;
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -138,18 +143,14 @@ impl Store {
             let text = read(&path)?;
             return parse(&path, &text).map(Some);
         }
-        // From Adobe programs only rating and keywords, their sliders compute differently.
-        let adobe = photo.with_extension("xmp");
-        match read(&adobe) {
-            Ok(text) => {
-                let found = xmp::read(&text);
-                let rating = found.as_ref().and_then(|x| x.rating).unwrap_or(0);
-                let mut record = with_rating(Record::default(), rating);
-                record.set_keywords(found.map(|x| x.keywords).unwrap_or_default());
-                Ok((record != Record::default()).then_some(record))
-            }
-            Err(_) => Ok(None),
-        }
+        Ok(foreign(photo))
+    }
+
+    /// Develop settings another program has stored for the photo. They are never taken over by
+    /// themselves, because Adobe's sliders compute differently.
+    pub fn adobe(&self, photo: &Path) -> Option<Adobe> {
+        let files = [beside(photo)].into_iter().filter_map(|p| read(&p).ok());
+        files.chain(next_to(photo)).chain(embedded::read(photo)).find_map(|text| adobe::read(&text))
     }
 
     /// Only the file next to the photo.
@@ -170,7 +171,7 @@ impl Store {
         if *record == Record::default()
             && !exists(&main)
             && !fallback.as_deref().is_some_and(exists)
-            && !exists(&photo.with_extension("xmp"))
+            && foreign(photo).is_none()
         {
             return Ok(Place::Nowhere);
         }
@@ -194,6 +195,20 @@ impl Store {
             Err(e) => Err(e),
         }
     }
+}
+
+/// The file Adobe programs write next to raw photos, without the kind of the photo in its name.
+fn next_to(photo: &Path) -> Option<String> {
+    let text = ["xmp", "XMP"].iter().find_map(|e| read(&photo.with_extension(e)).ok())?;
+    // With a raw photo and a JPEG of the same name it only belongs to one of them.
+    let fits = |kind: String| photo.extension().is_some_and(|e| e.eq_ignore_ascii_case(kind));
+    xmp::written_for(&text).is_none_or(fits).then_some(text)
+}
+
+/// What other programs say about the photo, as long as there is no file of ours.
+fn foreign(photo: &Path) -> Option<Record> {
+    let text = next_to(photo).or_else(|| embedded::read(photo))?;
+    parse(photo, &text).ok().filter(|r| *r != Record::default())
 }
 
 fn read(path: &Path) -> Result<String, Error> {
@@ -450,6 +465,109 @@ mod tests {
         store.save(&photo, &Record::default()).unwrap();
         assert_eq!(store.load(&photo).unwrap(), Some(Record::default()));
         assert_eq!(std::fs::read_to_string(adobe).unwrap(), text);
+    }
+
+    fn foreign_text(entries: &str) -> String {
+        format!(
+            r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+            <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"
+            xmlns:xmpDM="http://ns.adobe.com/xmp/1.0/DynamicMedia/" xmlns:lr="http://ns.adobe.com/lightroom/1.0/"
+            xmlns:digiKam="http://www.digikam.org/ns/1.0/" xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/"
+            xmlns:photomechanic="http://ns.camerabits.com/photomechanic/1.0/" {entries}</rdf:Description></rdf:RDF></x:xmpmeta>"#
+        )
+    }
+
+    #[test]
+    fn flags_and_keywords_of_other_programs() {
+        let (_dir, photo, store) = setup();
+        let nested = |name: &str, paths: &str| format!("><{name}><rdf:Bag>{paths}</rdf:Bag></{name}>");
+        for (entries, flag, keywords) in [
+            (r#"xmpDM:pick="1">"#.to_owned(), Flag::Pick, vec![]),
+            (r#"xmpDM:pick="-1">"#.to_owned(), Flag::Reject, vec![]),
+            (r#"digiKam:PickLabel="3">"#.to_owned(), Flag::Pick, vec![]),
+            (r#"digiKam:PickLabel="1">"#.to_owned(), Flag::Reject, vec![]),
+            (r#"photomechanic:Tagged="True">"#.to_owned(), Flag::Pick, vec![]),
+            (r#"xmp:Rating="-1">"#.to_owned(), Flag::Reject, vec![]),
+            (
+                nested(
+                    "lr:hierarchicalSubject",
+                    "<rdf:li>Animals|Horse</rdf:li><rdf:li>darktable|format|cr3</rdf:li>",
+                ),
+                Flag::None,
+                vec!["Horse"],
+            ),
+            (nested("digiKam:TagsList", "<rdf:li>People/Anna</rdf:li>"), Flag::None, vec!["Anna"]),
+        ] {
+            let text = foreign_text(&entries);
+            // Next to the photo in both ways.
+            for file in [beside(&photo), photo.with_extension("xmp")] {
+                std::fs::write(&file, &text).unwrap();
+                let found = store.load(&photo).unwrap().unwrap();
+                assert_eq!(
+                    (found.flag, found.keywords),
+                    (flag, keywords.iter().map(|k| k.to_string()).collect())
+                );
+                // What has been removed here does not come back.
+                store.save(&photo, &Record::default()).unwrap();
+                assert_eq!(store.load(&photo).unwrap(), Some(Record::default()), "{entries}");
+                std::fs::remove_file(beside(&photo)).unwrap();
+                let _ = std::fs::remove_file(&file);
+            }
+        }
+    }
+
+    #[test]
+    fn adobe_files_belong_to_one_kind_of_photo() {
+        let (dir, photo, store) = setup();
+        let picture = dir.path().join("IMG & Co (1).jpg");
+        std::fs::write(&picture, b"\xff\xd8\xff\xd9").unwrap();
+        let text = foreign_text(r#"photoshop:SidecarForExtension="CR3" xmp:Rating="4">"#);
+        std::fs::write(photo.with_extension("xmp"), text).unwrap();
+        assert_eq!(store.load(&photo).unwrap().unwrap().rating, 4);
+        assert_eq!(store.load(&picture).unwrap(), None);
+    }
+
+    #[test]
+    fn pictures_contain_xmp_themselves() {
+        let (dir, _, store) = setup();
+        let text = foreign_text(r#"xmp:Rating="3" xmpDM:pick="1">"#);
+        let mut jpeg = b"\xff\xd8\xff\xe0\x00\x04ab".to_vec();
+        let block = [b"http://ns.adobe.com/xap/1.0/\0", text.as_bytes()].concat();
+        jpeg.extend([0xff, 0xe1]);
+        jpeg.extend((block.len() as u16 + 2).to_be_bytes());
+        jpeg.extend(&block);
+        jpeg.extend(b"\xff\xda\x00\x02\xff\xd9");
+        // Two entries, the second one is the block after the list.
+        let tiff = |little: bool| {
+            let short = |v: u16| if little { v.to_le_bytes() } else { v.to_be_bytes() };
+            let long = |v: u32| if little { v.to_le_bytes() } else { v.to_be_bytes() };
+            let mut data = if little { b"II".to_vec() } else { b"MM".to_vec() };
+            data.extend(short(42));
+            data.extend(long(8));
+            data.extend(short(2));
+            data.extend([&short(256)[..], &short(4), &long(1), &long(100)].concat());
+            data.extend([&short(700)[..], &short(1), &long(text.len() as u32), &long(38)].concat());
+            data.extend(long(0));
+            data.extend(text.as_bytes());
+            data
+        };
+        for (name, data) in [("a.jpg", jpeg), ("b.dng", tiff(true)), ("c.TIF", tiff(false))] {
+            let photo = dir.path().join(name);
+            std::fs::write(&photo, &data).unwrap();
+            let found = store.load(&photo).unwrap().unwrap();
+            assert_eq!((found.rating, found.flag), (3, Flag::Pick), "{name}");
+            store.save(&photo, &Record::default()).unwrap();
+            assert_eq!(store.load(&photo).unwrap(), Some(Record::default()), "{name}");
+            assert_eq!(std::fs::read(&photo).unwrap(), data, "the photo itself stays as it is");
+        }
+        // Cut off in the middle, and without anything in it.
+        for data in [&b"\xff\xd8\xff\xe1\x40\x00http"[..], b"II*\0\xff\xff\xff\x7f", b"", b"\xff\xd8\xff\xd9"]
+        {
+            let photo = dir.path().join("d.jpg");
+            std::fs::write(&photo, data).unwrap();
+            assert_eq!(store.load(&photo).unwrap(), None);
+            assert_eq!(store.save(&photo, &Record::default()).unwrap(), Place::Nowhere);
+        }
     }
 
     #[test]

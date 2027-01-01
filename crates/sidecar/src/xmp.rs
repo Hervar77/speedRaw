@@ -8,6 +8,14 @@ use roxmltree::{Document, Node};
 const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 const DC: &str = "http://purl.org/dc/elements/1.1/";
 const XMP: &str = "http://ns.adobe.com/xap/1.0/";
+/// Flags of Adobe programs.
+const DYNAMIC_MEDIA: &str = "http://ns.adobe.com/xmp/1.0/DynamicMedia/";
+const LIGHTROOM: &str = "http://ns.adobe.com/lightroom/1.0/";
+const DIGIKAM: &str = "http://www.digikam.org/ns/1.0/";
+const PHOTO_MECHANIC: &str = "http://ns.camerabits.com/photomechanic/1.0/";
+const PHOTOSHOP: &str = "http://ns.adobe.com/photoshop/1.0/";
+/// Flag that says "none" although another program has set one.
+const NO_FLAG: &str = "none";
 /// Stays the same even after the program is renamed.
 const OWN: &str = "urn:x-lrc:edit:1";
 
@@ -34,11 +42,53 @@ fn descriptions<'a, 'i>(document: &'a Document<'i>) -> impl Iterator<Item = Node
 }
 
 /// Value as attribute or as child element, XMP allows both.
-fn value<'a>(document: &'a Document, namespace: &str, name: &str) -> Option<&'a str> {
+pub fn value<'a>(document: &'a Document, namespace: &str, name: &str) -> Option<&'a str> {
     descriptions(document).find_map(|d| {
         d.attribute((namespace, name))
             .or_else(|| d.children().find(|c| c.has_tag_name((namespace, name)))?.text())
     })
+}
+
+/// Entries of a list.
+pub fn items<'a>(document: &'a Document, namespace: &str, name: &str) -> impl Iterator<Item = &'a str> {
+    descriptions(document)
+        .flat_map(move |d| d.children().filter(move |c| c.has_tag_name((namespace, name))))
+        .flat_map(|list| list.descendants().filter(|n| n.has_tag_name((RDF, "li"))))
+        .filter_map(|li| li.text().map(str::trim))
+        .filter(|t| !t.is_empty())
+}
+
+/// Flag set by another program.
+fn foreign_flag(document: &Document) -> Option<&'static str> {
+    let is = |namespace, name, wanted: &str| {
+        value(document, namespace, name).is_some_and(|v| v.trim().eq_ignore_ascii_case(wanted))
+    };
+    if is(DYNAMIC_MEDIA, "pick", "1") || is(DIGIKAM, "PickLabel", "3") || is(PHOTO_MECHANIC, "Tagged", "true")
+    {
+        Some("pick")
+    } else if is(DYNAMIC_MEDIA, "pick", "-1") || is(DIGIKAM, "PickLabel", "1") {
+        Some("reject")
+    } else {
+        None
+    }
+}
+
+/// Keywords as paths such as `Animals|Horse`, the last part counts.
+fn nested(document: &Document) -> Vec<String> {
+    let paths = items(document, LIGHTROOM, "hierarchicalSubject").map(|t| (t, '|'));
+    let paths = paths.chain(items(document, DIGIKAM, "TagsList").map(|t| (t, '/')));
+    paths
+        // Notes darktable makes for itself.
+        .filter(|(text, _)| !text.starts_with("darktable|"))
+        .filter_map(|(text, separator)| text.rsplit(separator).next())
+        .map(|t| t.trim().to_owned())
+        .collect()
+}
+
+/// Kind of files the text was written for, such as `CR3`. Adobe names its files without it.
+pub fn written_for(text: &str) -> Option<String> {
+    let document = Document::parse(text).ok()?;
+    value(&document, PHOTOSHOP, "SidecarForExtension").map(|v| v.trim().to_owned()).filter(|v| !v.is_empty())
 }
 
 /// `None` if the text is not XMP.
@@ -49,15 +99,15 @@ pub fn read(text: &str) -> Option<Content> {
     Some(Content {
         // Some programs write "3.0".
         rating: value(&document, XMP, "Rating").and_then(|v| v.trim().parse::<f32>().ok()).map(|v| v as i32),
-        flag: owned("Flag"),
+        flag: owned("Flag").or_else(|| foreign_flag(&document).map(str::to_owned)),
         edit: owned("Edit"),
         snapshots: owned("Snapshots"),
-        keywords: descriptions(&document)
-            .flat_map(|d| d.children().filter(|c| c.has_tag_name((DC, "subject"))))
-            .flat_map(|s| s.descendants().filter(|n| n.has_tag_name((RDF, "li"))))
-            .filter_map(|li| li.text().map(|t| t.trim().to_owned()))
-            .filter(|t| !t.is_empty())
-            .collect(),
+        keywords: {
+            let plain: Vec<String> = items(&document, DC, "subject").map(str::to_owned).collect();
+            // We only write the plain ones. Without any, the others count until we have saved once.
+            let ours = value(&document, OWN, "Flag").is_some();
+            if plain.is_empty() && !ours { nested(&document) } else { plain }
+        },
     })
 }
 
@@ -94,7 +144,9 @@ pub fn update(text: &str, content: &Content) -> Option<String> {
         }
     };
     attribute(&xmp, "Rating", content.rating.map(|r| r.to_string()));
-    attribute(&own, "Flag", content.flag.clone());
+    // Otherwise what another program has written would count again.
+    let foreign = foreign_flag(&document).is_some() || !nested(&document).is_empty();
+    attribute(&own, "Flag", content.flag.clone().or_else(|| foreign.then(|| NO_FLAG.to_owned())));
     attribute(&own, "Edit", content.edit.clone());
     attribute(&own, "Snapshots", content.snapshots.clone());
 

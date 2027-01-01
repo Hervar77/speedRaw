@@ -9,6 +9,15 @@ At the top left you switch between the *Library* and *Develop*. The menu at the 
 
 Both ways can be mixed. If you edit a photo directly in its folder, the catalog picks up the change at the next start or when you press F5.
 
+## Coming from another program
+
+speedRaw reads what other programs have stored with your photos, without changing their files:
+
+- **Stars, flags and keywords** appear by themselves when you open or import a folder. This works with Lightroom Classic, Bridge, Camera Raw, darktable, digiKam and Photo Mechanic, as long as they write XMP. In JPEG, TIFF and DNG photos the information may also be inside the photo.
+- **Develop settings** of Lightroom Classic and Camera Raw: select the photos, right click, *Take over Adobe settings*. Exposure, colors, curves, details and crop are taken over. The result is only similar, because each program computes differently. Masks, retouching and camera profiles are left out. Ctrl + Z undoes it.
+
+In Lightroom Classic, first select all photos there and choose *Metadata > Save Metadata to File*. Otherwise everything is only in its catalog, which speedRaw cannot read. This also goes for albums (collections). As soon as you change something in speedRaw, its own file counts. Photos that are already in the catalog keep their stars and keywords.
+
 ## Albums
 
 Drag the selected photos from the library onto an album on the left, or onto *New album …* to create an album from them. The files stay where they are, and a photo can be in several albums. Esc cancels dragging. Albums exist only in the catalog, so photos from a folder have to be imported first.

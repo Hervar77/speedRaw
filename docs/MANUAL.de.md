@@ -9,6 +9,15 @@ Oben links wechselst du zwischen *Bibliothek* und *Entwickeln*. Über das Menü 
 
 Du kannst beides kombinieren: Wenn du ein Foto direkt im Ordner bearbeitest, übernimmt der Katalog die Änderung beim nächsten Start oder mit F5.
 
+## Umstieg von anderen Programmen
+
+speedRaw liest, was andere Programme zu deinen Fotos gespeichert haben, und lässt deren Dateien dabei unverändert:
+
+- **Sterne, Markierungen und Stichwörter** erscheinen von selbst, wenn du einen Ordner öffnest oder importierst. Das klappt mit Lightroom Classic, Bridge, Camera Raw, darktable, digiKam und Photo Mechanic, sofern sie XMP schreiben. Bei JPEG, TIFF und DNG dürfen die Angaben auch im Foto selbst stecken.
+- **Entwicklungseinstellungen** aus Lightroom Classic und Camera Raw: Fotos auswählen, Rechtsklick, *Adobe-Einstellungen übernehmen*. Belichtung, Farben, Kurven, Details und Zuschnitt werden übernommen. Das Ergebnis ist nur ähnlich, weil jedes Programm anders rechnet. Masken, Retusche und Kameraprofile bleiben außen vor. Strg + Z macht alles rückgängig.
+
+In Lightroom Classic wählst du vorher alle Fotos aus und klickst auf *Metadaten > Metadaten in Datei speichern*. Sonst steht alles nur im dortigen Katalog, und den kann speedRaw nicht lesen. Das gilt auch für Alben (Sammlungen). Sobald du in speedRaw etwas änderst, zählt dessen eigene Datei. Fotos, die schon im Katalog sind, behalten ihre Sterne und Stichwörter.
+
 ## Alben
 
 Ziehe die ausgewählten Fotos in der Bibliothek nach links auf ein Album. Auf *Neues Album …* gezogen, wird daraus ein neues. Die Dateien selbst werden dabei nicht verschoben, und ein Foto kann in mehreren Alben liegen. Mit Esc brichst du das Ziehen ab. Alben gibt es nur im Katalog, Fotos aus einem Ordner musst du also zuerst importieren.

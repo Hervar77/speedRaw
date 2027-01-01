@@ -202,7 +202,7 @@ pub struct App {
     /// Saved, but not yet confirmed by the catalog.
     pub recent: HashMap<PathBuf, Box<Record>>,
 
-    store: Store,
+    pub store: Store,
     loader: FolderLoader,
     pub loading: bool,
     pub folder: Option<Folder>,
@@ -1640,6 +1640,7 @@ impl eframe::App for App {
         self.receive_saved(&ctx);
         self.receive_library(&ctx);
         self.receive_ai();
+        self.receive_adobe(&ctx);
         self.receive_denoised();
         let dropped = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_owned()).next());
         if let Some(path) = dropped {
@@ -2789,6 +2790,51 @@ mod tests {
         assert_eq!((first.snapshots.len(), &first.snapshots[0].edit), (1, &kept));
         assert_eq!(stored("c.jpg").edit.exposure, 1.0);
         assert!(!dir.path().join("d.jpg.xmp").exists());
+    }
+
+    /// Rating and keywords count at once, the settings only on demand and for all selected photos.
+    #[test]
+    fn adobe_settings_are_taken_over() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["a.jpg", "b.jpg", "c.jpg"] {
+            image::RgbImage::from_pixel(60, 40, image::Rgb([120, 90, 60]))
+                .save(dir.path().join(name))
+                .unwrap();
+        }
+        let text = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+            <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="4"
+            xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:Exposure2012="+1.25" crs:HasCrop="True"
+            crs:CropLeft="0.5" crs:CropTop="0" crs:CropRight="1" crs:CropBottom="1"/></rdf:RDF></x:xmpmeta>"#;
+        std::fs::write(dir.path().join("a.xmp"), text).unwrap();
+        let mut harness = start(dir.path());
+        press(&mut harness, Key::G);
+        let record = |a: &App, i: usize| match &a.records[i] {
+            Saved::Known(record) => (**record).clone(),
+            _ => Record::default(),
+        };
+        wait(&mut harness, "rating", |a| record(a, 0).rating == 4);
+        assert_eq!(record(harness.state(), 0).edit, EditState::default());
+
+        harness.state_mut().mark(0, Pick::Single);
+        harness.state_mut().mark(1, Pick::Toggle);
+        harness.state_mut().act(browser::Action::TakeOverAdobe);
+        wait(&mut harness, "settings", |a| record(a, 0).edit.exposure == 1.25);
+        let notice = harness.state().notice.clone().unwrap().0;
+        assert!(notice.contains('1') && notice.contains('2'), "{notice}");
+        let crop = record(harness.state(), 0).edit.crop.rect.unwrap();
+        assert_eq!((crop.cx, crop.width, crop.height), (0.75, 0.5, 1.0));
+        assert_eq!(record(harness.state(), 1).edit, EditState::default());
+        harness.step();
+        command(&mut harness, Modifiers::COMMAND, Key::Z);
+        assert_eq!(record(harness.state(), 0).edit, EditState::default());
+
+        harness.state_mut().mark(2, Pick::Single);
+        harness.state_mut().act(browser::Action::TakeOverAdobe);
+        wait(&mut harness, "nothing found", |a| {
+            a.notice.as_ref().is_some_and(|n| n.0.starts_with("No Adobe"))
+        });
+        drop(harness);
+        assert_eq!(std::fs::read_to_string(dir.path().join("a.xmp")).unwrap(), text);
     }
 
     /// From the button to the stored mask, with the answer the helper would give.

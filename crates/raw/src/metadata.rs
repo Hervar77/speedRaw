@@ -103,6 +103,7 @@ pub fn details(exif: &Blocks, xmp: Option<Vec<u8>>) -> ShotDetails {
     });
     let mut details = ShotDetails {
         size: None,
+        orientation: exif.orientation(),
         full_frame_focal_length: exif.integer(0xa405).filter(|v| *v > 0).map(f32::from),
         bias: exif.number(0x9204).map(|v| v as f32),
         program: exif.integer(0x8822),
