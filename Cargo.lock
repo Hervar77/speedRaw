@@ -4367,7 +4367,7 @@ dependencies = [
 
 [[package]]
 name = "rd-ai"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "base64 0.22.1",
  "blake3",
@@ -4386,7 +4386,7 @@ dependencies = [
 
 [[package]]
 name = "rd-ai-helper"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4412,7 +4412,7 @@ dependencies = [
 
 [[package]]
 name = "rd-app"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "base64 0.22.1",
  "clap",
@@ -4445,7 +4445,7 @@ dependencies = [
 
 [[package]]
 name = "rd-catalog"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "blake3",
  "rd-core",
@@ -4462,7 +4462,7 @@ dependencies = [
 
 [[package]]
 name = "rd-cli"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "anyhow",
  "clap",
@@ -4478,7 +4478,7 @@ dependencies = [
 
 [[package]]
 name = "rd-core"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "rd-i18n",
  "serde",
@@ -4486,7 +4486,7 @@ dependencies = [
 
 [[package]]
 name = "rd-display"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "moxcms",
  "objc2-app-kit 0.3.2",
@@ -4503,7 +4503,7 @@ dependencies = [
 
 [[package]]
 name = "rd-export"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "base64 0.22.1",
  "half",
@@ -4521,7 +4521,7 @@ dependencies = [
 
 [[package]]
 name = "rd-i18n"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "serde",
  "serde_json",
@@ -4530,7 +4530,7 @@ dependencies = [
 
 [[package]]
 name = "rd-lens"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "lensfun",
  "rayon",
@@ -4539,7 +4539,7 @@ dependencies = [
 
 [[package]]
 name = "rd-library"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "natord",
  "rd-raw",
@@ -4548,7 +4548,7 @@ dependencies = [
 
 [[package]]
 name = "rd-mcp"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4576,7 +4576,7 @@ dependencies = [
 
 [[package]]
 name = "rd-pipeline"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "base64 0.22.1",
  "bytemuck",
@@ -4592,7 +4592,7 @@ dependencies = [
 
 [[package]]
 name = "rd-presets"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "dirs",
  "rd-core",
@@ -4604,7 +4604,7 @@ dependencies = [
 
 [[package]]
 name = "rd-previews"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "blake3",
  "dirs",
@@ -4620,7 +4620,7 @@ dependencies = [
 
 [[package]]
 name = "rd-raw"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "avif-parse",
  "flate2",
@@ -4641,7 +4641,7 @@ dependencies = [
 
 [[package]]
 name = "rd-sidecar"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "base64 0.22.1",
  "blake3",
@@ -4658,7 +4658,7 @@ dependencies = [
 
 [[package]]
 name = "rd-upright"
-version = "0.4.48"
+version = "0.5.50"
 dependencies = [
  "rd-core",
 ]

@@ -2,9 +2,7 @@
 
 Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide haben immer gleich viele Einträge in derselben Reihenfolge.
 
-## In Arbeit
-
-Seit 0.4.48: 2 neue Funktionen, das ergibt bisher 0.5.50.
+## 0.5.50 (01.01.2027)
 
 ### Neu
 
