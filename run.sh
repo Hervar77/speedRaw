@@ -8,6 +8,8 @@ if ! command -v cargo >/dev/null 2>&1; then
 fi
 # No cd, so that relative paths in the arguments still work.
 root=$(cd "$(dirname "$0")" && pwd)
+# Otherwise a library of the AI program is missed there and everything is built again each time.
+mkdir -p "$root/target/release/deps"
 # AI features are a program of their own, which lies next to speedRaw. Everything else works without.
 cargo build --release --manifest-path "$root/Cargo.toml" -p rd-ai-helper ||
     echo "The program for AI features could not be built, speedRaw starts without them." >&2
