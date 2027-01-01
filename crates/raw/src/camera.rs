@@ -24,11 +24,14 @@ use crate::{LoadError, metadata, opcodes};
 const BASELINE_EXPOSURE: &[(&str, &str, f32)] = &[
     ("Canon", "EOS 70D", 0.45),
     ("Canon", "EOS R6 Mark II", 0.3),
+    ("Panasonic", "DC-GH5", 0.8),
     ("Sony", "DSC-RX100M7A", 0.0),
+    ("Sony", "ILCE-6300", 0.6),
     ("Sony", "ILCE-6500", 0.5),
+    ("Sony", "ILCE-7M4", 0.6),
 ];
 /// For cameras without their own entry: the middle of the values measured so far.
-const DEFAULT_BASELINE_EXPOSURE: f32 = 0.3;
+const DEFAULT_BASELINE_EXPOSURE: f32 = 0.45;
 
 struct Decoded {
     raw: RawImage,

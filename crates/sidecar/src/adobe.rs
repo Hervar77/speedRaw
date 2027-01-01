@@ -10,6 +10,8 @@ use crate::xmp::{items, value};
 const CRS: &str = "http://ns.adobe.com/camera-raw-settings/1.0/";
 const TIFF: &str = "http://ns.adobe.com/tiff/1.0/";
 
+const WEAK: f32 = 0.3;
+
 /// In the order of [`rd_core::Mixer`].
 const COLORS: [&str; 8] = ["Red", "Orange", "Yellow", "Green", "Aqua", "Blue", "Purple", "Magenta"];
 
@@ -60,8 +62,10 @@ pub fn read(text: &str) -> Option<Adobe> {
     edit.exposure = number("Exposure2012", -5.0, 5.0).or(number("Exposure", -5.0, 5.0)).unwrap_or(0.0);
     edit.contrast = slider("Contrast2012");
     edit.highlights = slider("Highlights2012");
-    edit.shadows = slider("Shadows2012");
-    edit.whites = slider("Whites2012");
+    // Compared with pictures exported from Lightroom: these two do much less there.
+    let shadows = slider("Shadows2012");
+    edit.shadows = if shadows < 0.0 { shadows * WEAK } else { shadows };
+    edit.whites = slider("Whites2012") * WEAK;
     edit.blacks = slider("Blacks2012");
     edit.texture = slider("Texture");
     edit.clarity = slider("Clarity2012");

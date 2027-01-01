@@ -25,7 +25,9 @@ pub trait PhotoSource: Send {
 
 /// Photos directly from a folder, without subfolders and without import.
 /// Files next to photos that say something about them, ours and those of other programs.
-const SIDECARS: [&str; 4] = ["xmp", "dop", "pp3", "arp"];
+const SIDECARS: [&str; 5] = ["xmp", "dop", "pp3", "arp", "cos"];
+/// Folder in which Capture One keeps files such as `Settings1690/IMG_1234.CR3.cos`.
+const CAPTURE_ONE: &str = "CaptureOne";
 
 pub struct FolderSource {
     path: PathBuf,
@@ -62,6 +64,10 @@ impl PhotoSource for FolderSource {
                 let (size, modified) = (meta.len(), meta.modified().ok());
                 photos.push(PhotoEntry { path, name, size, modified, has_sidecar: false });
             }
+        }
+        for folder in subfolders(&self.path.join(CAPTURE_ONE)) {
+            let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
+            sidecars.extend(files.map(|e| e.file_name().to_string_lossy().to_lowercase()));
         }
         for photo in &mut photos {
             let name = photo.name.to_lowercase();
@@ -127,6 +133,8 @@ mod tests {
     #[test]
     fn lists_only_photos_in_natural_order() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("CaptureOne/Settings1690")).unwrap();
+        std::fs::write(dir.path().join("CaptureOne/Settings1690/img_10.cr2.cos"), b"x").unwrap();
         for name in [
             "IMG_10.CR2",
             "IMG_2.cr2",
@@ -143,7 +151,7 @@ mod tests {
         let names: Vec<_> = photos.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["img_1.JPG", "IMG_2.cr2", "IMG_10.CR2"]);
         assert_eq!(photos[0].size, 1);
-        assert_eq!(photos.iter().map(|p| p.has_sidecar).collect::<Vec<_>>(), [true, true, false]);
+        assert_eq!(photos.iter().map(|p| p.has_sidecar).collect::<Vec<_>>(), [true, true, true]);
         assert!(FolderSource::new(dir.path().join("missing")).photos().is_err());
     }
 

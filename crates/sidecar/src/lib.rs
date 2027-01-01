@@ -4,6 +4,7 @@
 //! read, and so is what other programs have written into pictures. Foreign entries in our files are preserved when writing.
 
 mod adobe;
+mod capture_one;
 mod darktable;
 mod dxo;
 mod embedded;
@@ -14,6 +15,7 @@ mod xmp;
 pub use embedded::can_contain as can_contain_xmp;
 
 use adobe::Adobe;
+use capture_one::CaptureOne;
 use darktable::Darktable;
 use dxo::Dxo;
 use rawtherapee::RawTherapee;
@@ -103,6 +105,7 @@ pub enum Place {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Foreign {
     Adobe(Adobe),
+    CaptureOne(CaptureOne),
     Darktable(Darktable),
     Dxo(Dxo),
     RawTherapee(RawTherapee),
@@ -114,6 +117,7 @@ impl Foreign {
     pub fn program(&self) -> &'static str {
         match self {
             Self::Adobe(_) => "Adobe",
+            Self::CaptureOne(_) => "Capture One",
             Self::Darktable(_) => "darktable",
             Self::Dxo(_) => "DxO PhotoLab",
             Self::RawTherapee(_) => "RawTherapee",
@@ -125,6 +129,7 @@ impl Foreign {
     fn changes_something(&self) -> bool {
         match self {
             Self::Adobe(adobe) => adobe.changes_something(),
+            Self::CaptureOne(file) => file.changes_something(),
             Self::Darktable(darktable) => darktable.changes_something(),
             Self::Dxo(dxo) => dxo.changes_something(),
             Self::RawTherapee(file) | Self::Art(file) => file.changes_something(),
@@ -136,6 +141,7 @@ impl Foreign {
     pub fn edit(&self, size: Option<[u32; 2]>, camera: Option<u16>) -> EditState {
         match self {
             Self::Adobe(adobe) => adobe.edit(size, camera),
+            Self::CaptureOne(file) => file.edit(camera),
             Self::Darktable(darktable) => darktable.edit(size, camera),
             Self::Dxo(dxo) => dxo.edit(size, camera),
             Self::RawTherapee(file) | Self::Art(file) => file.edit(size),
@@ -208,7 +214,11 @@ impl Store {
             [dxo_file(photo).map(Foreign::Dxo), file("pp3", Foreign::RawTherapee), file("arp", Foreign::Art)]
         };
         let darktable = || darktable::read(&read(&beside(photo)).ok()?).map(Foreign::Darktable);
-        let first = own().into_iter().chain([darktable()]).flatten().find(Foreign::changes_something);
+        let first = own()
+            .into_iter()
+            .chain([capture_one_file(photo).map(Foreign::CaptureOne), darktable()])
+            .flatten()
+            .find(Foreign::changes_something);
         first.or_else(|| {
             let files = [beside(photo)].into_iter().filter_map(|p| read(&p).ok());
             let mut texts = files.chain(next_to(photo)).chain(embedded::read(photo));
@@ -277,6 +287,11 @@ fn foreign(photo: &Path) -> Option<Record> {
             record.rating = dxo.rating;
             record.set_keywords(dxo.keywords);
         }
+        if let Some(file) = capture_one_file(photo) {
+            record.rating = record.rating.max(file.rating);
+            let keywords = std::mem::take(&mut record.keywords);
+            record.set_keywords(keywords.into_iter().chain(file.keywords));
+        }
         let others = ["pp3", "arp"].iter().filter_map(|e| rawtherapee::read(&read(&added(photo, e)).ok()?));
         for file in others {
             record.rating = record.rating.max(file.rating);
@@ -311,6 +326,10 @@ fn added(photo: &Path, extension: &str) -> PathBuf {
     name.push(".");
     name.push(extension);
     name.into()
+}
+
+fn capture_one_file(photo: &Path) -> Option<CaptureOne> {
+    capture_one::read(&read(&capture_one::path(photo)?).ok()?)
 }
 
 fn dxo_file(photo: &Path) -> Option<Dxo> {
