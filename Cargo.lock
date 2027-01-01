@@ -4643,8 +4643,10 @@ dependencies = [
 name = "rd-sidecar"
 version = "0.3.36"
 dependencies = [
+ "base64 0.22.1",
  "blake3",
  "dirs",
+ "flate2",
  "rd-core",
  "rd-i18n",
  "roxmltree 0.21.3",

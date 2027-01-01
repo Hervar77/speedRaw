@@ -4,13 +4,14 @@ What is new for the people who use speedRaw. Every entry counts one for the last
 
 ## Not released yet
 
-Since 0.3.36: 3 new features and 4 fixes, which makes 0.4.43 so far.
+Since 0.3.36: 4 new features and 4 fixes, which makes 0.4.44 so far.
 
 ### New
 
 - **Coming from another program:** stars, flags and keywords are also read from files of darktable, digiKam and Photo Mechanic, and from inside JPEG, TIFF and DNG photos.
 - **Adobe settings:** takes over exposure, colors, curves, details and crop from Lightroom Classic and Camera Raw, for as many photos as you like. A mark shows which photos have some. The result is similar, not the same.
 - **DxO PhotoLab:** reads stars and keywords from `.dop` files and takes over crop, horizon, light, colors and curves.
+- **RawTherapee, ART, darktable and Ansel:** takes over exposure, rotation and crop, from RawTherapee and ART also light and colors.
 
 ### Fixed
 

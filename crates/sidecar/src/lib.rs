@@ -4,14 +4,19 @@
 //! read, and so is what other programs have written into pictures. Foreign entries in our files are preserved when writing.
 
 mod adobe;
+mod darktable;
 mod dxo;
 mod embedded;
+mod frame;
+mod rawtherapee;
 mod xmp;
 
 pub use embedded::can_contain as can_contain_xmp;
 
 use adobe::Adobe;
+use darktable::Darktable;
 use dxo::Dxo;
+use rawtherapee::RawTherapee;
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -98,14 +103,21 @@ pub enum Place {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Foreign {
     Adobe(Adobe),
+    Darktable(Darktable),
     Dxo(Dxo),
+    RawTherapee(RawTherapee),
+    /// Made from RawTherapee, its files are almost the same.
+    Art(RawTherapee),
 }
 
 impl Foreign {
     pub fn program(&self) -> &'static str {
         match self {
             Self::Adobe(_) => "Adobe",
+            Self::Darktable(_) => "darktable",
             Self::Dxo(_) => "DxO PhotoLab",
+            Self::RawTherapee(_) => "RawTherapee",
+            Self::Art(_) => "ART",
         }
     }
 
@@ -113,7 +125,9 @@ impl Foreign {
     fn changes_something(&self) -> bool {
         match self {
             Self::Adobe(adobe) => adobe.changes_something(),
+            Self::Darktable(darktable) => darktable.changes_something(),
             Self::Dxo(dxo) => dxo.changes_something(),
+            Self::RawTherapee(file) | Self::Art(file) => file.changes_something(),
         }
     }
 
@@ -122,7 +136,9 @@ impl Foreign {
     pub fn edit(&self, size: Option<[u32; 2]>, camera: Option<u16>) -> EditState {
         match self {
             Self::Adobe(adobe) => adobe.edit(size, camera),
+            Self::Darktable(darktable) => darktable.edit(size, camera),
             Self::Dxo(dxo) => dxo.edit(size, camera),
+            Self::RawTherapee(file) | Self::Art(file) => file.edit(size),
         }
     }
 }
@@ -185,8 +201,15 @@ impl Store {
     /// Develop settings another program has stored for the photo. They are never taken over by
     /// themselves, because its sliders compute differently.
     pub fn foreign_settings(&self, photo: &Path) -> Option<Foreign> {
-        let dxo = dxo_file(photo).map(Foreign::Dxo).filter(Foreign::changes_something);
-        dxo.or_else(|| {
+        let own = || {
+            let file = |extension, kind: fn(RawTherapee) -> Foreign| {
+                rawtherapee::read(&read(&added(photo, extension)).ok()?).map(kind)
+            };
+            [dxo_file(photo).map(Foreign::Dxo), file("pp3", Foreign::RawTherapee), file("arp", Foreign::Art)]
+        };
+        let darktable = || darktable::read(&read(&beside(photo)).ok()?).map(Foreign::Darktable);
+        let first = own().into_iter().chain([darktable()]).flatten().find(Foreign::changes_something);
+        first.or_else(|| {
             let files = [beside(photo)].into_iter().filter_map(|p| read(&p).ok());
             let mut texts = files.chain(next_to(photo)).chain(embedded::read(photo));
             texts.find_map(|text| adobe::read(&text)).map(Foreign::Adobe).filter(Foreign::changes_something)
@@ -249,16 +272,26 @@ fn next_to(photo: &Path) -> Option<String> {
 fn foreign(photo: &Path) -> Option<Record> {
     let xmp = next_to(photo).or_else(|| embedded::read(photo)).and_then(|text| parse(photo, &text).ok());
     xmp.filter(|r| *r != Record::default()).or_else(|| {
-        let dxo = dxo_file(photo)?;
-        let mut record = Record { rating: dxo.rating, ..Record::default() };
-        record.set_keywords(dxo.keywords);
+        let mut record = Record::default();
+        if let Some(dxo) = dxo_file(photo) {
+            record.rating = dxo.rating;
+            record.set_keywords(dxo.keywords);
+        }
+        let others = ["pp3", "arp"].iter().filter_map(|e| rawtherapee::read(&read(&added(photo, e)).ok()?));
+        for file in others {
+            record.rating = record.rating.max(file.rating);
+            let keywords = std::mem::take(&mut record.keywords);
+            record.set_keywords(keywords.into_iter().chain(file.keywords));
+            record.flag = if record.flag == Flag::None { file.flag } else { record.flag };
+        }
         Some(record).filter(|r| *r != Record::default())
     })
 }
 
 /// Copies everything that belongs to a photo and lies next to it. Existing files stay as they are.
 pub fn copy_companions(photo: &Path, target: &Path) -> io::Result<()> {
-    let mut files = vec![(beside(photo), beside(target)), (dxo_path(photo), dxo_path(target))];
+    let mut files = vec![(beside(photo), beside(target))];
+    files.extend(FOREIGN_FILES.map(|e| (added(photo, e), added(target, e))));
     if next_to(photo).is_some() {
         files.extend(["xmp", "XMP"].map(|e| (photo.with_extension(e), target.with_extension(e))));
     }
@@ -270,16 +303,19 @@ pub fn copy_companions(photo: &Path, target: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// File of DxO PhotoLab for the photo.
-pub fn dxo_path(photo: &Path) -> PathBuf {
+/// Files other programs place next to photos, with this after the full name of the photo.
+pub const FOREIGN_FILES: [&str; 3] = ["dop", "pp3", "arp"];
+
+fn added(photo: &Path, extension: &str) -> PathBuf {
     let mut name = photo.as_os_str().to_owned();
-    name.push(".dop");
+    name.push(".");
+    name.push(extension);
     name.into()
 }
 
 fn dxo_file(photo: &Path) -> Option<Dxo> {
     let name = photo.file_name()?.to_string_lossy();
-    dxo::read(&read(&dxo_path(photo)).ok()?, &name)
+    dxo::read(&read(&added(photo, "dop")).ok()?, &name)
 }
 
 fn read(path: &Path) -> Result<String, Error> {
@@ -592,7 +628,7 @@ mod tests {
         let (_dir, photo, store) = setup();
         let text = "Sidecar = {Source = {Items = {{Name = \"x\", Rating = 4, Keywords = {{\"Animals\", \"Horse\"}}, \
                     Settings = {Base = {ExposureActive = true, ExposureBias = 1}, Overrides = {}}}}}}";
-        std::fs::write(dxo_path(&photo), text).unwrap();
+        std::fs::write(added(&photo, "dop"), text).unwrap();
         let found = store.load(&photo).unwrap().unwrap();
         assert_eq!(
             (found.rating, found.keywords, found.edit),
@@ -602,7 +638,7 @@ mod tests {
         assert_eq!((settings.program(), settings.edit(None, None).exposure), ("DxO PhotoLab", 1.0));
         store.save(&photo, &Record::default()).unwrap();
         assert_eq!(store.load(&photo).unwrap(), Some(Record::default()));
-        assert_eq!(std::fs::read_to_string(dxo_path(&photo)).unwrap(), text);
+        assert_eq!(std::fs::read_to_string(added(&photo, "dop")).unwrap(), text);
     }
 
     #[test]

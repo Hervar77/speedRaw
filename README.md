@@ -94,7 +94,7 @@ Work directly in your folders without importing anything, or use the catalog to 
 </p>
 
 - **Sort out quickly** with stars, flags and keywords, all from the keyboard.
-- **Coming from another program:** stars, flags and keywords from Lightroom Classic, Bridge, darktable, digiKam and Photo Mechanic are read from their XMP. Develop settings of Adobe programs and DxO PhotoLab can be taken over approximately.
+- **Coming from another program:** stars, flags and keywords from Lightroom Classic, Bridge, darktable, digiKam and Photo Mechanic are read from their XMP. Develop settings of Adobe programs, DxO PhotoLab, RawTherapee, ART, darktable and Ansel can be taken over approximately.
 - **Albums that fill themselves:** save a filter as an album, and it always contains every photo that fits.
 - **Search in your own words, if you want:** a model on your computer finds photos of “a rider in a red jacket” and suggests keywords. It can also recognize people you have named.
 

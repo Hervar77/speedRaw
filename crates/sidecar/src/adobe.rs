@@ -4,6 +4,7 @@
 use rd_core::{CropRect, EditState, KELVIN_RANGE, Orientation, TINT_RANGE, WhiteBalance};
 use roxmltree::Document;
 
+use crate::frame::{difference, shown};
 use crate::xmp::{items, value};
 
 const CRS: &str = "http://ns.adobe.com/camera-raw-settings/1.0/";
@@ -164,30 +165,6 @@ pub fn read(text: &str) -> Option<Adobe> {
     let all = Crop { left: 0.0, top: 0.0, right: 1.0, bottom: 1.0, angle: 0.0 };
     let orientation = value(&document, TIFF, "Orientation").and_then(|v| v.trim().parse().ok());
     Some(Adobe { edit, crop: crop.filter(|c| yes("HasCrop") && *c != all), orientation })
-}
-
-/// Position in the stored picture to position in the shown one, both from 0 to 1.
-pub fn shown(orientation: Orientation, [x, y]: [f32; 2]) -> [f32; 2] {
-    let x = if orientation.flip_x { 1.0 - x } else { x };
-    let y = if orientation.flip_y { 1.0 - y } else { y };
-    if orientation.transpose { [y, x] } else { [x, y] }
-}
-
-/// Quarter turns and mirroring that lead from one orientation to the other.
-pub fn difference(from: Orientation, to: Orientation) -> (u8, bool) {
-    // Any point off the axes tells all of them apart.
-    let point = [0.2, 0.3];
-    let (mut at, wanted) = (shown(from, point), shown(to, point));
-    let near = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).abs() + (a[1] - b[1]).abs() < 1e-3;
-    for turns in 0..4 {
-        for flip in [false, true] {
-            if near(if flip { [1.0 - at[0], at[1]] } else { at }, wanted) {
-                return (turns, flip);
-            }
-        }
-        at = [1.0 - at[1], at[0]];
-    }
-    (0, false)
 }
 
 impl Adobe {

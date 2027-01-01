@@ -2,9 +2,9 @@
 //! language Lua. Everything there has a switch of its own, and what is switched off does not count.
 //! White balance, film looks, grain, local adjustments and noise reduction are left out.
 
-use rd_core::{CropRect, EditState, Orientation};
+use rd_core::{EditState, Orientation};
 
-use crate::adobe::{difference, shown};
+use crate::frame::{difference, on_turned, show, stored_size};
 
 /// Deeper than any real file.
 const MAX_DEPTH: usize = 32;
@@ -230,23 +230,11 @@ impl Dxo {
         let wanted = self.orientation.map_or(camera, Orientation::from_exif);
         (edit.crop.turns, edit.crop.flip) = difference(camera, wanted);
         edit.crop.angle = self.angle;
-        let (Some([x, y, w, h]), Some([width, height])) = (self.crop, size.filter(|s| s[0] > 0 && s[1] > 0))
-        else {
-            return edit;
-        };
-        let (width, height) = (width as f32, height as f32);
-        // The frame lies on the picture as stored, without its orientation.
-        let (width, height) = if camera.transpose { (height, width) } else { (width, height) };
-
-        // Size of the turned picture with its empty corners. Its center stays where it is.
-        let (sin, cos) = self.angle.to_radians().sin_cos();
-        let outer = [width * cos + height * sin.abs(), width * sin.abs() + height * cos];
-        let (dx, dy) = ((x + w / 2.0 - 0.5) * outer[0], (y + h / 2.0 - 0.5) * outer[1]);
-        let center = [0.5 + (dx * cos + dy * sin) / width, 0.5 + (dy * cos - dx * sin) / height];
-        let [cx, cy] = shown(wanted, center.map(|v| v.clamp(0.0, 1.0)));
-        let (w, h) = ((w * outer[0] / width).min(1.0), (h * outer[1] / height).min(1.0));
-        let (width, height) = if wanted.transpose { (h, w) } else { (w, h) };
-        edit.crop.rect = Some(CropRect { cx, cy, width, height });
+        if let (Some(crop), Some(size)) = (self.crop, size.filter(|s| s[0] > 0 && s[1] > 0)) {
+            // The frame lies on the picture as stored, without its orientation.
+            let rect = on_turned(crop, self.angle, stored_size(size, camera));
+            edit.crop.rect = Some(show(rect, wanted));
+        }
         edit
     }
 }
@@ -256,6 +244,7 @@ mod tests {
     use rd_core::crop_corners;
 
     use super::*;
+    use crate::frame::shown;
 
     fn file(item: &str, overrides: &str) -> String {
         format!(

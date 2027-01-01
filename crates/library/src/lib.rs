@@ -24,6 +24,9 @@ pub trait PhotoSource: Send {
 }
 
 /// Photos directly from a folder, without subfolders and without import.
+/// Files next to photos that say something about them, ours and those of other programs.
+const SIDECARS: [&str; 4] = ["xmp", "dop", "pp3", "arp"];
+
 pub struct FolderSource {
     path: PathBuf,
 }
@@ -46,10 +49,7 @@ impl PhotoSource for FolderSource {
             let entry = entry?;
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
-            if path
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("xmp") || e.eq_ignore_ascii_case("dop"))
-            {
+            if path.extension().is_some_and(|e| SIDECARS.iter().any(|s| e.eq_ignore_ascii_case(s))) {
                 sidecars.insert(name.to_lowercase());
                 continue;
             }
@@ -67,8 +67,8 @@ impl PhotoSource for FolderSource {
             let name = photo.name.to_lowercase();
             let stem = name.rsplit_once('.').map_or(name.as_str(), |(stem, _)| stem);
             // Our own spelling `a.cr3.xmp` and Adobe's `a.xmp`.
-            let names = [format!("{name}.xmp"), format!("{stem}.xmp"), format!("{name}.dop")];
-            photo.has_sidecar = names.iter().any(|n| sidecars.contains(n));
+            let after_name = SIDECARS.iter().any(|e| sidecars.contains(&format!("{name}.{e}")));
+            photo.has_sidecar = after_name || sidecars.contains(&format!("{stem}.xmp"));
         }
         photos.sort_by(|a, b| compare_names(&a.name, &b.name));
         Ok(photos)

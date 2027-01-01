@@ -49,13 +49,20 @@ pub fn value<'a>(document: &'a Document, namespace: &str, name: &str) -> Option<
     })
 }
 
-/// Entries of a list.
-pub fn items<'a>(document: &'a Document, namespace: &str, name: &str) -> impl Iterator<Item = &'a str> {
+/// Elements of a list.
+pub fn entries<'a, 'i>(
+    document: &'a Document<'i>,
+    namespace: &str,
+    name: &str,
+) -> impl Iterator<Item = Node<'a, 'i>> {
     descriptions(document)
         .flat_map(move |d| d.children().filter(move |c| c.has_tag_name((namespace, name))))
         .flat_map(|list| list.descendants().filter(|n| n.has_tag_name((RDF, "li"))))
-        .filter_map(|li| li.text().map(str::trim))
-        .filter(|t| !t.is_empty())
+}
+
+/// Texts of a list.
+pub fn items<'a>(document: &'a Document, namespace: &str, name: &str) -> impl Iterator<Item = &'a str> {
+    entries(document, namespace, name).filter_map(|li| li.text().map(str::trim)).filter(|t| !t.is_empty())
 }
 
 /// Flag set by another program.
