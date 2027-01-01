@@ -4,11 +4,14 @@
 //! read, and so is what other programs have written into pictures. Foreign entries in our files are preserved when writing.
 
 mod adobe;
+mod dxo;
 mod embedded;
 mod xmp;
 
-pub use adobe::Adobe;
 pub use embedded::can_contain as can_contain_xmp;
+
+use adobe::Adobe;
+use dxo::Dxo;
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -91,6 +94,39 @@ pub enum Place {
     Nowhere,
 }
 
+/// Develop settings of another program.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Foreign {
+    Adobe(Adobe),
+    Dxo(Dxo),
+}
+
+impl Foreign {
+    pub fn program(&self) -> &'static str {
+        match self {
+            Self::Adobe(_) => "Adobe",
+            Self::Dxo(_) => "DxO PhotoLab",
+        }
+    }
+
+    /// Many photos only contain the defaults.
+    fn changes_something(&self) -> bool {
+        match self {
+            Self::Adobe(adobe) => adobe.changes_something(),
+            Self::Dxo(dxo) => dxo.changes_something(),
+        }
+    }
+
+    /// `size` is the one of the photo as the camera wants it to be shown, `camera` its orientation in
+    /// the file.
+    pub fn edit(&self, size: Option<[u32; 2]>, camera: Option<u16>) -> EditState {
+        match self {
+            Self::Adobe(adobe) => adobe.edit(size, camera),
+            Self::Dxo(dxo) => dxo.edit(size, camera),
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Store {
     fallback: Option<PathBuf>,
@@ -147,10 +183,14 @@ impl Store {
     }
 
     /// Develop settings another program has stored for the photo. They are never taken over by
-    /// themselves, because Adobe's sliders compute differently.
-    pub fn adobe(&self, photo: &Path) -> Option<Adobe> {
-        let files = [beside(photo)].into_iter().filter_map(|p| read(&p).ok());
-        files.chain(next_to(photo)).chain(embedded::read(photo)).find_map(|text| adobe::read(&text))
+    /// themselves, because its sliders compute differently.
+    pub fn foreign_settings(&self, photo: &Path) -> Option<Foreign> {
+        let dxo = dxo_file(photo).map(Foreign::Dxo).filter(Foreign::changes_something);
+        dxo.or_else(|| {
+            let files = [beside(photo)].into_iter().filter_map(|p| read(&p).ok());
+            let mut texts = files.chain(next_to(photo)).chain(embedded::read(photo));
+            texts.find_map(|text| adobe::read(&text)).map(Foreign::Adobe).filter(Foreign::changes_something)
+        })
     }
 
     /// Only the file next to the photo.
@@ -207,8 +247,39 @@ fn next_to(photo: &Path) -> Option<String> {
 
 /// What other programs say about the photo, as long as there is no file of ours.
 fn foreign(photo: &Path) -> Option<Record> {
-    let text = next_to(photo).or_else(|| embedded::read(photo))?;
-    parse(photo, &text).ok().filter(|r| *r != Record::default())
+    let xmp = next_to(photo).or_else(|| embedded::read(photo)).and_then(|text| parse(photo, &text).ok());
+    xmp.filter(|r| *r != Record::default()).or_else(|| {
+        let dxo = dxo_file(photo)?;
+        let mut record = Record { rating: dxo.rating, ..Record::default() };
+        record.set_keywords(dxo.keywords);
+        Some(record).filter(|r| *r != Record::default())
+    })
+}
+
+/// Copies everything that belongs to a photo and lies next to it. Existing files stay as they are.
+pub fn copy_companions(photo: &Path, target: &Path) -> io::Result<()> {
+    let mut files = vec![(beside(photo), beside(target)), (dxo_path(photo), dxo_path(target))];
+    if next_to(photo).is_some() {
+        files.extend(["xmp", "XMP"].map(|e| (photo.with_extension(e), target.with_extension(e))));
+    }
+    for (from, to) in files {
+        if from.exists() && !to.exists() {
+            std::fs::copy(from, to)?;
+        }
+    }
+    Ok(())
+}
+
+/// File of DxO PhotoLab for the photo.
+pub fn dxo_path(photo: &Path) -> PathBuf {
+    let mut name = photo.as_os_str().to_owned();
+    name.push(".dop");
+    name.into()
+}
+
+fn dxo_file(photo: &Path) -> Option<Dxo> {
+    let name = photo.file_name()?.to_string_lossy();
+    dxo::read(&read(&dxo_path(photo)).ok()?, &name)
 }
 
 fn read(path: &Path) -> Result<String, Error> {
@@ -514,6 +585,24 @@ mod tests {
                 let _ = std::fs::remove_file(&file);
             }
         }
+    }
+
+    #[test]
+    fn files_of_photolab_are_read() {
+        let (_dir, photo, store) = setup();
+        let text = "Sidecar = {Source = {Items = {{Name = \"x\", Rating = 4, Keywords = {{\"Animals\", \"Horse\"}}, \
+                    Settings = {Base = {ExposureActive = true, ExposureBias = 1}, Overrides = {}}}}}}";
+        std::fs::write(dxo_path(&photo), text).unwrap();
+        let found = store.load(&photo).unwrap().unwrap();
+        assert_eq!(
+            (found.rating, found.keywords, found.edit),
+            (4, vec!["Horse".to_owned()], EditState::default())
+        );
+        let settings = store.foreign_settings(&photo).unwrap();
+        assert_eq!((settings.program(), settings.edit(None, None).exposure), ("DxO PhotoLab", 1.0));
+        store.save(&photo, &Record::default()).unwrap();
+        assert_eq!(store.load(&photo).unwrap(), Some(Record::default()));
+        assert_eq!(std::fs::read_to_string(dxo_path(&photo)).unwrap(), text);
     }
 
     #[test]

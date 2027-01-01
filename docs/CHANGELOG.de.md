@@ -4,17 +4,19 @@ Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide hab
 
 ## In Arbeit
 
-Seit 0.3.36: 2 neue Funktionen und 3 Korrekturen, das ergibt bisher 0.4.41.
+Seit 0.3.36: 3 neue Funktionen und 4 Korrekturen, das ergibt bisher 0.4.43.
 
 ### Neu
 
 - **Umstieg von anderen Programmen:** Sterne, Markierungen und Stichwörter kommen jetzt auch aus Dateien von darktable, digiKam und Photo Mechanic und direkt aus JPEG-, TIFF- und DNG-Fotos.
 - **Adobe-Einstellungen:** Belichtung, Farben, Kurven, Details und Zuschnitt aus Lightroom Classic und Camera Raw übernehmen, für beliebig viele Fotos. Ein Zeichen am Foto zeigt, wo es welche gibt. Das Ergebnis ist ähnlich, aber nicht gleich.
+- **DxO PhotoLab:** Sterne und Stichwörter aus `.dop`-Dateien lesen und Zuschnitt, Horizont, Licht, Farben und Kurven übernehmen.
 
 ### Behoben
 
 - Fertige Bilder, die Adobe-Programme in DNG umgewandelt hatten, ließen sich nicht öffnen.
 - DNG-Dateien, die Adobe-Programme verkleinert gespeichert hatten, waren viel zu hell.
+- Beim Importieren mit Kopieren blieben Dateien anderer Programme zurück und damit auch deren Sterne und Stichwörter.
 - Außerhalb des Programms geänderte Bearbeitungen erschienen manchmal erst, wenn man den Katalog neu öffnete.
 
 ## 0.3.36 (01.01.2027)

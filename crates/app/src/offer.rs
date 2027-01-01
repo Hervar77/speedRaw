@@ -26,11 +26,11 @@ const THREADS: usize = 3;
 
 #[derive(Default)]
 pub struct Offer {
-    /// Photos with settings.
-    available: HashSet<PathBuf>,
+    /// Photos with settings and the program they come from.
+    available: HashMap<PathBuf, &'static str>,
     /// Photos that have been looked at since the folder was opened.
     looked: HashSet<PathBuf>,
-    search: Option<Receiver<PathBuf>>,
+    search: Option<Receiver<(PathBuf, &'static str)>>,
     stop: Arc<AtomicBool>,
     /// The user does not want them now.
     later: bool,
@@ -75,8 +75,8 @@ impl Offer {
                     if stop.load(Ordering::Relaxed) {
                         return;
                     }
-                    if store.adobe(photo).is_some_and(|a| a.changes_something()) {
-                        let _ = sender.send(photo.clone());
+                    if let Some(found) = store.foreign_settings(photo) {
+                        let _ = sender.send((photo.clone(), found.program()));
                     }
                 }
             });
@@ -84,14 +84,14 @@ impl Offer {
     }
 
     pub fn has(&self, photo: &PhotoEntry) -> bool {
-        self.available.contains(&photo.path)
+        self.available.contains_key(&photo.path)
     }
 
     fn receive(&mut self, ctx: &egui::Context) {
         let Some(search) = &self.search else { return };
         loop {
             match search.try_recv() {
-                Ok(photo) => _ = self.available.insert(photo),
+                Ok((photo, program)) => _ = self.available.insert(photo, program),
                 Err(TryRecvError::Empty) => return ctx.request_repaint_after(Duration::from_millis(100)),
                 Err(TryRecvError::Disconnected) => break,
             }
@@ -113,17 +113,17 @@ impl App {
         // Another folder may have been opened in the meantime.
         let targets: Vec<usize> =
             (0..self.photos().len()).filter(|i| found.contains_key(&self.photos()[*i].path)).collect();
-        self.change_each(&targets, Some(tr("Adobe settings")), &|path, old| {
+        self.change_each(&targets, Some(tr("Settings of another program")), &|path, old| {
             let Some(new) = found.get(path) else { return old.clone() };
             // Those have no counterpart over there.
             EditState { masks: old.masks.clone(), spots: old.spots.clone(), ..new.clone() }
         });
         if self.notice.is_none() {
             let text = match (targets.len(), asked) {
-                (0, _) => tr("No Adobe settings found").to_owned(),
-                (1, 1) => tr("Adobe settings taken over, Ctrl + Z undoes it").to_owned(),
+                (0, _) => tr("No settings of other programs found").to_owned(),
+                (1, 1) => tr("Settings taken over, Ctrl + Z undoes it").to_owned(),
                 (count, asked) => {
-                    tr!("Adobe settings taken over for {count} of {asked} photos", count, asked)
+                    tr!("Settings taken over for {count} of {asked} photos", count, asked)
                 }
             };
             self.notice = Some((text, false));
@@ -131,20 +131,20 @@ impl App {
     }
 
     /// Reads the settings in the background, [`Self::receive_offer`] applies them.
-    pub fn take_over_adobe(&mut self, targets: &[usize]) {
+    pub fn take_over_settings(&mut self, targets: &[usize]) {
         let photos: Vec<PathBuf> = targets.iter().map(|i| self.photos()[*i].path.clone()).collect();
         let (sender, receiver) = channel();
         let store = self.store.clone();
         self.offer.taking = Some(receiver);
-        self.notice = Some((tr("Taking over Adobe settings …").into(), false));
+        self.notice = Some((tr("Taking over settings …").into(), false));
         std::thread::spawn(move || {
             let next = AtomicUsize::new(0);
             let read = || {
                 let mut found = Vec::new();
                 while let Some(photo) = photos.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let Some(adobe) = store.adobe(photo) else { continue };
+                    let Some(settings) = store.foreign_settings(photo) else { continue };
                     let details = rd_raw::load_details(photo).unwrap_or_default();
-                    let edit = adobe.edit(details.size, details.orientation);
+                    let edit = settings.edit(details.size, details.orientation);
                     if edit != EditState::default() {
                         found.push((photo.clone(), edit));
                     }
@@ -179,9 +179,12 @@ impl App {
         if targets.is_empty() {
             return;
         }
+        let mut programs = targets.iter().filter_map(|i| self.offer.available.get(&self.photos()[*i].path));
+        let first = programs.next().copied().unwrap_or_default();
+        let program = if programs.all(|p| *p == first) { first } else { tr("other programs") };
         let text = match targets.len() {
-            1 => tr("1 photo has develop settings from an Adobe program.").to_owned(),
-            n => tr!("{n} photos have develop settings from an Adobe program.", n),
+            1 => tr!("1 photo has develop settings from {program}.", program),
+            n => tr!("{n} photos have develop settings from {program}.", n, program),
         };
         let hint = tr(
             "speedRaw already uses stars, flags and keywords of other programs. It computes develop settings differently, so the result is only similar. Ctrl + Z undoes it.",
@@ -197,7 +200,7 @@ impl App {
                     }
                     let take = Button::new(tr("Take over")).fill(theme::ACCENT.gamma_multiply(0.35));
                     if ui.add(take).on_hover_text(hint).clicked() {
-                        self.take_over_adobe(&targets);
+                        self.take_over_settings(&targets);
                     }
                     ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                         ui.add(egui::Label::new(text).truncate()).on_hover_text(hint);

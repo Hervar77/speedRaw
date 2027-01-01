@@ -55,8 +55,8 @@ pub enum Pick {
 pub enum Action {
     CopyEdit,
     PasteEdit,
-    /// Settings that an Adobe program has stored with the photos.
-    TakeOverAdobe,
+    /// Settings that another program has stored with the photos.
+    TakeOverSettings,
     /// Position in the list of all presets.
     Preset(usize),
     ResetEdit,
@@ -334,7 +334,7 @@ fn commands(ui: &mut Ui, items: &Items, preset: &mut Option<usize>) -> Option<Ac
         }
     });
     if items.marked.iter().any(|i| (items.has_settings)(*i)) {
-        entry(ui, tr("Take over Adobe settings"), Action::TakeOverAdobe);
+        entry(ui, tr("Take over settings of other programs"), Action::TakeOverSettings);
     }
     entry(ui, tr("Reset edits"), Action::ResetEdit);
     ui.separator();

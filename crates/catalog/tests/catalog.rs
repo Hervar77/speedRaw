@@ -98,6 +98,7 @@ fn copying_verifies_never_overwrites_and_skips_duplicates() {
     s.photo("card/DCIM/101/IMG_1.dng", 0.3);
     std::fs::copy(&first, s.dir.path().join("card/DCIM/copy.dng")).unwrap();
     s.store.save(&first, &record(0.5, 3, &[])).unwrap();
+    std::fs::write(s.dir.path().join("card/DCIM/101/IMG_1.dng.dop"), "Sidecar = {}").unwrap();
     std::fs::create_dir_all(s.dir.path().join("target/No date")).unwrap();
     std::fs::write(s.dir.path().join("target/No date/IMG_1.dng"), b"foreign").unwrap();
 
@@ -114,6 +115,9 @@ fn copying_verifies_never_overwrites_and_skips_duplicates() {
     assert_eq!((names.len(), names[0].as_str()), (2, "IMG_1-2.dng"));
     assert_eq!(std::fs::read(s.dir.path().join("target/No date/IMG_1.dng")).unwrap(), b"foreign");
     assert!(first.exists(), "the original stays on the card");
+    let others = std::fs::read_dir(s.dir.path().join("target/No date")).unwrap().flatten();
+    let others = others.filter(|e| e.path().extension().is_some_and(|e| e == "dop")).count();
+    assert_eq!(others, 1, "files of other programs come along");
     for row in s.all() {
         assert_eq!(std::fs::metadata(&row.photo.path).unwrap().len(), row.photo.size);
     }

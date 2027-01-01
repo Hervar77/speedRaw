@@ -46,7 +46,10 @@ impl PhotoSource for FolderSource {
             let entry = entry?;
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
-            if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("xmp")) {
+            if path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("xmp") || e.eq_ignore_ascii_case("dop"))
+            {
                 sidecars.insert(name.to_lowercase());
                 continue;
             }
@@ -64,8 +67,8 @@ impl PhotoSource for FolderSource {
             let name = photo.name.to_lowercase();
             let stem = name.rsplit_once('.').map_or(name.as_str(), |(stem, _)| stem);
             // Our own spelling `a.cr3.xmp` and Adobe's `a.xmp`.
-            photo.has_sidecar =
-                sidecars.contains(&format!("{name}.xmp")) || sidecars.contains(&format!("{stem}.xmp"));
+            let names = [format!("{name}.xmp"), format!("{stem}.xmp"), format!("{name}.dop")];
+            photo.has_sidecar = names.iter().any(|n| sidecars.contains(n));
         }
         photos.sort_by(|a, b| compare_names(&a.name, &b.name));
         Ok(photos)
@@ -124,7 +127,15 @@ mod tests {
     #[test]
     fn lists_only_photos_in_natural_order() {
         let dir = tempfile::tempdir().unwrap();
-        for name in ["IMG_10.CR2", "IMG_2.cr2", "img_1.JPG", "IMG_2.CR2.xmp", ".hidden.jpg", "note.txt"] {
+        for name in [
+            "IMG_10.CR2",
+            "IMG_2.cr2",
+            "img_1.JPG",
+            "img_1.jpg.dop",
+            "IMG_2.CR2.xmp",
+            ".hidden.jpg",
+            "note.txt",
+        ] {
             std::fs::write(dir.path().join(name), b"x").unwrap();
         }
         std::fs::create_dir(dir.path().join("Folder.jpg")).unwrap();
@@ -132,7 +143,7 @@ mod tests {
         let names: Vec<_> = photos.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["img_1.JPG", "IMG_2.cr2", "IMG_10.CR2"]);
         assert_eq!(photos[0].size, 1);
-        assert_eq!(photos.iter().map(|p| p.has_sidecar).collect::<Vec<_>>(), [false, true, false]);
+        assert_eq!(photos.iter().map(|p| p.has_sidecar).collect::<Vec<_>>(), [true, true, false]);
         assert!(FolderSource::new(dir.path().join("missing")).photos().is_err());
     }
 

@@ -167,14 +167,14 @@ pub fn read(text: &str) -> Option<Adobe> {
 }
 
 /// Position in the stored picture to position in the shown one, both from 0 to 1.
-fn shown(orientation: Orientation, [x, y]: [f32; 2]) -> [f32; 2] {
+pub fn shown(orientation: Orientation, [x, y]: [f32; 2]) -> [f32; 2] {
     let x = if orientation.flip_x { 1.0 - x } else { x };
     let y = if orientation.flip_y { 1.0 - y } else { y };
     if orientation.transpose { [y, x] } else { [x, y] }
 }
 
 /// Quarter turns and mirroring that lead from one orientation to the other.
-fn difference(from: Orientation, to: Orientation) -> (u8, bool) {
+pub fn difference(from: Orientation, to: Orientation) -> (u8, bool) {
     // Any point off the axes tells all of them apart.
     let point = [0.2, 0.3];
     let (mut at, wanted) = (shown(from, point), shown(to, point));

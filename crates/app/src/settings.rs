@@ -162,7 +162,7 @@ impl App {
                     );
                 });
                 dialog::group(ui, tr("Other programs"), |ui| {
-                    let text = tr("Offer develop settings of Adobe programs");
+                    let text = tr("Offer develop settings of other programs");
                     ui.checkbox(&mut self.settings.offer_settings, text);
                 });
                 dialog::group(ui, tr("Compute on"), |ui| {

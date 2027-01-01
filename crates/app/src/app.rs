@@ -2831,7 +2831,7 @@ mod tests {
         assert_eq!(record(harness.state(), 0).edit, EditState::default());
 
         // The bar offers them, in both views, and is gone afterwards.
-        let offer = "1 photo has develop settings from an Adobe program.";
+        let offer = "1 photo has develop settings from Adobe.";
         wait(&mut harness, "offer", |a| a.offer.has(&a.photos()[0]));
         assert!(!harness.state().offer.has(&harness.state().photos()[1]));
         steps(&mut harness, 2);
@@ -2850,7 +2850,7 @@ mod tests {
 
         harness.state_mut().mark(0, Pick::Single);
         harness.state_mut().mark(1, Pick::Toggle);
-        harness.state_mut().act(browser::Action::TakeOverAdobe);
+        harness.state_mut().act(browser::Action::TakeOverSettings);
         wait(&mut harness, "settings", |a| record(a, 0).edit.exposure == 1.25);
         let notice = harness.state().notice.clone().unwrap().0;
         assert!(notice.contains('1') && notice.contains('2'), "{notice}");
@@ -2862,9 +2862,9 @@ mod tests {
         assert_eq!(record(harness.state(), 0).edit, EditState::default());
 
         harness.state_mut().mark(2, Pick::Single);
-        harness.state_mut().act(browser::Action::TakeOverAdobe);
+        harness.state_mut().act(browser::Action::TakeOverSettings);
         wait(&mut harness, "nothing found", |a| {
-            a.notice.as_ref().is_some_and(|n| n.0.starts_with("No Adobe"))
+            a.notice.as_ref().is_some_and(|n| n.0.starts_with("No settings"))
         });
         drop(harness);
         assert_eq!(std::fs::read_to_string(dir.path().join("a.xmp")).unwrap(), text);

@@ -15,8 +15,14 @@ fn main() {
     let target = args.next().expect("target folder");
     std::fs::create_dir_all(&target).unwrap();
     for photo in args {
+        // `photo=picture` compares with this picture instead of the one in the photo.
+        let text = photo.to_string_lossy().into_owned();
+        let (photo, wanted) = match text.split_once('=') {
+            Some((photo, wanted)) => (PathBuf::from(photo), Some(PathBuf::from(wanted))),
+            None => (photo, None),
+        };
         let name = photo.file_name().unwrap().to_string_lossy().into_owned();
-        match check(&photo, &target.join(format!("{name}.jpg"))) {
+        match check(&photo, wanted.as_deref(), &target.join(format!("{name}.jpg"))) {
             Ok(text) => println!("{name}: {text}"),
             Err(error) => println!("{name}: FAILED {error}"),
         }
@@ -41,14 +47,17 @@ fn compare(a: &RgbImage, b: &RgbImage) -> (f32, f32) {
     (pairs().sum::<f32>() / count, pairs().map(f32::abs).sum::<f32>() / count)
 }
 
-fn check(photo: &Path, target: &Path) -> Result<String, String> {
+fn check(photo: &Path, wanted: Option<&Path>, target: &Path) -> Result<String, String> {
     let text = |e: rd_raw::LoadError| e.to_string();
     let info = rd_raw::load_info(photo).map_err(text)?;
     let details = rd_raw::load_details(photo).map_err(text)?;
     let image = rd_raw::load(photo).map_err(text)?;
-    let shown = rd_raw::load_preview(photo).ok().flatten().map(DynamicImage::into_rgb8);
+    let shown = match wanted {
+        Some(wanted) => Some(develop(&rd_raw::load(wanted).map_err(text)?, &EditState::default())?),
+        None => rd_raw::load_preview(photo).ok().flatten().map(DynamicImage::into_rgb8),
+    };
     let mut pictures = vec![develop(&image, &EditState::default())?];
-    let adobe = rd_sidecar::Store::new(None).adobe(photo);
+    let adobe = rd_sidecar::Store::new(None).foreign_settings(photo);
     let edit = adobe.map(|a| a.edit(details.size, details.orientation));
     let edit = edit.filter(|e| *e != EditState::default());
     if let Some(edit) = &edit {
@@ -68,7 +77,7 @@ fn check(photo: &Path, target: &Path) -> Result<String, String> {
             shown.width() * EDGE / shown.width().max(shown.height()),
             shown.height() * EDGE / shown.width().max(shown.height()),
         );
-        for (name, picture) in ["standard", "Adobe"].iter().zip(&pictures) {
+        for (name, picture) in ["standard", "taken over"].iter().zip(&pictures) {
             let (brightness, difference) = compare(&shown, picture);
             out += &format!(" | {name}: {brightness:+.0}, {difference:.0}");
         }

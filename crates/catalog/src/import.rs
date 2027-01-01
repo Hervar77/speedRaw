@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use rd_core::PhotoInfo;
 use rd_library::{FolderSource, PhotoEntry, PhotoSource, folder_name, subfolders};
-use rd_sidecar::{Record, Store, beside, stamp};
+use rd_sidecar::{Record, Store, beside, copy_companions, stamp};
 
 pub type Hash = [u8; 32];
 
@@ -228,10 +228,7 @@ fn copy(photo: &PhotoEntry, target: &CopyTo, info: &PhotoInfo) -> io::Result<Pho
             Err(e) => return Err(e.error),
         }
     };
-    let sidecar = beside(&photo.path);
-    if sidecar.exists() && !beside(&path).exists() {
-        std::fs::copy(&sidecar, beside(&path))?;
-    }
+    copy_companions(&photo.path, &path)?;
     let meta = std::fs::metadata(&path)?;
     Ok(PhotoEntry {
         name: folder_name(&path),
