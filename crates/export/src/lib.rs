@@ -553,13 +553,9 @@ mod tests {
         {
             let (profile, wide) = pixels(&write(color.clone(), Format::Tiff, &format!("{i}.tif")));
             // Back to sRGB with the library, which knows nothing of the computation here.
+            let exact = color::options(moxcms::RenderingIntent::RelativeColorimetric);
             let back = profile
-                .create_transform_16bit(
-                    Layout::Rgb,
-                    &ColorProfile::new_srgb(),
-                    Layout::Rgb,
-                    Default::default(),
-                )
+                .create_transform_16bit(Layout::Rgb, &ColorProfile::new_srgb(), Layout::Rgb, exact)
                 .unwrap();
             let mut seen = vec![0u16; wide.len() * 3];
             back.transform(wide.as_flattened(), &mut seen).unwrap();

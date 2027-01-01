@@ -26,8 +26,12 @@ pub fn table(icc: &[u8]) -> Option<Lut> {
     let from: Vec<u16> = (0..SIZE * SIZE * SIZE)
         .flat_map(|i| [i % SIZE, i / SIZE % SIZE, i / SIZE / SIZE].map(level))
         .collect();
-    let options =
-        TransformOptions { rendering_intent: RenderingIntent::RelativeColorimetric, ..Default::default() };
+    let options = TransformOptions {
+        rendering_intent: RenderingIntent::RelativeColorimetric,
+        // On Apple chips, integers cut off factors above 2.
+        prefer_fixed_point: false,
+        ..Default::default()
+    };
     let mut to = vec![0u16; from.len()];
     ColorProfile::new_srgb()
         .create_transform_16bit(Layout::Rgb, &profile, Layout::Rgb, options)

@@ -135,7 +135,12 @@ fn is_srgb(color: &Color) -> bool {
 }
 
 fn options() -> TransformOptions {
-    TransformOptions { rendering_intent: RenderingIntent::RelativeColorimetric, ..Default::default() }
+    TransformOptions {
+        rendering_intent: RenderingIntent::RelativeColorimetric,
+        // On Apple chips, integers cut off factors above 2, which large color spaces need.
+        prefer_fixed_point: false,
+        ..Default::default()
+    }
 }
 
 fn rgb_profile(icc: &[u8]) -> Option<ColorProfile> {

@@ -170,7 +170,8 @@ fn collect(folder: &Path, depth: usize, found: &mut Vec<(String, PathBuf)>) {
     }
 }
 
-fn options(intent: RenderingIntent) -> TransformOptions {
+/// Without integers: on Apple chips they cut off factors above 2, which ProPhoto RGB needs.
+pub(crate) fn options(intent: RenderingIntent) -> TransformOptions {
     TransformOptions { rendering_intent: intent, prefer_fixed_point: false, ..Default::default() }
 }
 
