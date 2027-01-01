@@ -1,3 +1,5 @@
 # The same files on every system. Windows would otherwise change the line endings, and the list of
 # keywords would no longer fit its fingerprints.
 * text=auto eol=lf
+# Windows reads these more reliably with its own line endings.
+*.cmd text eol=crlf
