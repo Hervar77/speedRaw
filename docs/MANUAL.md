@@ -118,6 +118,8 @@ Ctrl + Shift + C copies settings, Ctrl + Shift + V pastes them, in the library t
 
 JPEG, PNG or TIFF with 16 bits, at full size or limited to a long edge. Existing files are never overwritten.
 
+The **target folder** is the subfolder *Export* next to the photo or, if you choose so, always the same folder. speedRaw remembers it and your other choices for the next time.
+
 Choose the **color space** below. The matching color profile is always part of the file:
 
 | Color space | For |

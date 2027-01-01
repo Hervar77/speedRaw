@@ -60,6 +60,7 @@ impl Intent {
 /// An ICC profile from a file.
 #[derive(Debug, PartialEq)]
 pub struct OwnProfile {
+    pub path: PathBuf,
     pub name: String,
     /// Pictures can be written with it. Profiles for printing inks are only for looking.
     pub for_export: bool,
@@ -81,6 +82,7 @@ impl OwnProfile {
         }
         Target::new(&profile, Intent::Relative).ok_or_else(unusable)?;
         Ok(Self {
+            path: path.to_owned(),
             name: name(&profile, path),
             for_export: profile.color_space == DataColorSpace::Rgb,
             print: profile.profile_class == ProfileClass::OutputDevice,

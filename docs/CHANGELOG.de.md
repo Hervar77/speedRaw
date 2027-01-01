@@ -4,7 +4,7 @@ Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide hab
 
 ## In Arbeit
 
-Seit 0.5.50: 4 neue Funktionen und 2 Korrekturen, das ergibt bisher 0.6.56.
+Seit 0.5.50: 4 neue Funktionen und 3 Korrekturen, das ergibt bisher 0.6.57.
 
 ### Neu
 
@@ -17,6 +17,7 @@ Seit 0.5.50: 4 neue Funktionen und 2 Korrekturen, das ergibt bisher 0.6.56.
 
 - Exportierte TIFF-Dateien enthielten keine Aufnahmedaten wie Datum, Kamera und Blende.
 - Bei TIFF-Fotos wurden Datum, Kamera und Belichtung nicht angezeigt.
+- Der Zielordner und die übrigen Exporteinstellungen waren nach dem Beenden vergessen.
 
 ## 0.5.50 (01.01.2027)
 

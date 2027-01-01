@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::app::App;
 use crate::develop::name_list;
 use crate::dialog;
+use crate::export_dialog::ExportSettings;
 use crate::imprint::{Author, Watermark};
 use crate::manage::Purpose;
 use crate::proof::ProofSettings;
@@ -38,6 +39,7 @@ pub struct Settings {
     /// Written into exported photos.
     pub author: Author,
     pub watermark: Watermark,
+    pub export: ExportSettings,
 }
 
 /// Where the color profile of the monitor comes from.
@@ -64,6 +66,7 @@ impl Default for Settings {
             proof: ProofSettings::default(),
             author: Author::default(),
             watermark: Watermark::default(),
+            export: ExportSettings::default(),
         }
     }
 }
@@ -235,6 +238,7 @@ mod tests {
             proof: ProofSettings { profile: Some("/p.icc".into()), paper: true, ..Default::default() },
             author: Author { name: "A".into(), ..Default::default() },
             watermark: Watermark { text: "B".into(), size: 30.0, ..Default::default() },
+            export: ExportSettings { fixed: true, folder: Some("/e".into()), ..Default::default() },
         };
         settings.save(Some(&folder)).unwrap();
         assert_eq!(Settings::load(Some(&folder)), settings);

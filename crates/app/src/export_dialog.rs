@@ -9,8 +9,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::time::{Duration, Instant};
 
 use eframe::egui::{self, ComboBox, Ui, vec2};
+use serde::{Deserialize, Serialize};
+
 use rd_export::{Color, Format, Intent, Options, OwnProfile};
 
 /// Export in progress.
@@ -24,13 +27,67 @@ struct Batch {
     cancel: Arc<AtomicBool>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Kind {
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Kind {
+    #[default]
     Jpeg,
     Png,
     Tiff,
     Dng,
 }
+
+/// The choices of the last export, for the next time.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ExportSettings {
+    pub kind: Kind,
+    pub quality: u8,
+    pub cut_out: bool,
+    pub limit: bool,
+    pub max_edge: u32,
+    /// Name of a color space, or nothing for an own profile.
+    pub color: String,
+    pub profile: Option<PathBuf>,
+    pub perceptual: bool,
+    /// Always export into `folder`, otherwise next to each photo.
+    pub fixed: bool,
+    pub folder: Option<PathBuf>,
+}
+
+impl Default for ExportSettings {
+    fn default() -> Self {
+        Self {
+            kind: Kind::Jpeg,
+            quality: 90,
+            cut_out: false,
+            limit: false,
+            max_edge: 2048,
+            color: "srgb".into(),
+            profile: None,
+            perceptual: false,
+            fixed: false,
+            folder: None,
+        }
+    }
+}
+
+/// How often to look for the fixed folder.
+const CHECK_INTERVAL: Duration = Duration::from_secs(2);
+
+struct Check {
+    folder: PathBuf,
+    since: Instant,
+    missing: Arc<AtomicBool>,
+    running: Arc<AtomicBool>,
+}
+
+/// Names for the settings.
+const COLORS: [(&str, Color); 4] = [
+    ("srgb", Color::Srgb),
+    ("display-p3", Color::DisplayP3),
+    ("adobe-rgb", Color::AdobeRgb),
+    ("prophoto", Color::ProPhoto),
+];
 
 pub struct ExportDialog {
     pub open: bool,
@@ -47,8 +104,10 @@ pub struct ExportDialog {
     pub set_up: bool,
     limit: bool,
     max_edge: u32,
-    /// `None`: subfolder "Export" next to the photo.
+    /// Always the same folder, otherwise the subfolder "Export" next to the photo.
+    fixed: bool,
     folder: Option<PathBuf>,
+    check: Option<Check>,
     picked: (Sender<Picked>, Receiver<Picked>),
 }
 
@@ -72,7 +131,9 @@ impl Default for ExportDialog {
             set_up: false,
             limit: false,
             max_edge: 2048,
+            fixed: false,
             folder: None,
+            check: None,
             picked: channel(),
         }
     }
@@ -83,6 +144,70 @@ fn title(count: usize) -> String {
 }
 
 impl ExportDialog {
+    pub fn restore(&mut self, saved: &ExportSettings) {
+        (self.kind, self.quality, self.cut_out) = (saved.kind, saved.quality.clamp(50, 100), saved.cut_out);
+        (self.limit, self.max_edge) = (saved.limit, saved.max_edge.clamp(100, 20000));
+        (self.fixed, self.folder) = (saved.fixed && saved.folder.is_some(), saved.folder.clone());
+        let known = COLORS.into_iter().find(|c| c.0 == saved.color).map(|c| c.1);
+        let intent = if saved.perceptual { Intent::Perceptual } else { Intent::Relative };
+        let own = || {
+            let profile = OwnProfile::for_export(saved.profile.as_deref()?).ok()?;
+            Some(Color::Own(profile.into(), intent))
+        };
+        self.color = known.or_else(own).unwrap_or_default();
+    }
+
+    pub fn settings(&self) -> ExportSettings {
+        let (profile, perceptual) = match &self.color {
+            Color::Own(profile, intent) => (Some(profile.path.clone()), *intent == Intent::Perceptual),
+            _ => (None, false),
+        };
+        let color = COLORS.iter().find(|c| c.1 == self.color).map(|c| c.0.to_owned()).unwrap_or_default();
+        ExportSettings {
+            kind: self.kind,
+            quality: self.quality,
+            cut_out: self.cut_out,
+            limit: self.limit,
+            max_edge: self.max_edge,
+            color,
+            profile,
+            perceptual,
+            fixed: self.fixed,
+            folder: self.folder.clone(),
+        }
+    }
+
+    /// The fixed folder may be on a drive that is not connected.
+    pub fn is_missing(&self) -> bool {
+        self.fixed && self.check.as_ref().is_some_and(|c| c.missing.load(Ordering::Relaxed))
+    }
+
+    /// Looks for the fixed folder now and then, in the background: a network drive that does not answer
+    /// would hold up everything else.
+    fn check_folder(&mut self, ctx: &egui::Context) {
+        let Some(folder) = self.folder.as_ref().filter(|_| self.fixed) else {
+            self.check = None;
+            return;
+        };
+        let old = self.check.as_ref().filter(|c| c.folder == *folder);
+        if old.is_some_and(|c| c.running.load(Ordering::Relaxed) || c.since.elapsed() < CHECK_INTERVAL) {
+            return;
+        }
+        let missing = old.map(|c| c.missing.clone()).unwrap_or_default();
+        let running = Arc::new(AtomicBool::new(true));
+        let check = Check { folder: folder.clone(), since: Instant::now(), missing, running };
+        let (folder, missing, running) = (folder.clone(), check.missing.clone(), check.running.clone());
+        self.check = Some(check);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let now = !folder.is_dir();
+            running.store(false, Ordering::Relaxed);
+            if missing.swap(now, Ordering::Relaxed) != now {
+                ctx.request_repaint();
+            }
+        });
+    }
+
     /// Registers new jobs. If they join a running export, it keeps counting.
     pub fn begin(&mut self, count: usize) -> Arc<AtomicBool> {
         let batch = self.batch.get_or_insert_with(|| Batch {
@@ -149,7 +274,7 @@ impl ExportDialog {
         dialog::show(ctx, &title(count), &mut open, 480.0, |ui| {
             self.options(ui, photo);
             dialog::buttons(ui, |ui| {
-                confirmed = ui.add(dialog::primary(tr("Export"))).clicked();
+                confirmed = ui.add_enabled(!self.is_missing(), dialog::primary(tr("Export"))).clicked();
                 canceled = dialog::cancel(ui);
             });
         });
@@ -163,12 +288,14 @@ impl ExportDialog {
         ui.add_space(8.0);
         let title = title(count);
         let button = dialog::primary(&title).min_size(vec2(ui.available_width(), 32.0));
-        ui.add(button).clicked().then(|| self.job(photo))
+        ui.add_enabled(!self.is_missing(), button).clicked().then(|| self.job(photo))
     }
 
     fn target(&self, photo: &Path) -> PathBuf {
-        let default = || photo.parent().unwrap_or(Path::new(".")).join("Export");
-        self.folder.clone().unwrap_or_else(default)
+        match &self.folder {
+            Some(folder) if self.fixed => folder.clone(),
+            _ => photo.parent().unwrap_or(Path::new(".")).join("Export"),
+        }
     }
 
     fn job(&self, photo: &Path) -> (Options, PathBuf) {
@@ -184,13 +311,14 @@ impl ExportDialog {
 
     fn options(&mut self, ui: &mut Ui, photo: &Path) {
         match self.picked.1.try_recv() {
-            Ok(Picked::Folder(folder)) => self.folder = Some(folder),
+            Ok(Picked::Folder(folder)) => (self.fixed, self.folder) = (true, Some(folder)),
             Ok(Picked::Profile(Ok(profile))) => {
                 (self.color, self.color_error) = (Color::Own(profile.into(), Intent::Relative), None);
             }
             Ok(Picked::Profile(Err(e))) => self.color_error = Some(e),
             Err(_) => {}
         }
+        self.check_folder(ui.ctx());
         let folder = self.target(photo);
         dialog::group(ui, tr("Format"), |ui| {
             ui.horizontal_wrapped(|ui| {
@@ -264,7 +392,19 @@ impl ExportDialog {
             });
         }
         dialog::group(ui, tr("Target folder"), |ui| {
-            if dialog::folder(ui, Some(&folder), tr("Change")) {
+            let mut pick = false;
+            ui.radio_value(&mut self.fixed, false, tr("Subfolder “Export” next to the photo"));
+            if ui.radio(self.fixed, tr("Always the same folder")).clicked() {
+                self.fixed = self.folder.is_some();
+                pick = self.folder.is_none();
+            }
+            if self.fixed {
+                pick |= dialog::folder(ui, Some(&folder), tr("Change"));
+                if self.is_missing() {
+                    ui.colored_label(theme::ERROR, tr("This folder cannot be reached right now."));
+                }
+            }
+            if pick {
                 self.pick_folder(ui.ctx(), &folder);
             }
             dialog::hint(ui, tr("Existing files are never overwritten."));

@@ -353,6 +353,8 @@ impl App {
         let catalog = args.catalog.clone().or_else(|| if cfg!(test) { None } else { own() });
         let library =
             Library::open(catalog.as_deref(), store.clone(), move || library_wake.request_repaint());
+        let mut export = ExportDialog::default();
+        export.restore(&settings.export);
         let mut app = Self {
             worker: Worker::start(engine, move || wake.request_repaint()),
             gpu,
@@ -444,7 +446,7 @@ impl App {
             test_run: args.is_test_run(),
             help: Help::default(),
             about: About::default(),
-            export: ExportDialog::default(),
+            export,
             proofing: Proofing::default(),
             watermark_preview: Default::default(),
             start_view: args.view,
@@ -1659,6 +1661,13 @@ impl App {
             self.settings.watermark.on = on;
             self.save_settings();
         }
+        // The folder counts as soon as it was chosen, everything else with the export.
+        let now = self.export.settings();
+        let folder = (now.fixed, &now.folder) != (self.settings.export.fixed, &self.settings.export.folder);
+        if now != self.settings.export && (folder || job.is_some()) {
+            self.settings.export = now;
+            self.save_settings();
+        }
         if std::mem::take(&mut self.export.set_up) {
             (self.settings_open, self.settings_page) = (true, Page::Export);
         }
@@ -2419,6 +2428,42 @@ mod tests {
         harness.get_all_by_label("Remove from the comparison").next().unwrap().click();
         steps(&mut harness, 3);
         assert!(!harness.state().in_survey());
+    }
+
+    /// Whoever exports always wants the same folder, also after the next start.
+    #[test]
+    fn export_choices_are_remembered() {
+        use egui_kittest::kittest::Queryable;
+        let dir = tempfile::tempdir().unwrap();
+        image::RgbImage::new(60, 40).save(dir.path().join("a.jpg")).unwrap();
+        let fixed = dir.path().join("Always here");
+        std::fs::create_dir(&fixed).unwrap();
+        let mut harness = start(dir.path());
+        harness.state_mut().export.open = true;
+        steps(&mut harness, 5);
+        harness.get_by_label("PNG").click();
+        steps(&mut harness, 3);
+        let mut saved = harness.state().export.settings();
+        (saved.fixed, saved.folder) = (true, Some(fixed.clone()));
+        harness.state_mut().export.restore(&saved);
+        steps(&mut harness, 3);
+        // The folder is remembered even without an export.
+        assert_eq!(harness.state().settings.export.folder, Some(fixed.clone()));
+        harness.get_by_role_and_label(egui::accesskit::Role::Button, "Export").click();
+        steps(&mut harness, 2);
+        wait(&mut harness, "export", |a| a.export.progress().is_none());
+        assert!(fixed.join("a.png").exists() && !dir.path().join("Export").exists());
+
+        // The same after a restart, unless the drive is missing.
+        let text = serde_json::to_string(&harness.state().settings.export).unwrap();
+        let mut next = ExportDialog::default();
+        next.restore(&serde_json::from_str(&text).unwrap());
+        assert_eq!(next.settings(), saved);
+        std::fs::remove_dir_all(&fixed).unwrap();
+        harness.state_mut().export.open = true;
+        wait(&mut harness, "missing folder", |a| a.export.is_missing());
+        steps(&mut harness, 2);
+        assert!(harness.query_by_label("This folder cannot be reached right now.").is_some());
     }
 
     /// Author and watermark are set up once and then added to every export.

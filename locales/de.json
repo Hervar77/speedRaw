@@ -871,6 +871,9 @@
     "Click into the preview to choose the place.": "Klicke in die Vorschau, um die Position zu wählen.",
     "Inserts the copyright sign. Typing (c) works, too.": "Fügt das Copyright-Zeichen ein. Du kannst auch (c) tippen.",
     "Year": "Jahr",
-    "Inserts {year}. For every photo, it becomes the year in which it was taken, so you never have to change it.": "Fügt {year} ein. Bei jedem Foto wird daraus das Jahr der Aufnahme, du musst es also nie anpassen."
+    "Inserts {year}. For every photo, it becomes the year in which it was taken, so you never have to change it.": "Fügt {year} ein. Bei jedem Foto wird daraus das Jahr der Aufnahme, du musst es also nie anpassen.",
+    "Subfolder “Export” next to the photo": "Unterordner „Export“ neben dem Foto",
+    "Always the same folder": "Immer derselbe Ordner",
+    "This folder cannot be reached right now.": "Dieser Ordner ist gerade nicht erreichbar."
   }
 }

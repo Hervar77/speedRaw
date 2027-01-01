@@ -4,7 +4,7 @@ What is new for the people who use speedRaw. Every entry counts one for the last
 
 ## Not released yet
 
-Since 0.5.50: 4 new features and 2 fixes, which makes 0.6.56 so far.
+Since 0.5.50: 4 new features and 3 fixes, which makes 0.6.57 so far.
 
 ### New
 
@@ -17,6 +17,7 @@ Since 0.5.50: 4 new features and 2 fixes, which makes 0.6.56 so far.
 
 - Exported TIFF files did not contain any capture data, such as date, camera and aperture.
 - Date, camera and exposure of TIFF photos were not shown.
+- The target folder and the other choices for exporting were forgotten after quitting.
 
 ## 0.5.50 (2027-01-01)
 

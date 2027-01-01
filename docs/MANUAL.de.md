@@ -118,6 +118,8 @@ Mit Strg + Umschalt + C kopierst du Einstellungen, mit Strg + Umschalt + V fügs
 
 Du exportierst als JPEG, PNG oder TIFF mit 16 Bit, in voller Größe oder mit begrenzter langer Kante. Vorhandene Dateien werden nie überschrieben.
 
+Als **Zielordner** dient der Unterordner *Export* neben dem Foto oder, wenn du es so einstellst, immer derselbe Ordner. Ihn und deine übrigen Exporteinstellungen merkt sich speedRaw für das nächste Mal.
+
 Den **Farbraum** wählst du darunter, das passende Farbprofil steckt immer in der Datei:
 
 | Farbraum | Wofür |
