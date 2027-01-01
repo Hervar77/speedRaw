@@ -53,7 +53,7 @@ Mehrere Fotos wählst du aus, indem du beim Klicken Strg oder Umschalt gedrückt
 
 Links findest du außerdem den **Filter**. Damit suchst du nach Text, zeigst nur ausgewählte, abgelehnte, bearbeitete oder bewertete Fotos an, legst eine Mindestzahl an Sternen fest und sortierst. Darunter stehen alle **Stichwörter** der geöffneten Fotos mit der jeweiligen Anzahl. Ein Klick auf ein Stichwort zeigt nur die passenden Fotos.
 
-Die Leiste über den Fotos wirkt auf alle ausgewählten Fotos. Du kannst sie nach links und rechts drehen, *Preset anwenden*, *Einstellungen kopieren* und *Einstellungen einfügen*, *Bearbeitung zurücksetzen* und Fotos zu *HDR* oder *Panorama* zusammenfügen. Die Dateien selbst bleiben dabei unverändert, auch beim Drehen. Mit dem ersten Knopf blendest du die linke Seite aus. Strg + Z macht in der Bibliothek die letzte dieser Änderungen rückgängig, außer bei Fotos, die du inzwischen weiterbearbeitet hast.
+Die Leiste über den Fotos wirkt auf alle ausgewählten Fotos. Du kannst sie nach links und rechts drehen, *Preset anwenden*, *Einstellungen kopieren* und *Einstellungen einfügen*, *Bearbeitung zurücksetzen* und Fotos zu *HDR*, *Panorama* oder mit *Fokus-Stacking* zusammenfügen. Die Dateien selbst bleiben dabei unverändert, auch beim Drehen. Mit dem ersten Knopf blendest du die linke Seite aus. Strg + Z macht in der Bibliothek die letzte dieser Änderungen rückgängig, außer bei Fotos, die du inzwischen weiterbearbeitet hast.
 
 ## Rechte Seite der Bibliothek
 
@@ -140,6 +140,15 @@ Wähle in der Bibliothek 2 bis 30 überlappende RAW-Fotos aus und klicke in der 
 - **Ergebnis:** Es entsteht eine neue Datei `NAME-Pano.dng`, die du wie jedes andere RAW-Foto entwickelst. Der Horizont wird begradigt, und die Übergänge werden um bewegte Objekte herumgelegt. Die ungleichmäßigen Ränder sind nur durch den Zuschnitt verdeckt. Mit *Zuschneiden* kannst du den Ausschnitt wieder vergrößern.
 - Objektivfehler sind im Panorama bereits korrigiert, deshalb ist die *Objektivkorrektur* dafür ausgeschaltet. Sehr große Panoramen werden auf 90 Megapixel verkleinert.
 - Für ein HDR-Panorama führst du zuerst jede Belichtungsreihe zu einem HDR-Foto zusammen und setzt anschließend diese Fotos zum Panorama zusammen.
+
+## Fokus-Stacking
+
+Bei Makros, Produktfotos oder Landschaften mit nahem Vordergrund reicht die Schärfe oft nicht von vorn bis hinten. Nimm dann mehrere RAW-Fotos auf, bei denen der Fokus schrittweise weiterwandert. Viele Kameras machen das mit dem *Fokus-Bracketing* selbst. Wähle die Fotos in der Bibliothek aus und klicke in der Leiste darüber auf *Fokus-Stacking*, oder per Rechtsklick auf *Fokusreihe zusammenfügen*.
+
+- **Ergebnis:** Neben den Fotos entsteht die neue Datei `NAME-Focus.dng`, die überall dort scharf ist, wo es mindestens eines der Fotos war. Du entwickelst sie wie jedes andere RAW-Foto, die Originale bleiben unverändert.
+- **Tipps für die Aufnahme:** Nimm ein Stativ und lass Blende, Belichtungszeit und ISO gleich. Die Schritte müssen so klein sein, dass sich die scharfen Bereiche überlappen, sonst bleiben unscharfe Streifen. Das Motiv sollte stillhalten, schon Wind kann bei Blüten stören.
+- Beim Fokussieren ändert sich der Bildausschnitt ein wenig. speedRaw gleicht das aus, ebenso kleine Verschiebungen. Am Rand fällt dadurch etwas weg.
+- Zusammenfügen kannst du 2 bis 100 RAW-Fotos derselben Kamera in gleicher Größe. Bei 30 Fotos kann es eine halbe Minute oder auf langsameren Rechnern einige Minuten dauern, den Fortschritt siehst du oben rechts.
 
 ## Stichwörter und Bildinhalt
 

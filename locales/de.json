@@ -799,6 +799,9 @@
     "{n} of {} photos found": "{n} von {} Fotos gefunden",
     "The catalog of Lightroom and your photos stay unchanged. Stars, flags, colors and keywords are only filled in where you have not set any here. Collections become albums. Develop settings are offered afterwards.": "Der Lightroom-Katalog und deine Fotos bleiben unverändert. Sterne, Markierungen, Farben und Stichwörter kommen nur dort hinzu, wo du hier noch nichts vergeben hast. Sammlungen werden zu Alben. Entwicklungseinstellungen werden dir danach angeboten.",
     "The catalog is in use. Please quit Lightroom first.": "Der Katalog wird gerade benutzt. Bitte beende zuerst Lightroom.",
-    "This is not a catalog of Lightroom Classic": "Das ist kein Katalog von Lightroom Classic"
+    "This is not a catalog of Lightroom Classic": "Das ist kein Katalog von Lightroom Classic",
+    "Focus stacking": "Fokus-Stacking",
+    "Join focus series": "Fokusreihe zusammenfügen",
+    "Joins 2 to {n} raw photos with the focus at different distances into one that is sharp all over": "Fügt 2 bis {n} RAW-Fotos mit unterschiedlichem Fokus zu einem durchgehend scharfen Foto zusammen"
   }
 }

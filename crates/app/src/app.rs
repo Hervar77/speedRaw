@@ -1297,7 +1297,11 @@ impl App {
                     ui.spinner();
                 }
                 if self.merging > 0 {
-                    ui.weak(tr("Merging photos …"));
+                    let text = match self.saver.merged.load(std::sync::atomic::Ordering::Relaxed) {
+                        0 => tr("Merging photos …").to_owned(),
+                        percent => format!("{} {percent} %", tr("Merging photos …")),
+                    };
+                    ui.weak(text);
                     ui.spinner();
                 }
                 if let Some((done, total)) = self.ai.progress() {
@@ -2269,6 +2273,7 @@ mod tests {
             harness.get_by_role_and_label(egui::accesskit::Role::Button, "a.dng").click_secondary();
             steps(&mut harness, 5);
             assert_eq!(harness.query_by_label("Merge exposures to HDR").is_some(), offered);
+            assert_eq!(harness.query_by_label("Join focus series").is_some(), offered);
             assert_eq!(harness.get_by_label("HDR").accesskit_node().is_disabled(), !offered);
             if !offered {
                 press(&mut harness, Key::Escape);
@@ -2282,6 +2287,12 @@ mod tests {
         let place = app.photos().iter().position(|p| p.name == "b-HDR.dng").unwrap();
         app.ensure_known(place);
         assert!(matches!(&app.records[place], Saved::Known(r) if r.edit == rd_export::hdr::look()));
+
+        app.marked =
+            [0, 1].map(|i| app.photos().iter().position(|p| p.name == ["a.dng", "b.dng"][i]).unwrap()).into();
+        app.act(crate::browser::Action::Merge(crate::saver::Merge::Focus));
+        wait(&mut harness, "joined photo", |a| a.photos().len() == 5 && a.merging == 0);
+        assert!(dir.path().join("a-Focus.dng").exists());
     }
 
     /// One look for many photos, with presets, transferring and snapshots.

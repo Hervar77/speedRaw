@@ -49,7 +49,7 @@
   "remove_text": "Eine Stromleitung, ein Schild, ein kahler Baumstamm: Übermale, was stört, und speedRaw ergänzt den Hintergrund. Die feinen Details stammen aus demselben Foto.",
   "remove_alt": "Ein Wald vorher und nachher: Der helle Baumstamm in der Mitte ist verschwunden",
   "library_title": "Fotos finden statt suchen",
-  "library_text": "Sterne, Stichwörter und Alben, die sich selbst füllen. Du arbeitest direkt in deinen Ordnern oder mit einem Katalog. Und wenn du ein bestimmtes Foto suchst, beschreibst du einfach, was darauf zu sehen ist.",
+  "library_text": "Sterne, Farben, Stichwörter und Alben, die sich selbst füllen. Du arbeitest direkt in deinen Ordnern oder mit einem Katalog. Und wenn du ein bestimmtes Foto suchst, beschreibst du einfach, was darauf zu sehen ist.",
   "library_alt": "Die Bibliothek von speedRaw mit bewerteten Fotos, links die Filter, rechts Stichwortvorschläge",
   "more_title": "Was sonst noch drinsteckt",
   "more": [
@@ -70,6 +70,10 @@
       "Verbindet bis zu 30 RAW-Fotos, auf Wunsch in mehreren Reihen"
     ],
     [
+      "Fokus-Stacking",
+      "Macht aus bis zu 100 RAW-Fotos eines, das von vorn bis hinten scharf ist"
+    ],
+    [
       "Objektivkorrektur",
       "Gleicht Verzeichnung und Farbsäume automatisch aus"
     ],
@@ -84,6 +88,10 @@
     [
       "KI-Assistenten",
       "Claude und andere Assistenten können deine Fotos über MCP entwickeln, wenn du es erlaubst"
+    ],
+    [
+      "Leicht umsteigen",
+      "Übernimmt ganze Lightroom-Kataloge und liest Sterne und viele Einstellungen aus Capture One, DxO PhotoLab, darktable und RawTherapee"
     ]
   ],
   "promise_title": "Deine Fotos bleiben bei dir.",

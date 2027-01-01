@@ -2,15 +2,15 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 
 use rd_ai::Denoiser;
 use rd_core::EditState;
-use rd_export::hdr;
 use rd_export::panorama::{self, Projection};
 use rd_export::{Format, Options, export, export_dng, free_path};
+use rd_export::{focus, hdr};
 use rd_pipeline::Engine;
 use rd_sidecar::{Place, Record, Store};
 
@@ -19,6 +19,7 @@ use rd_sidecar::{Place, Record, Store};
 pub enum Merge {
     Hdr,
     Panorama(Projection),
+    Focus,
 }
 
 pub enum Task {
@@ -57,6 +58,8 @@ pub struct Saver {
     /// not hold up saving.
     lanes: Option<[Sender<Task>; 2]>,
     done: Receiver<Done>,
+    /// How much of the photos being merged is done, in percent. 0 if that is not known.
+    pub merged: Arc<AtomicUsize>,
     threads: Vec<JoinHandle<()>>,
 }
 
@@ -64,13 +67,18 @@ impl Saver {
     pub fn start(store: Store, denoiser: Arc<Denoiser>, wake: impl Fn() + Send + Clone + 'static) -> Self {
         let (done_tx, done) = channel();
         let mut threads = Vec::new();
+        let merged = Arc::new(AtomicUsize::new(0));
         let lanes = ["save", "export"].map(|name| {
             let (sender, tasks) = channel::<Task>();
             let (store, done, wake) = (store.clone(), done_tx.clone(), wake.clone());
-            let denoiser = denoiser.clone();
+            let (denoiser, merged) = (denoiser.clone(), merged.clone());
             let work = move || {
+                let progress = |done: usize, all: usize| {
+                    merged.store(done * 100 / all.max(1), Ordering::Relaxed);
+                    wake();
+                };
                 for task in tasks {
-                    if let Some(result) = run(&store, &denoiser, task) {
+                    if let Some(result) = run(&store, &denoiser, task, &progress) {
                         let _ = done.send(result);
                         wake();
                     }
@@ -79,7 +87,7 @@ impl Saver {
             threads.push(std::thread::Builder::new().name(name.into()).spawn(work).expect("start thread"));
             sender
         });
-        Self { lanes: Some(lanes), done, threads }
+        Self { lanes: Some(lanes), done, merged, threads }
     }
 
     pub fn send(&self, task: Task) {
@@ -116,13 +124,23 @@ fn guarded<T>(work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
         .unwrap_or_else(|_| Err(rd_i18n::tr("Internal error, a report has been saved").into()))
 }
 
-fn merge(store: &Store, photos: &[PathBuf], kind: Merge) -> Result<PathBuf, String> {
+type Steps<'a> = &'a dyn Fn(usize, usize);
+
+fn merge(store: &Store, photos: &[PathBuf], kind: Merge, progress: Steps) -> Result<PathBuf, String> {
+    progress(0, 1);
     let (target, edit) = match kind {
         Merge::Hdr => merge_hdr(photos)?,
         Merge::Panorama(projection) => {
             let target = panorama::target(photos.first().ok_or("")?);
             let edit = panorama::join(photos, &target, projection).map_err(|e| e.to_string())?;
             (target, edit)
+        }
+        Merge::Focus => {
+            let infos = photos.iter().map(|p| rd_raw::load_info(p)).collect::<Result<Vec<_>, _>>();
+            let first = focus::order(photos, &infos.map_err(|e| e.to_string())?)[0];
+            let target = focus::target(&photos[first]);
+            focus::stack(photos, &target, progress).map_err(|e| e.to_string())?;
+            (target, EditState::default())
         }
     };
     let record = Record { edit, ..Default::default() };
@@ -139,7 +157,7 @@ fn merge_hdr(photos: &[PathBuf]) -> Result<(PathBuf, EditState), String> {
     Ok((target, hdr::look()))
 }
 
-fn run(store: &Store, denoiser: &Denoiser, task: Task) -> Option<Done> {
+fn run(store: &Store, denoiser: &Denoiser, task: Task, progress: Steps) -> Option<Done> {
     Some(match task {
         Task::Report(sender) => {
             let _ = sender.send(());
@@ -149,7 +167,7 @@ fn run(store: &Store, denoiser: &Denoiser, task: Task) -> Option<Done> {
             let result = store.save(&photo, &record).map_err(|e| e.to_string());
             Done::Saved { photo, record, result }
         }
-        Task::Merge(photos, kind) => Done::Merged(guarded(|| merge(store, &photos, kind))),
+        Task::Merge(photos, kind) => Done::Merged(guarded(|| merge(store, &photos, kind, progress))),
         Task::Export { photo, record, options, folder, engine, cancel } => {
             let work = || {
                 if cancel.load(Ordering::Relaxed) {
@@ -197,7 +215,7 @@ mod tests {
                 engine: Engine::cpu(),
                 cancel: Arc::default(),
             };
-            let Some(Done::Exported(result)) = run(&store, &Denoiser::default(), task) else {
+            let Some(Done::Exported(result)) = run(&store, &Denoiser::default(), task, &|_, _| ()) else {
                 panic!("no answer")
             };
             result

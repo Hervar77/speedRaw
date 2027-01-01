@@ -2,6 +2,14 @@
 
 Deutsche Fassung von [CHANGELOG.md](../CHANGELOG.md) für die Website. Beide haben immer gleich viele Einträge in derselben Reihenfolge.
 
+## In Arbeit
+
+Seit 0.4.48: 1 neue Funktion, das ergibt bisher 0.5.49.
+
+### Neu
+
+- **Fokus-Stacking:** Bis zu 100 RAW-Fotos mit unterschiedlichem Fokus zu einem durchgehend scharfen Foto zusammenfügen, gespeichert als DNG.
+
 ## 0.4.48 (01.01.2027)
 
 ### Neu

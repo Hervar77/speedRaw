@@ -31,7 +31,7 @@
   <a href="#film-looks">Film looks</a> ·
   <a href="#masks">Masks</a> ·
   <a href="#remove-things">Remove things</a> ·
-  <a href="#hdr-and-panoramas">HDR and panoramas</a> ·
+  <a href="#hdr-panoramas-and-focus-stacking">HDR, panoramas and focus stacking</a> ·
   <a href="#library">Library</a> ·
   <a href="#ai-assistants-mcp">AI assistants</a> ·
   <a href="#privacy">Privacy</a> ·
@@ -78,12 +78,13 @@ Paint over wires, signs or passers-by, and an optional model fills in the backgr
   <img src="docs/images/remove.webp" alt="Before and after: a dead tree trunk in front of a forest has disappeared" width="100%">
 </p>
 
-## HDR and panoramas
+## HDR, panoramas and focus stacking
 
 - **HDR:** merges 2 to 9 raw photos with different exposures. Handheld series are aligned, and moving things appear only once.
 - **Panorama:** joins 2 to 30 overlapping raw photos, also in several rows. Seams run around moving things, and different brightness is evened out.
+- **Focus stacking:** joins 2 to 100 raw photos with the focus at different distances into one that is sharp from front to back.
 
-Both create a new DNG file that you develop like any other raw photo.
+All of them create a new DNG file that you develop like any other raw photo.
 
 ## Library
 

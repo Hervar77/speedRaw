@@ -305,12 +305,12 @@ KI-Entrauschen, KI-Masken (Motiv, Himmel, Person, Objekt), KI-Retusche, alles lo
 - **Speicherung:** `Shape::Picture`, ein graues PNG im Sidecar, bezogen auf das unbeschnittene Foto in Sensorlage.
 - **Freistellen:** PNG mit der ersten Motiv- oder Objektmaske als Transparenz, rechnet immer die CPU.
 
-### Etappe 8: Fokus-Stacking (geplant)
+### Etappe 8: Fokus-Stacking (umgesetzt)
 Eine Reihe mit verschobenem Fokus wird zu einem durchgehend scharfen Foto, als DNG wie bei HDR und Panorama.
 
 - **Vorhanden:** Ausrichten (`align.rs`), weiche Nähte aus dem Panorama, lineares DNG speichern.
 - **Neu:** Schärfe je Bildbereich bestimmen, leichte Größenänderung beim Fokussieren ausgleichen, Kanten zwischen scharf und unscharf sauber überblenden.
-- **Zuerst nötig:** zwei bis drei echte Reihen mit 5 bis 20 RAW-Fotos, darunter ein Makro mit feinen, sich überschneidenden Kanten und eine Reihe aus der Hand.
+**Stand 2027-01-01:** `crates/export/src/focus.rs`. Jedes Foto wird auf seinen Nachbarn ausgerichtet und in Details verschiedener Größe zerlegt, je Stelle gewinnt das schärfste. Defekte Sensorpunkte werden über die Reihe erkannt und ersetzt. Geprüft mit vier echten Reihen zu 30 Fotos (Panasonic GX9, iPhone 12), im Vergleich auf Augenhöhe mit Helicon Focus. 20 Megapixel brauchen rund 0,6 Sekunden je Foto. Eine sicher aus der Hand fotografierte Reihe fehlt noch.
 
 **Zurückgestellt: Pixel-Shift.** Jeder Hersteller speichert die Aufnahmen anders, und nur wenige Kameras liefern sie einzeln. Lohnt sich erst, wenn jemand Testreihen hat.
 

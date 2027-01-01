@@ -6,7 +6,7 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use clap::{Parser, ValueEnum};
 use rd_core::{AiNoise, DenoiseModel, ToneMap};
-use rd_export::{Format, Options, export, hdr, panorama};
+use rd_export::{Format, Options, export, focus, hdr, panorama};
 use rd_pipeline::{BackendChoice, Engine};
 use rd_sidecar::{Record, Store};
 
@@ -47,6 +47,10 @@ struct Args {
     /// Further overlapping raw photos. All of them are joined into a panorama, a DNG
     #[arg(long, num_args = 1.., value_name = "PHOTO", conflicts_with = "hdr")]
     panorama: Vec<PathBuf>,
+    /// Further raw photos of the same scene with the focus elsewhere. All of them are joined into a DNG
+    /// that is sharp all over
+    #[arg(long, num_args = 1.., value_name = "PHOTO", conflicts_with_all = ["hdr", "panorama"])]
+    focus: Vec<PathBuf>,
     /// Overwrite an existing target file
     #[arg(long)]
     overwrite: bool,
@@ -106,13 +110,16 @@ fn main() -> Result<()> {
         bail!("Target and original are the same file. Originals are never overwritten.");
     }
 
-    if !args.hdr.is_empty() || !args.panorama.is_empty() {
+    if !args.hdr.is_empty() || !args.panorama.is_empty() || !args.focus.is_empty() {
         if format != Format::Dng || args.overwrite {
             bail!("Merged photos are written as a new DNG, without --overwrite");
         }
-        let photos: Vec<PathBuf> =
-            std::iter::once(&args.input).chain(args.hdr.iter().chain(&args.panorama)).cloned().collect();
-        let edit = if args.hdr.is_empty() {
+        let others = args.hdr.iter().chain(&args.panorama).chain(&args.focus);
+        let photos: Vec<PathBuf> = std::iter::once(&args.input).chain(others).cloned().collect();
+        let edit = if !args.focus.is_empty() {
+            focus::stack(&photos, &args.output, &|_, _| ())?;
+            Default::default()
+        } else if args.hdr.is_empty() {
             panorama::join(&photos, &args.output, panorama::Projection::Automatic)?
         } else {
             hdr::merge(&photos, &args.output)?;

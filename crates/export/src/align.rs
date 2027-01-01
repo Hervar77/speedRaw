@@ -106,7 +106,7 @@ impl Level {
 pub struct Move([f32; 8]);
 
 impl Move {
-    const NONE: Self = Self([0.0; 8]);
+    pub const NONE: Self = Self([0.0; 8]);
 
     fn map(&self, x: f32, y: f32) -> [f32; 2] {
         let p = &self.0;
@@ -165,12 +165,60 @@ impl Move {
         Rect { x: left, y: top, width: right - left, height: bottom - top }
     }
 
+    fn matrix(&self) -> [[f32; 3]; 3] {
+        let p = &self.0;
+        [[1.0 + p[2], p[3], p[0]], [p[4], 1.0 + p[5], p[1]], [p[6], p[7], 1.0]]
+    }
+
+    fn from_matrix(m: [[f32; 3]; 3]) -> Self {
+        let m = m.map(|row| row.map(|v| v / m[2][2]));
+        Self([m[0][2], m[1][2], m[0][0] - 1.0, m[0][1], m[1][0], m[1][1] - 1.0, m[2][0], m[2][1]])
+    }
+
+    /// First this move, then `next`, which starts at the photo this one leads to.
+    pub fn then(&self, next: &Self) -> Self {
+        let (a, b) = (next.matrix(), self.matrix());
+        let cell = |r: usize, c: usize| (0..3).map(|k| a[r][k] * b[k][c]).sum();
+        Self::from_matrix(std::array::from_fn(|r| std::array::from_fn(|c| cell(r, c))))
+    }
+
+    /// The way back.
+    pub fn back(&self) -> Self {
+        let m = self.matrix();
+        // Adjugate, the scale does not matter.
+        Self::from_matrix(std::array::from_fn(|r| {
+            std::array::from_fn(|c| {
+                let (a, b) = ((c + 1) % 3, (c + 2) % 3);
+                let (x, y) = ((r + 1) % 3, (r + 2) % 3);
+                m[a][x] * m[b][y] - m[a][y] * m[b][x]
+            })
+        }))
+    }
+
+    /// How much larger things are in the photo it leads to, as a share.
+    pub fn growth(&self) -> f32 {
+        (self.0[2] + self.0[5]) / 2.0
+    }
+
     /// The moved photo, NaN where it has no pixels.
     pub fn apply(&self, pixels: &[Rgb], width: usize, height: usize) -> Vec<Rgb> {
+        self.resample(pixels, width, height, false)
+    }
+
+    /// The moved photo, continued with the pixels at its edge where it ends.
+    pub fn apply_filled(&self, pixels: &[Rgb], width: usize, height: usize) -> Vec<Rgb> {
+        self.resample(pixels, width, height, true)
+    }
+
+    fn resample(&self, pixels: &[Rgb], width: usize, height: usize, fill: bool) -> Vec<Rgb> {
         let mut out = vec![[f32::NAN; 3]; pixels.len()];
         out.par_chunks_mut(width).enumerate().for_each(|(y, line)| {
             for (x, target) in line.iter_mut().enumerate() {
-                let [u, v] = self.pixel(x as f32, y as f32, width, height);
+                let [mut u, mut v] = self.pixel(x as f32, y as f32, width, height);
+                if fill {
+                    u = u.clamp(1.0, width as f32 - 2.01);
+                    v = v.clamp(1.0, height as f32 - 2.01);
+                }
                 if u < 1.0 || v < 1.0 || u >= width as f32 - 2.0 || v >= height as f32 - 2.0 {
                     continue;
                 }

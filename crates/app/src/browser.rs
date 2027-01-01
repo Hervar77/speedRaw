@@ -10,7 +10,7 @@ use eframe::egui::{
 };
 use rd_catalog::Album;
 use rd_export::panorama::Projection;
-use rd_export::{hdr, panorama};
+use rd_export::{focus, hdr, panorama};
 use rd_library::PhotoEntry;
 use rd_sidecar::{Flag, Label};
 
@@ -323,6 +323,9 @@ fn commands(ui: &mut Ui, items: &Items, preset: &mut Option<usize>) -> Option<Ac
     }
     if can_merge(marked(), hdr::MAX_PHOTOS) {
         entry(ui, tr("Merge exposures to HDR"), Action::Merge(Merge::Hdr));
+    }
+    if can_merge(marked(), focus::MAX_PHOTOS) {
+        entry(ui, tr("Join focus series"), Action::Merge(Merge::Focus));
     }
     ui.separator();
     entry(ui, tr("Copy settings …"), Action::CopyEdit);

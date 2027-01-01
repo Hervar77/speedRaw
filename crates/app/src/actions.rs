@@ -1,7 +1,7 @@
 //! Bar above the grid with the most common commands for the selected photos.
 
 use eframe::egui::{self, Id, Ui};
-use rd_export::{hdr, panorama};
+use rd_export::{focus, hdr, panorama};
 use rd_i18n::tr;
 
 use crate::app::App;
@@ -16,6 +16,7 @@ impl App {
         let edited = self.targets().iter().any(|i| self.is_edited(*i));
         let targets = self.targets();
         let mergeable = |most| can_merge(targets.iter().map(|i| &self.photos()[*i]), most);
+        let deep = mergeable(focus::MAX_PHOTOS);
         let (hdr, wide) = (mergeable(hdr::MAX_PHOTOS), mergeable(panorama::MAX_PHOTOS));
         let mut action = None;
         // Without enough room, the less common commands move into a menu. Texts are wider in some
@@ -77,6 +78,14 @@ impl App {
                     });
                     menu.response.on_hover_text(&hint).on_disabled_hover_text(&hint);
                 });
+                let hint = tr!(
+                    "Joins 2 to {n} raw photos with the focus at different distances into one that is sharp all over",
+                    focus::MAX_PHOTOS
+                );
+                let join = ui.add_enabled(deep, egui::Button::new(tr("Focus stacking")));
+                if join.on_hover_text(&hint).on_disabled_hover_text(&hint).clicked() {
+                    action = Some(Action::Merge(Merge::Focus));
+                }
             });
             let width = ui.min_rect().right() - start;
             if !narrow && width != needed {

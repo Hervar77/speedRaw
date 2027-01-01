@@ -2,6 +2,7 @@
 
 mod align;
 mod exif;
+pub mod focus;
 pub mod hdr;
 pub mod panorama;
 

@@ -2,6 +2,14 @@
 
 What is new for the people who use speedRaw. Every entry counts one for the last part of the version number, see [docs/RELEASING.md](docs/RELEASING.md). Work on the website, the packaging scripts or the code itself is not listed.
 
+## Not released yet
+
+Since 0.4.48: 1 new feature, which makes 0.5.49 so far.
+
+### New
+
+- **Focus stacking:** joins up to 100 raw photos with the focus at different distances into one that is sharp all over, as a DNG.
+
 ## 0.4.48 (2027-01-01)
 
 ### New

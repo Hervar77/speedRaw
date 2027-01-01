@@ -37,12 +37,12 @@ pub fn target(photo: &Path) -> PathBuf {
     crate::free_path(folder, Path::new(&format!("{stem}-HDR.x")), crate::Format::Dng)
 }
 
-fn failed<T>(reason: impl Into<String>) -> Result<T, ExportError> {
+pub(crate) fn failed<T>(reason: impl Into<String>) -> Result<T, ExportError> {
     Err(ExportError::Merge(reason.into()))
 }
 
 /// Light that reached the sensor, multiplied by its sensitivity.
-fn exposure(info: &PhotoInfo) -> Option<f32> {
+pub(crate) fn exposure(info: &PhotoInfo) -> Option<f32> {
     // Manual lenses do not report their aperture.
     let aperture = info.aperture.filter(|a| *a > 0.0).unwrap_or(1.0);
     let seconds = info.shutter_seconds.filter(|s| *s > 0.0)?;
@@ -290,14 +290,22 @@ pub fn merge(photos: &[PathBuf], target: &Path) -> Result<(), ExportError> {
     let infos = photos.iter().map(|p| rd_raw::load_info(p)).collect::<Result<Vec<_>, _>>()?;
     let order = order(&infos)?;
     let merged = merge_images(|i| Ok(rd_raw::load(&photos[i])?), &order)?;
+    write(merged, &look(), &photos[order[0].0], target)
+}
 
+/// Writes a merged photo with a preview and the capture data of `original`.
+pub(crate) fn write(
+    merged: SourceImage,
+    edit: &EditState,
+    original: &Path,
+    target: &Path,
+) -> Result<(), ExportError> {
     // Like the sensor, the orientation is applied later.
     let orientation = merged.orientation;
     let flat = SourceImage { orientation: Orientation::default(), ..merged };
-    let edit = look();
     let small = Engine::cpu()
-        .prepare(&flat, &rd_lens::geometry(&flat, &edit), &[], Some(1024))
-        .and_then(|p| p.render(&edit))?;
+        .prepare(&flat, &rd_lens::geometry(&flat, edit), &[], Some(1024))
+        .and_then(|p| p.render(edit))?;
     let preview = RgbImage::from_raw(small.width, small.height, crate::rgb(&small.data))
         .map(DynamicImage::ImageRgb8)
         .ok_or_else(|| ExportError::Merge(tr("Picture size is wrong").into()))?;
@@ -305,7 +313,7 @@ pub fn merge(photos: &[PathBuf], target: &Path) -> Result<(), ExportError> {
 
     let folder = target.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let file = temporary(folder)?;
-    rd_raw::write_linear_dng(&merged, &preview, &photos[order[0].0], file.path())?;
+    rd_raw::write_linear_dng(&merged, &preview, original, file.path())?;
     persist(file, target, false)
 }
 

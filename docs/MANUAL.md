@@ -53,7 +53,7 @@ Select several photos with Ctrl or Shift and a click. Ratings, keywords, presets
 
 The left side also contains the **filter**: a search field, photos that are picked, rejected, edited or rated, a minimum number of stars, and the order. Below it are all **keywords** of the photos that are open. A click shows only the photos with this keyword. The numbers say how many photos there are.
 
-The bar above the photos in the library applies to all selected photos: rotating left and right, *Apply preset*, *Copy settings*, *Paste settings*, *Reset edits*, *HDR* and *Panorama*. Rotating leaves the files alone, like all edits. The first button hides the left side. Ctrl + Z in the library takes back the last of these changes. Photos you have edited further in the meantime are left alone.
+The bar above the photos in the library applies to all selected photos: rotating left and right, *Apply preset*, *Copy settings*, *Paste settings*, *Reset edits*, *HDR*, *Panorama* and *Focus stacking*. Rotating leaves the files alone, like all edits. The first button hides the left side. Ctrl + Z in the library takes back the last of these changes. Photos you have edited further in the meantime are left alone.
 
 ## Right side of the library
 
@@ -140,6 +140,15 @@ Select 2 to 30 overlapping raw photos in the library and click *Panorama* in the
 - **The result** is a new DNG file, `NAME-Pano.dng`, that is developed like any other raw photo. The horizon is leveled. Borders go around things that have moved. The uneven edges are only hidden by the crop, use the crop tool to show more of them.
 - Lens errors are already corrected, so *Lens correction* stays off for this photo. Very large panoramas are reduced to 90 megapixels.
 - For a panorama with a wide range of brightness, merge each exposure series to HDR first and then join the results.
+
+## Focus stacking
+
+In macro and product photos, or landscapes with something close in front, often not everything is in focus. Take several raw photos then and move the focus a little further each time. Many cameras do this on their own with *focus bracketing*. Select the photos in the library and click *Focus stacking* in the bar above the photos, or right click and choose *Join focus series*.
+
+- **The result** is a new DNG file next to the photos, `NAME-Focus.dng`. It is sharp wherever at least one of the photos was. You develop it like any other raw photo, and the originals stay as they are.
+- **Taking the photos:** use a tripod and keep aperture, exposure time and ISO. The steps have to be small enough for the sharp areas to overlap, otherwise blurred stripes remain. Nothing should move, even wind can be too much for flowers.
+- Focusing changes the size of the picture a little. This is evened out, and so are small shifts. What is missing at the edges is cut off.
+- 2 to 100 raw photos from the same camera and with the same size are possible. 30 photos can take half a minute, or some minutes on slower computers. The progress is shown at the top right.
 
 ## Keywords and picture content
 
