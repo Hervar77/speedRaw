@@ -305,6 +305,15 @@ KI-Entrauschen, KI-Masken (Motiv, Himmel, Person, Objekt), KI-Retusche, alles lo
 - **Speicherung:** `Shape::Picture`, ein graues PNG im Sidecar, bezogen auf das unbeschnittene Foto in Sensorlage.
 - **Freistellen:** PNG mit der ersten Motiv- oder Objektmaske als Transparenz, rechnet immer die CPU.
 
+### Etappe 8: Fokus-Stacking (geplant)
+Eine Reihe mit verschobenem Fokus wird zu einem durchgehend scharfen Foto, als DNG wie bei HDR und Panorama.
+
+- **Vorhanden:** Ausrichten (`align.rs`), weiche Nähte aus dem Panorama, lineares DNG speichern.
+- **Neu:** Schärfe je Bildbereich bestimmen, leichte Größenänderung beim Fokussieren ausgleichen, Kanten zwischen scharf und unscharf sauber überblenden.
+- **Zuerst nötig:** zwei bis drei echte Reihen mit 5 bis 20 RAW-Fotos, darunter ein Makro mit feinen, sich überschneidenden Kanten und eine Reihe aus der Hand.
+
+**Zurückgestellt: Pixel-Shift.** Jeder Hersteller speichert die Aufnahmen anders, und nur wenige Kameras liefern sie einzeln. Lohnt sich erst, wenn jemand Testreihen hat.
+
 ## 9. Tests
 
 - **Pipeline:** Referenzbilder mit Farbabstand (ΔE) statt Bytevergleich, da GPUs leicht abweichen. GPU und CPU müssen innerhalb enger Toleranz übereinstimmen. In CI läuft das GPU-Backend auf einem Software-Adapter.
